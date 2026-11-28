@@ -6,7 +6,7 @@ import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { Toaster } from '@/components/Toaster';
+import { Toaster } from '@/components/toast/Toaster';
 import { projectQueries } from '@/domains/projects/query-options';
 import { createQueryClient } from '@/lib/query-client';
 import { createResponseGate, type ResponseGate } from '@/test/response-gate';

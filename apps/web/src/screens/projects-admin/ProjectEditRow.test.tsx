@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { toast } from 'sonner';
 
-import { Toaster } from '@/components/Toaster';
+import { Toaster } from '@/components/toast/Toaster';
 import { createQueryClient } from '@/lib/query-client';
 import { createResponseGate, type ResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';

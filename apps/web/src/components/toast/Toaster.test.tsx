@@ -1,8 +1,7 @@
 import { act, render, screen } from '@testing-library/react';
 import { toast } from 'sonner';
 
-import { notify } from '@/lib/toast';
-
+import { notify } from './notify';
 import { Toaster } from './Toaster';
 
 /**

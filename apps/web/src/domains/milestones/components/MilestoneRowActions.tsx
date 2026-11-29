@@ -30,8 +30,9 @@ interface BuildCloseRejectedMessageParams {
 function buildCloseRejectedMessage({ openIssueNumbers }: BuildCloseRejectedMessageParams) {
   const shown = openIssueNumbers.slice(0, SHOWN_ISSUE_NUMBER_COUNT).map((number) => `#${number}`);
   const restCount = openIssueNumbers.length - shown.length;
-  const rest = restCount > 0 ? ` 외 ${restCount}` : '';
-  return `열린 이슈 ${openIssueNumbers.length}개가 남아 있어 닫을 수 없습니다: ${shown.join(', ')}${rest}`;
+  // 번호 목록이 중간에서 줄바꿈되지 않도록 그 안의 공백은 줄바꿈 없는 공백으로 둠
+  const rest = restCount > 0 ? `\u00a0외\u00a0${restCount}` : '';
+  return `열린 이슈 ${openIssueNumbers.length}개가 남아 있어 닫을 수 없습니다: ${shown.join(',\u00a0')}${rest}`;
 }
 
 // 삭제 거부 문구에 넣을 값
@@ -192,6 +193,7 @@ export function MilestoneRowActions({
         <Button
           size="sm"
           disabled={isReopenPending}
+          className="w-14"
           onClick={handleReopen}
         >
           재오픈
@@ -206,7 +208,7 @@ export function MilestoneRowActions({
             aria-disabled={canClose ? undefined : true}
             disabled={isClosePending}
             onClick={handleClose}
-            className="aria-disabled:text-faint aria-disabled:border-muted"
+            className="aria-disabled:text-faint aria-disabled:border-muted w-14"
           >
             닫기
           </Button>

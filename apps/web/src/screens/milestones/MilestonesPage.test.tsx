@@ -142,6 +142,42 @@ describe('마일스톤 관리 화면 목록', () => {
     expect(router.state.location.search).toBe('?project=2&state=closed');
   });
 
+  test('프로젝트를 바꿀 때 화면이 깜빡이지 않도록 새 목록을 받는 동안 보던 목록과 숫자를 그대로 둔다', async () => {
+    // Given: 가계부 마일스톤은 응답을 붙잡아 둠
+    const user = userEvent.setup();
+    let releaseSecond = () => {};
+    const secondResponse = new Promise<void>((resolve) => {
+      releaseSecond = resolve;
+    });
+    serveMilestones();
+    server.use(
+      http.get('/api/milestones', async ({ request }) => {
+        const projectId = new URL(request.url).searchParams.get('projectId');
+        if (projectId !== '2') return HttpResponse.json(MILESTONES);
+        await secondResponse;
+        return HttpResponse.json([]);
+      }),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findByRole('link', { name: '책 상세 개편' });
+
+    // When
+    await user.click(screen.getByRole('combobox', { name: '프로젝트' }));
+    await user.click(await screen.findByRole('option', { name: '가계부' }));
+
+    // Then: 받는 동안은 보던 표와 숫자가 남음
+    expect(screen.getByRole('link', { name: '책 상세 개편' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '전체 3' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('status', { name: '마일스톤 목록 불러오는 중' }),
+    ).not.toBeInTheDocument();
+
+    // Then: 받고 나면 새 프로젝트 내용으로 바뀜
+    releaseSecond();
+    expect(await screen.findByText('가계부에 마일스톤이 없습니다')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '전체 0' })).toBeInTheDocument();
+  });
+
   test('잘못된 주소로 들어와도 목록이 보이도록 없는 프로젝트는 기록을 남기지 않고 첫 프로젝트로 바꾼다', async () => {
     // Given
     serveMilestones();

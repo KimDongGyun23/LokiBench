@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
 
@@ -35,7 +35,10 @@ export function MilestoneToolbarActions({
   filter,
   onFilterChange,
 }: MilestoneToolbarActionsProps) {
-  const { data: milestones = [] } = useQuery(milestoneQueries.list(projectId));
+  const { data: milestones = [] } = useQuery({
+    ...milestoneQueries.list(projectId),
+    placeholderData: keepPreviousData,
+  });
 
   // 필터 옆에 보일 전체, 열림, 닫힘 개수
   const closedCount = milestones.filter((milestone) => milestone.closedAt !== null).length;

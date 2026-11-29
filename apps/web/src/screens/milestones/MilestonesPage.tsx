@@ -1,5 +1,5 @@
 import type { Project } from '@lokibench/shared/contracts';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useSearchParams } from 'react-router';
 
 import { Button } from '@/components/Button';
@@ -33,7 +33,10 @@ function ProjectMilestones({
   onProjectChange,
   onFilterChange,
 }: ProjectMilestonesProps) {
-  const { data: issues } = useQuery(issueQueries.list(project.id));
+  const { data: issues } = useQuery({
+    ...issueQueries.list(project.id),
+    placeholderData: keepPreviousData,
+  });
 
   return (
     <div className="flex flex-col gap-2.5 px-7 pt-2.5 pb-10">

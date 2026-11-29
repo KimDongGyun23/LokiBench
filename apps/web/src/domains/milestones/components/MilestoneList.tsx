@@ -1,5 +1,5 @@
 import type { Issue, Project } from '@lokibench/shared/contracts';
-import { useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { Button } from '@/components/Button';
 import { PageNotice } from '@/components/PageNotice';
@@ -41,8 +41,8 @@ export function MilestonesSkeleton() {
 /**
  * 한 프로젝트의 마일스톤을 필터로 걸러 표로 그린다.
  *
- * - 받지 못하면 다시 시도 안내, 받는 중이면 깜빡이는 줄이다
- * - 마일스톤이 없으면 표 대신 안내를 보인다 (만들기 버튼은 툴바에만 둠)
+ * - 받지 못하면 다시 시도 안내, 처음 받는 중이면 깜빡이는 줄이다
+ * - 마일스톤이 없으면 표 대신 안내를 보인다
  * - 이슈 목록이 없으면 진행 칸을 비운다
  *
  * @param props.project 마일스톤을 볼 프로젝트
@@ -55,7 +55,7 @@ export function MilestoneList({ project, filter, issues }: MilestoneListProps) {
     isError,
     isFetching,
     refetch,
-  } = useQuery(milestoneQueries.list(project.id));
+  } = useQuery({ ...milestoneQueries.list(project.id), placeholderData: keepPreviousData });
 
   // 받지 못했으면 다시 시도 안내
   if (milestones === undefined && isError) {
@@ -97,9 +97,14 @@ export function MilestoneList({ project, filter, issues }: MilestoneListProps) {
     return true;
   });
 
-  // 이슈 목록이 있을 때만 진행을 셈
+  // 프로젝트를 바꾸는 중에는 마일스톤과 이슈 중 한쪽만 새 프로젝트 것일 수 있음
+  const shownProjectId = milestones[0].projectId;
+  const hasShownProjectIssues =
+    issues !== undefined && issues.every((issue) => issue.projectId === shownProjectId);
+
+  // 보이는 마일스톤과 같은 프로젝트의 이슈가 있을 때만 진행을 셈
   const getProgress = (milestoneId: number) => {
-    if (issues === undefined) return undefined;
+    if (!hasShownProjectIssues) return undefined;
     return summarizeMilestoneIssues({ issues, milestoneId });
   };
 

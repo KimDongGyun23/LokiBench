@@ -56,7 +56,8 @@ export function useMilestonesLinkProjectId(): number | undefined {
   if (detailId !== undefined) return detailProjectId;
 
   // 마일스톤 관리와 만들기는 주소에 실린 프로젝트
-  const isMilestonesPage = pathname === '/milestones' || pathname === '/milestones/new';
+  const isMilestonesPage =
+    matchPath('/milestones', pathname) !== null || matchPath('/milestones/new', pathname) !== null;
   if (isMilestonesPage) return toId(new URLSearchParams(search).get('project'));
 
   return undefined;

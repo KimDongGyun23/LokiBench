@@ -20,6 +20,7 @@ import { milestoneMutations } from '@/domains/milestones/mutation-options';
 import { ProjectSelect } from '@/domains/projects/components/ProjectSelect';
 import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { ApiError } from '@/lib/api-client';
+import { isSaveKey } from '@/lib/keyboard';
 
 // 제목이 비었을 때 제목 칸 아래에 보일 문구
 const EMPTY_TITLE_MESSAGE = '제목을 입력해 주세요.';
@@ -38,7 +39,7 @@ interface NewMilestoneFormProps {
 /**
  * 새 마일스톤의 칸을 받아 만든다.
  *
- * - 검사는 [만들기]나 ⌘↵ 때만 하고, ESC는 아무것도 하지 않는다
+ * - 검사는 [만들기], ⌘↵, 제목 칸 Enter 때만 하고, ESC는 아무것도 하지 않는다
  * - 같은 이름은 서버가 거부하면 제목 칸 아래에 알린다 (화면이 목록으로 미리 검사하지 않음)
  * - 만들면 상세로 가고, 뒤로 가기가 이 화면으로 돌아오지 않게 기록을 바꿔치기한다
  * - 프로젝트를 뺀 칸에 쓴 내용이 있으면 떠날 때 확인을 묻는다 ([취소], 만들기 성공은 묻지 않음)
@@ -90,10 +91,9 @@ export function NewMilestoneForm({ projects, project, onProjectChange }: NewMile
     );
   };
 
-  // 폼 안 어디서나 ⌘↵(윈도우는 Ctrl+Enter)로 만듦
+  // ⌘↵는 폼 어디서나, Enter만은 제목 칸에서 만듦
   const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    const isSubmitKey = event.key === 'Enter' && (event.metaKey || event.ctrlKey);
-    if (!isSubmitKey || event.nativeEvent.isComposing) return;
+    if (!isSaveKey({ event, enterFieldName: 'title' })) return;
 
     event.preventDefault();
     if (!isPending) void handleSubmit(handleValidSubmit)();
@@ -121,7 +121,7 @@ export function NewMilestoneForm({ projects, project, onProjectChange }: NewMile
       <FormProvider {...form}>
         <form
           noValidate
-          onSubmit={handleSubmit(handleValidSubmit)}
+          onSubmit={(event) => event.preventDefault()}
           onKeyDown={handleKeyDown}
           className="grid grid-cols-[minmax(0,1fr)_280px] items-start gap-8 px-7 pt-2.5 pb-10"
         >
@@ -154,10 +154,10 @@ export function NewMilestoneForm({ projects, project, onProjectChange }: NewMile
                 취소
               </Button>
               <Button
-                type="submit"
                 size="sm"
                 variant="primary"
                 disabled={isPending}
+                onClick={() => void handleSubmit(handleValidSubmit)()}
               >
                 만들기
               </Button>

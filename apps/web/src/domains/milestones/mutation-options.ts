@@ -44,8 +44,8 @@ function postMilestoneAction({ milestoneId, action }: PostMilestoneActionParams)
  * 마일스톤 변경 설정 모음
  *
  * - 변경에 성공하면 마일스톤 조회를 다시 받아 서버와 맞춘다
- * - 삭제와 복원은 든 이슈의 마일스톤도 바뀌지만, 이슈 조회는 다른 도메인이라 부르는 화면이 함께 다시 받는다
- * - 결과를 어떻게 알릴지는 부르는 화면이 `mutate`의 둘째 인자로 덧붙여 정한다
+ * - 이슈가 있으면 지울 수 없어서 삭제와 복원으로 이슈가 바뀌지 않는다 (이슈 조회는 다시 받지 않음)
+ * - 결과를 어떻게 알릴지는 부르는 화면이 정한다
  */
 export const milestoneMutations = {
   // 마일스톤을 만듦

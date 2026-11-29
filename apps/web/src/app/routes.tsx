@@ -4,6 +4,7 @@ import { PageNotice } from '@/components/PageNotice';
 import { TopBar } from '@/components/TopBar';
 import { ErrorPage } from '@/screens/error/ErrorPage';
 import { MilestonesPage } from '@/screens/milestones/MilestonesPage';
+import { NewMilestonePage } from '@/screens/milestones/NewMilestonePage';
 import { NotFoundPage } from '@/screens/not-found/NotFoundPage';
 import { ProjectPage } from '@/screens/project/ProjectPage';
 import { ProjectsAdminPage } from '@/screens/projects-admin/ProjectsAdminPage';
@@ -26,7 +27,6 @@ const PLACEHOLDER_PAGES: PlaceholderPageEntry[] = [
 
 // 마일스톤 화면 자리. 화면을 하나씩 만들며 실제 화면으로 바꿈
 const MILESTONE_PAGES: PlaceholderPageEntry[] = [
-  { path: 'milestones/new', title: '새 마일스톤', featureNumber: 3 },
   { path: 'milestones/:milestoneId', title: '마일스톤', featureNumber: 3 },
 ];
 
@@ -69,6 +69,7 @@ export const routes: RouteObject[] = [
           { path: 'projects/:projectId', element: <ProjectPage /> },
           { path: 'projects-admin', element: <ProjectsAdminPage /> },
           { path: 'milestones', element: <MilestonesPage /> },
+          { path: 'milestones/new', element: <NewMilestonePage /> },
           ...MILESTONE_PAGES.map(toPlaceholderRoute),
           ...PLACEHOLDER_PAGES.map(toPlaceholderRoute),
           { path: '*', element: <NotFoundPage /> },

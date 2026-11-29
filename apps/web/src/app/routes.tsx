@@ -21,7 +21,13 @@ const PLACEHOLDER_PAGES: PlaceholderPageEntry[] = [
   { path: 'today', title: '오늘', featureNumber: 8 },
   { path: 'week', title: '주간', featureNumber: 8 },
   { path: 'month', title: '월간', featureNumber: 8 },
+];
+
+// 마일스톤 화면 자리. 화면을 하나씩 만들며 실제 화면으로 바꿈
+const MILESTONE_PAGES: PlaceholderPageEntry[] = [
   { path: 'milestones', title: '마일스톤 관리', featureNumber: 3 },
+  { path: 'milestones/new', title: '새 마일스톤', featureNumber: 3 },
+  { path: 'milestones/:milestoneId', title: '마일스톤', featureNumber: 3 },
 ];
 
 /**
@@ -62,6 +68,7 @@ export const routes: RouteObject[] = [
           { index: true, loader: () => replace('/dashboard') },
           { path: 'projects/:projectId', element: <ProjectPage /> },
           { path: 'projects-admin', element: <ProjectsAdminPage /> },
+          ...MILESTONE_PAGES.map(toPlaceholderRoute),
           ...PLACEHOLDER_PAGES.map(toPlaceholderRoute),
           { path: '*', element: <NotFoundPage /> },
         ],

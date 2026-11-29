@@ -9,6 +9,7 @@ export const NO_RESPONSE_STATUS = 0;
 interface ApiErrorOptions {
   message?: string;
   cause?: unknown;
+  details?: Record<string, unknown>;
 }
 
 /**
@@ -17,10 +18,12 @@ interface ApiErrorOptions {
  * - 화면은 상태가 아니라 code로 문구를 고른다
  * - 계약 밖 실패(네트워크, 알 수 없는 본문, 응답 모양 불일치)는 모두 INTERNAL이다
  * - 응답을 받지 못했으면 status는 0이고, fetch가 던진 원래 오류는 cause에 남는다
+ * - 오류 응답의 details는 모양을 보지 않고 그대로 담는다 (code별 모양은 쓰는 화면이 계약 스키마로 읽음)
  */
 export class ApiError extends Error {
   readonly code: ErrorCode;
   readonly status: number;
+  readonly details: Record<string, unknown> | undefined;
 
   constructor(code: ErrorCode, status: number, options: ApiErrorOptions = {}) {
     const message = options.message ?? code;
@@ -30,6 +33,7 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.code = code;
     this.status = status;
+    this.details = options.details;
   }
 }
 
@@ -51,7 +55,10 @@ async function toApiError(response: Response): Promise<ApiError> {
   const parsed = errorResponseSchema.safeParse(await readJson(response));
   if (!parsed.success) return new ApiError('INTERNAL', response.status);
 
-  return new ApiError(parsed.data.code, response.status, { message: parsed.data.message });
+  return new ApiError(parsed.data.code, response.status, {
+    message: parsed.data.message,
+    details: parsed.data.details,
+  });
 }
 
 /**

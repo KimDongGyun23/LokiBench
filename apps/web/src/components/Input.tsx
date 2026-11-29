@@ -1,26 +1,12 @@
-import { cva, type VariantProps } from 'class-variance-authority';
 import type { ComponentProps } from 'react';
 
 import { cn } from '@/lib/cn';
 
-const inputVariants = cva(
-  'border-border bg-canvas text-fg placeholder:text-faint focus-visible:border-sky focus-visible:ring-ring aria-invalid:border-coral aria-invalid:ring-ring-error w-full min-w-0 border transition-colors outline-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50 aria-invalid:ring-3',
-  {
-    variants: {
-      size: {
-        sm: 'h-control-sm rounded-control-sm text-control-sm px-2',
-        md: 'h-control-md rounded-control-md text-control-md px-2.5',
-        lg: 'h-control-lg rounded-control-md text-control-lg px-2.5 font-semibold',
-      },
-    },
-    defaultVariants: {
-      size: 'md',
-    },
-  },
-);
+import { type ControlSize, controlVariants } from './control-variants';
 
-interface InputProps
-  extends Omit<ComponentProps<'input'>, 'size'>, VariantProps<typeof inputVariants> {}
+interface InputProps extends Omit<ComponentProps<'input'>, 'size'> {
+  size?: ControlSize;
+}
 
 /**
  * 앱 전체에서 쓰는 공용 한 줄 입력칸을 그린다.
@@ -38,7 +24,7 @@ export function Input({ className, size, ...props }: InputProps) {
   return (
     <input
       data-slot="input"
-      className={cn(inputVariants({ size, className }))}
+      className={cn(controlVariants({ size, className }))}
       {...props}
     />
   );

@@ -71,6 +71,41 @@ describe('API 요청 실패', () => {
     expect(error).toMatchObject({ code: 'PROJECT_NAME_TAKEN', status: 409 });
   });
 
+  test('화면이 거부 이유를 자세히 보여 줄 수 있도록 오류 응답의 details를 그대로 담아 던진다', async () => {
+    // Given
+    server.use(
+      http.delete('/api/books/1', () =>
+        HttpResponse.json(
+          { code: 'MILESTONE_HAS_ISSUES', message: '이슈가 있음', details: { issueCount: 2 } },
+          { status: 409 },
+        ),
+      ),
+    );
+
+    // When
+    const error = await catchError(apiRequest('/books/1', bookSchema, { method: 'DELETE' }));
+
+    // Then
+    if (!(error instanceof ApiError)) throw new Error('ApiError가 아님');
+    expect(error.details).toEqual({ issueCount: 2 });
+  });
+
+  test('details가 없는 오류를 있는 것처럼 읽지 않도록 details를 비워 둔다', async () => {
+    // Given
+    server.use(
+      http.get('/api/books/1', () =>
+        HttpResponse.json({ code: 'PROJECT_NOT_FOUND', message: '없음' }, { status: 404 }),
+      ),
+    );
+
+    // When
+    const error = await catchError(apiRequest('/books/1', bookSchema));
+
+    // Then
+    if (!(error instanceof ApiError)) throw new Error('ApiError가 아님');
+    expect(error.details).toBeUndefined();
+  });
+
   test('api가 꺼져 있어도 화면이 같은 경로로 처리하도록 네트워크 실패를 INTERNAL, 상태 0으로 던진다', async () => {
     // Given
     server.use(http.get('/api/books/1', () => HttpResponse.error()));

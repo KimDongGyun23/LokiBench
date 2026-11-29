@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { Outlet, useLocation } from 'react-router';
 
-import { Toaster } from '@/components/Toaster';
+import { Toaster } from '@/components/toast/Toaster';
 
 import { Sidebar } from './Sidebar';
 

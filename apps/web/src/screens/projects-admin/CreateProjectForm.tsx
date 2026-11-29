@@ -7,9 +7,9 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/Button';
 import { Field, FieldError } from '@/components/Field';
 import { Input } from '@/components/Input';
+import { notify } from '@/components/toast/notify';
 import { projectMutations } from '@/domains/projects/mutation-options';
 import { ApiError } from '@/lib/api-client';
-import { notify } from '@/lib/toast';
 
 import {
   NAME_TAKEN_MESSAGE,

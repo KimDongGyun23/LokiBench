@@ -260,6 +260,19 @@ describe('마일스톤 관리 화면 목록', () => {
     const group = await screen.findByRole('group', { name: '상태 필터' });
     expect(await within(group).findByRole('button', { name: '전체 3' })).toBeInTheDocument();
   });
+  test('불러오지 못한 것을 없는 것으로 읽지 않도록 목록을 받지 못하면 필터에 숫자를 보이지 않는다', async () => {
+    // Given
+    server.use(http.get('/api/milestones', () => HttpResponse.error()));
+
+    // When
+    renderApp({ route: '/milestones?project=1' });
+
+    // Then
+    expect(await screen.findByText('마일스톤을 불러오지 못했습니다')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '전체' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '열림' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '닫힘' })).toBeInTheDocument();
+  });
 });
 
 describe('마일스톤 관리 화면 빈 상태', () => {

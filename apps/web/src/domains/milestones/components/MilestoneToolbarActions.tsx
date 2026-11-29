@@ -25,6 +25,7 @@ interface MilestoneToolbarActionsProps {
  *
  * - 필터는 전체, 열림, 닫힘을 개수와 함께 보이는 회색 세그먼트이고 하나만 고를 수 있다
  * - 마일스톤이 없거나 받기 전이어도 숫자 0으로 그린다
+ * - 받지 못했으면 숫자 없이 이름만 그린다
  *
  * @param props.projectId 마일스톤을 볼 프로젝트
  * @param props.filter 지금 고른 필터
@@ -35,7 +36,7 @@ export function MilestoneToolbarActions({
   filter,
   onFilterChange,
 }: MilestoneToolbarActionsProps) {
-  const { data: milestones = [] } = useQuery({
+  const { data: milestones = [], isError } = useQuery({
     ...milestoneQueries.list(projectId),
     placeholderData: keepPreviousData,
   });
@@ -67,7 +68,14 @@ export function MilestoneToolbarActions({
               option.value === filter && 'bg-surface text-fg font-semibold shadow-sm',
             )}
           >
-            {option.label} <b className="font-medium tabular-nums">{counts[option.value]}</b>
+            {/* 받지 못했으면 0이 없다는 뜻으로 읽히지 않도록 숫자를 뺌 */}
+            {option.label}
+            {!isError && (
+              <>
+                {' '}
+                <b className="font-medium tabular-nums">{counts[option.value]}</b>
+              </>
+            )}
           </button>
         ))}
       </div>

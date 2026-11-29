@@ -4,6 +4,12 @@ import { configure } from '@testing-library/react';
 
 import { server } from './server';
 
+// radix Select는 포인터 캡처와 scrollIntoView를 부르는데 jsdom에는 없어서 빈 함수로 둠
+Element.prototype.hasPointerCapture = () => false;
+Element.prototype.setPointerCapture = () => undefined;
+Element.prototype.releasePointerCapture = () => undefined;
+Element.prototype.scrollIntoView = () => undefined;
+
 // 느린 CI에서 findBy와 waitFor가 기본 1초를 넘겨 실패하지 않도록 3초까지 기다림
 configure({ asyncUtilTimeout: 3000 });
 

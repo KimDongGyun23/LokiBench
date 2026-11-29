@@ -170,8 +170,9 @@ describe('프로젝트 관리 열린 이슈 수 실패', () => {
     await user.clear(input);
     await user.type(input, '생활비{Enter}');
 
-    // Then
-    const renamedRow = await within(table).findByRole('row', { name: /생활비/ });
+    // Then: 저장 직후 잠깐 남는 수정 행도 새 이름으로 보이므로, 보기 행으로 돌아온 뒤 확인함
+    await within(table).findByRole('button', { name: '생활비 이름 수정' });
+    const renamedRow = within(table).getByRole('row', { name: /생활비/ });
     expect(
       within(renamedRow).getByRole('button', { name: 'rose', pressed: true }),
     ).toBeInTheDocument();

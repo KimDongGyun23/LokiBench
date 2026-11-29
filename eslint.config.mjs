@@ -17,7 +17,7 @@ const NO_FC_IMPORT = {
 
 // web 폴더 방향: app -> screens -> domains -> components, lib. 같은 층끼리는 가져오지 않음
 // 한 폴더 안은 ./ 로만 가져오고, 다른 폴더는 @/ 경로로 가져와야 규칙이 걸림
-// 도메인 안의 하위 폴더(hooks/ 등)는 자기 도메인을 @/domains/<도메인>/ 경로로 가져옴
+// 도메인 안의 하위 폴더(hooks/ 등)만 자기 도메인을 @/domains/<도메인>/ 경로로 가져옴 (루트 파일끼리는 ./ 로 가져옴)
 // import()는 이 규칙이 검사하지 않으므로 지연 로딩은 맨 위 층인 app/에서만 함
 function webLayerRule(patterns) {
   return ['error', { paths: [NO_FC_IMPORT], patterns }];

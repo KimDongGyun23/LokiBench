@@ -1,5 +1,5 @@
 import type { Milestone, Project } from '@lokibench/shared/contracts';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { toast } from 'sonner';
@@ -123,6 +123,36 @@ describe('마일스톤 생성 검사', () => {
     expect(screen.getByRole('textbox', { name: '제목' })).toHaveAccessibleDescription(
       '제목을 입력해 주세요.',
     );
+    expect(requests).toHaveLength(0);
+  });
+
+  test('윈도우에서도 같은 단축키를 쓸 수 있도록 Ctrl+Enter도 ⌘↵처럼 검사하고 만든다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const requests = serveCreate();
+    renderApp({ route: '/milestones/new?project=2' });
+    await screen.findByRole('textbox', { name: '제목' });
+
+    // When
+    await user.keyboard('{Control>}{Enter}{/Control}');
+
+    // Then
+    expect(await screen.findByText('제목을 입력해 주세요.')).toBeInTheDocument();
+    expect(requests).toHaveLength(0);
+  });
+
+  test('한글을 고르는 중 누른 Enter로 만들지 않도록 조합 중 ⌘↵는 무시한다', async () => {
+    // Given
+    const requests = serveCreate();
+    renderApp({ route: '/milestones/new?project=2' });
+    const title = await screen.findByRole('textbox', { name: '제목' });
+
+    // When
+    fireEvent.keyDown(title, { key: 'Enter', metaKey: true, isComposing: true });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    // Then: 검사도 돌지 않아 빈 제목 오류가 없음
+    expect(screen.queryByText('제목을 입력해 주세요.')).not.toBeInTheDocument();
     expect(requests).toHaveLength(0);
   });
 

@@ -6,7 +6,7 @@ import { NavLink } from 'react-router';
 import { BrandMark } from '@/components/BrandMark';
 import { Button } from '@/components/Button';
 import { Skeleton, SkeletonBar } from '@/components/Skeleton';
-import { useMilestonesLinkProjectId } from '@/domains/milestones/useMilestonesLinkProjectId';
+import { useMilestonesLinkProjectId } from '@/domains/milestones/hooks/useMilestonesLinkProjectId';
 import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
 import { projectQueries } from '@/domains/projects/query-options';
 import { cn } from '@/lib/cn';
@@ -111,6 +111,7 @@ function SidebarProjects() {
  */
 export function Sidebar() {
   const milestonesProjectId = useMilestonesLinkProjectId();
+
   // 보던 프로젝트가 있으면 그 프로젝트의 마일스톤으로 감
   const milestonesLink =
     milestonesProjectId === undefined

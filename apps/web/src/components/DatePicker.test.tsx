@@ -213,6 +213,52 @@ describe('날짜 선택: 달력', () => {
     expect(onChange).toHaveBeenCalledWith('2026-12-06');
   });
 
+  test('보이는 칸과 다른 날이 골라지지 않도록 달을 넘긴 뒤 Enter는 포커스가 있는 날을 고른다', async () => {
+    // Given: 오늘은 11월 28일, 다음 달로 넘기고 Tab으로 날짜 칸에 들어감
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <DatePicker
+        label="마감"
+        value={null}
+        onChange={onChange}
+        today={TODAY}
+      />,
+    );
+    await openCalendar(user);
+    await user.click(screen.getByRole('button', { name: '다음 달' }));
+    await user.tab();
+
+    // When
+    await user.keyboard('{Enter}');
+
+    // Then: 포커스가 있던 12월 1일을 고름
+    expect(onChange).toHaveBeenCalledWith('2026-12-01');
+  });
+
+  test('보던 달을 벗어나지 않도록 달을 넘긴 뒤 방향키는 포커스가 있는 날에서 옮긴다', async () => {
+    // Given: 다음 달로 넘기고 Tab으로 12월 1일에 들어감
+    const user = userEvent.setup();
+    render(
+      <DatePicker
+        label="마감"
+        value={null}
+        onChange={vi.fn()}
+        today={TODAY}
+      />,
+    );
+    const calendar = await openCalendar(user);
+    await user.click(screen.getByRole('button', { name: '다음 달' }));
+    await user.tab();
+
+    // When
+    await user.keyboard('{ArrowRight}');
+
+    // Then
+    expect(within(calendar).getByText('2026년 12월')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '2026년 12월 2일' })).toHaveFocus();
+  });
+
   test('이슈 폼이 함께 닫히지 않도록 펼친 채 ESC를 누르면 달력만 닫히고 바깥은 ESC를 받지 않는다', async () => {
     // Given
     const user = userEvent.setup();

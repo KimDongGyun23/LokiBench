@@ -285,6 +285,7 @@ export function DatePicker({
                   aria-pressed={isSelected}
                   aria-current={key === todayKey ? 'date' : undefined}
                   onClick={() => choose(key)}
+                  onFocus={() => setActive(day)}
                   className={cn(
                     'hover:bg-muted focus-visible:bg-muted rounded-control-sm grid h-7.5 cursor-pointer place-items-center text-[13px] tabular-nums outline-none',
                     isOutside && 'text-faint',

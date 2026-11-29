@@ -6,6 +6,7 @@ import { NavLink } from 'react-router';
 import { BrandMark } from '@/components/BrandMark';
 import { Button } from '@/components/Button';
 import { Skeleton, SkeletonBar } from '@/components/Skeleton';
+import { useMilestonesLinkProjectId } from '@/domains/milestones/hooks/useMilestonesLinkProjectId';
 import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
 import { projectQueries } from '@/domains/projects/query-options';
 import { cn } from '@/lib/cn';
@@ -109,6 +110,14 @@ function SidebarProjects() {
  * 모든 화면 왼쪽에 고정되는 주 메뉴를 그린다.
  */
 export function Sidebar() {
+  const milestonesProjectId = useMilestonesLinkProjectId();
+
+  // 보던 프로젝트가 있으면 그 프로젝트의 마일스톤으로 감
+  const milestonesLink =
+    milestonesProjectId === undefined
+      ? '/milestones'
+      : `/milestones?project=${milestonesProjectId}`;
+
   return (
     <nav
       aria-label="주 메뉴"
@@ -146,7 +155,7 @@ export function Sidebar() {
 
       <div className="mt-auto flex flex-col gap-0.5 pt-7">
         <SidebarLink
-          to="/milestones"
+          to={milestonesLink}
           label="마일스톤 관리"
           icon={<Flag />}
         />

@@ -24,6 +24,50 @@ beforeEach(() => {
 });
 
 describe('사이드바', () => {
+  test('보던 프로젝트의 마일스톤으로 바로 가도록 프로젝트 화면에서는 마일스톤 관리 링크에 그 프로젝트를 싣는다', async () => {
+    // When
+    renderApp({ route: '/projects/2' });
+
+    // Then
+    expect(await screen.findByRole('link', { name: '마일스톤 관리' })).toHaveAttribute(
+      'href',
+      '/milestones?project=2',
+    );
+  });
+
+  test('마일스톤 화면 안에서 프로젝트를 바꿔도 그 프로젝트에 머물도록 지금 주소의 프로젝트를 링크에 싣는다', async () => {
+    // When
+    renderApp({ route: '/milestones?project=3' });
+
+    // Then
+    expect(await screen.findByRole('link', { name: '마일스톤 관리' })).toHaveAttribute(
+      'href',
+      '/milestones?project=3',
+    );
+  });
+
+  test('주소 끝의 / 때문에 보던 프로젝트를 잃지 않도록 /milestones/ 에서도 주소의 프로젝트를 링크에 싣는다', async () => {
+    // When
+    renderApp({ route: '/milestones/?project=3' });
+
+    // Then
+    expect(await screen.findByRole('link', { name: '마일스톤 관리' })).toHaveAttribute(
+      'href',
+      '/milestones?project=3',
+    );
+  });
+
+  test('프로젝트와 상관없는 화면에서는 마일스톤 관리 링크에 프로젝트를 싣지 않는다', async () => {
+    // When
+    renderApp({ route: '/dashboard' });
+
+    // Then
+    expect(await screen.findByRole('link', { name: '마일스톤 관리' })).toHaveAttribute(
+      'href',
+      '/milestones',
+    );
+  });
+
   test('만든 순서를 그대로 믿을 수 있도록 프로젝트를 서버가 준 순서대로 보인다', async () => {
     // When
     renderApp({ route: '/dashboard' });

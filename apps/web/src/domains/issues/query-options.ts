@@ -1,4 +1,4 @@
-import { openIssueCountSchema } from '@lokibench/shared/contracts';
+import { issueSchema, openIssueCountSchema } from '@lokibench/shared/contracts';
 import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 
@@ -13,5 +13,19 @@ export const issueQueries = {
     queryOptions({
       queryKey: [...issueQueries.all(), 'open-counts'],
       queryFn: () => apiRequest('/issues/open-counts', z.array(openIssueCountSchema)),
+    }),
+
+  // 프로젝트 하나의 이슈 목록 (열림과 닫힘을 함께 줌)
+  list: (projectId: number) =>
+    queryOptions({
+      queryKey: [...issueQueries.all(), 'list', projectId],
+      queryFn: () => apiRequest(`/issues?projectId=${projectId}`, z.array(issueSchema)),
+    }),
+
+  // 이슈 하나
+  detail: (id: number) =>
+    queryOptions({
+      queryKey: [...issueQueries.all(), 'detail', id],
+      queryFn: () => apiRequest(`/issues/${id}`, issueSchema),
     }),
 };

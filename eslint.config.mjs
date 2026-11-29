@@ -1,3 +1,5 @@
+import { readdirSync } from 'node:fs';
+
 import js from '@eslint/js';
 import { defineConfig } from 'eslint/config';
 import prettier from 'eslint-config-prettier';
@@ -14,7 +16,8 @@ const NO_FC_IMPORT = {
 };
 
 // web 폴더 방향: app -> screens -> domains -> components, lib. 같은 층끼리는 가져오지 않음
-// 한 화면, 한 도메인 폴더 안은 ./ 로만 가져오고, 다른 폴더는 @/ 경로로 가져와야 규칙이 걸림
+// 한 폴더 안은 ./ 로만 가져오고, 다른 폴더는 @/ 경로로 가져와야 규칙이 걸림
+// 도메인 안의 하위 폴더(hooks/ 등)만 자기 도메인을 @/domains/<도메인>/ 경로로 가져옴 (루트 파일끼리는 ./ 로 가져옴)
 // import()는 이 규칙이 검사하지 않으므로 지연 로딩은 맨 위 층인 app/에서만 함
 function webLayerRule(patterns) {
   return ['error', { paths: [NO_FC_IMPORT], patterns }];
@@ -24,6 +27,11 @@ const NO_PARENT_RELATIVE = {
   regex: '^(\\./)*\\.\\./',
   message: '다른 폴더는 @/ 경로로 가져옴 (방향 규칙 검사용)',
 };
+
+// 도메인 폴더 이름 (새 도메인을 만들면 규칙이 저절로 붙음)
+const WEB_DOMAINS = readdirSync(new URL('./apps/web/src/domains', import.meta.url), {
+  withFileTypes: true,
+}).flatMap((entry) => (entry.isDirectory() ? [entry.name] : []));
 
 export default defineConfig(
   {
@@ -134,6 +142,19 @@ export default defineConfig(
       ]),
     },
   },
+  // 도메인마다 자기 도메인 경로만 열어 둠 (하위 폴더가 @/domains/<자기 도메인>/ 으로 루트 파일을 가져옴)
+  WEB_DOMAINS.map((domain) => ({
+    files: [`apps/web/src/domains/${domain}/**/*.{ts,tsx}`],
+    rules: {
+      'no-restricted-imports': webLayerRule([
+        {
+          regex: `^@/(app|screens|domains(/(?!${domain}/)|$))`,
+          message: '도메인은 공용과 자기 도메인만 가져옴. 다른 도메인과 합치는 일은 화면에서 함',
+        },
+        NO_PARENT_RELATIVE,
+      ]),
+    },
+  })),
   {
     files: ['apps/web/src/{components,lib}/**/*.{ts,tsx}'],
     rules: {

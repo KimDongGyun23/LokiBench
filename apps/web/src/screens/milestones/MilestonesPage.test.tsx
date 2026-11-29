@@ -316,6 +316,38 @@ describe('마일스톤 관리 화면 빈 상태', () => {
     expect(await screen.findByText('열린 마일스톤 없음')).toBeInTheDocument();
   });
 
+  test('없는지 아직 모르는 프로젝트를 없다고 말하지 않도록 빈 프로젝트에서 바꾸면 받는 동안 불러오는 중으로 보인다', async () => {
+    // Given: 독서 기록 마일스톤은 응답을 붙잡아 둠
+    const user = userEvent.setup();
+    let releaseFirst = () => {};
+    const firstResponse = new Promise<void>((resolve) => {
+      releaseFirst = resolve;
+    });
+    serveMilestones();
+    server.use(
+      http.get('/api/milestones', async ({ request }) => {
+        const projectId = new URL(request.url).searchParams.get('projectId');
+        if (projectId !== '1') return HttpResponse.json([]);
+        await firstResponse;
+        return HttpResponse.json(MILESTONES);
+      }),
+    );
+    renderApp({ route: '/milestones?project=3' });
+    await screen.findByText('블로그에 마일스톤이 없습니다');
+
+    // When
+    await user.click(screen.getByRole('combobox', { name: '프로젝트' }));
+    await user.click(await screen.findByRole('option', { name: '독서 기록' }));
+
+    // Then: 받는 동안은 없다고 말하지 않음
+    expect(screen.getByRole('status', { name: '마일스톤 목록 불러오는 중' })).toBeInTheDocument();
+    expect(screen.queryByText(/에 마일스톤이 없습니다$/)).not.toBeInTheDocument();
+
+    // Then: 받고 나면 표를 보임
+    releaseFirst();
+    expect(await screen.findByRole('link', { name: '책 상세 개편' })).toBeInTheDocument();
+  });
+
   test('마일스톤을 만들 곳이 없으면 프로젝트부터 만들도록 안내한다', async () => {
     // Given
     server.use(http.get('/api/projects', () => HttpResponse.json([])));

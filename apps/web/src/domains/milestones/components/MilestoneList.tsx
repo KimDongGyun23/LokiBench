@@ -54,6 +54,7 @@ export function MilestoneList({ project, filter, issues }: MilestoneListProps) {
     data: milestones,
     isError,
     isFetching,
+    isPlaceholderData,
     refetch,
   } = useQuery({ ...milestoneQueries.list(project.id), placeholderData: keepPreviousData });
 
@@ -78,6 +79,9 @@ export function MilestoneList({ project, filter, issues }: MilestoneListProps) {
 
   // 받는 중
   if (milestones === undefined) return <MilestonesSkeleton />;
+
+  // 이전 프로젝트의 빈 목록이면 새 프로젝트에 없다고 단정하지 않고 받는 중으로 보임
+  if (isPlaceholderData && milestones.length === 0) return <MilestonesSkeleton />;
 
   // 마일스톤이 하나도 없으면 안내 (만들기는 툴바 버튼)
   if (milestones.length === 0) {

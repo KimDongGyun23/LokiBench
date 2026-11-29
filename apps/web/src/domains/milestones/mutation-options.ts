@@ -23,14 +23,20 @@ function invalidateMilestones(client: QueryClient) {
   return client.invalidateQueries({ queryKey: milestoneQueries.all() });
 }
 
+// 마일스톤 상태를 바꾸는 요청에 넘길 값
+interface PostMilestoneActionParams {
+  milestoneId: number;
+  action: 'close' | 'reopen' | 'restore';
+}
+
 /**
  * 마일스톤 하나에 상태를 바꾸는 요청(닫기, 다시 열기, 복원)을 보낸다.
  *
- * @param milestoneId 바꿀 마일스톤 id
- * @param action 경로 끝의 동작 이름
+ * @param params.milestoneId 바꿀 마일스톤 id
+ * @param params.action 경로 끝의 동작 이름
  * @returns 바뀐 뒤의 마일스톤
  */
-function postMilestoneAction(milestoneId: number, action: 'close' | 'reopen' | 'restore') {
+function postMilestoneAction({ milestoneId, action }: PostMilestoneActionParams) {
   return apiRequest(`/milestones/${milestoneId}/${action}`, milestoneSchema, { method: 'POST' });
 }
 
@@ -69,7 +75,7 @@ export const milestoneMutations = {
   // 마일스톤을 닫음 (열린 이슈가 있으면 서버가 거절함)
   close: () =>
     mutationOptions({
-      mutationFn: (milestoneId: number) => postMilestoneAction(milestoneId, 'close'),
+      mutationFn: (milestoneId: number) => postMilestoneAction({ milestoneId, action: 'close' }),
       onSuccess: (_milestone, _milestoneId, _onMutateResult, { client }) =>
         invalidateMilestones(client),
     }),
@@ -77,7 +83,7 @@ export const milestoneMutations = {
   // 닫힌 마일스톤을 다시 엶
   reopen: () =>
     mutationOptions({
-      mutationFn: (milestoneId: number) => postMilestoneAction(milestoneId, 'reopen'),
+      mutationFn: (milestoneId: number) => postMilestoneAction({ milestoneId, action: 'reopen' }),
       onSuccess: (_milestone, _milestoneId, _onMutateResult, { client }) =>
         invalidateMilestones(client),
     }),
@@ -94,7 +100,7 @@ export const milestoneMutations = {
   // 지운 마일스톤을 되살림 (삭제 토스트의 되돌리기)
   restore: () =>
     mutationOptions({
-      mutationFn: (milestoneId: number) => postMilestoneAction(milestoneId, 'restore'),
+      mutationFn: (milestoneId: number) => postMilestoneAction({ milestoneId, action: 'restore' }),
       onSuccess: (_milestone, _milestoneId, _onMutateResult, { client }) =>
         invalidateMilestones(client),
     }),

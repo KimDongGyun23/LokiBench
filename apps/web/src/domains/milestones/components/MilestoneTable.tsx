@@ -1,10 +1,11 @@
-import type { Milestone } from '@lokibench/shared/contracts';
+import type { Issue, Milestone } from '@lokibench/shared/contracts';
 
-import { type MilestoneProgress, MilestoneRow } from './MilestoneRow';
+import { MilestoneRow } from './MilestoneRow';
 
 interface MilestoneTableProps {
   milestones: Milestone[];
-  getProgress: (milestoneId: number) => MilestoneProgress | undefined;
+  issues: Issue[] | undefined;
+  onIssuesStale: () => void;
   emptyLabel: string;
 }
 
@@ -14,10 +15,16 @@ interface MilestoneTableProps {
  * - 순서는 받은 목록 그대로다
  *
  * @param props.milestones 필터로 거른 마일스톤
- * @param props.getProgress 마일스톤의 완료 수와 전체 수를 돌려주는 함수
+ * @param props.issues 마일스톤과 같은 프로젝트의 이슈 (모르면 없음)
+ * @param props.onIssuesStale 서버가 거부해 화면의 이슈 목록이 낡았을 때 부름
  * @param props.emptyLabel 거른 결과가 없을 때 보일 문구
  */
-export function MilestoneTable({ milestones, getProgress, emptyLabel }: MilestoneTableProps) {
+export function MilestoneTable({
+  milestones,
+  issues,
+  emptyLabel,
+  onIssuesStale,
+}: MilestoneTableProps) {
   return (
     <div className="border-line bg-surface overflow-hidden rounded-xl border">
       <table
@@ -50,6 +57,12 @@ export function MilestoneTable({ milestones, getProgress, emptyLabel }: Mileston
             >
               마감
             </th>
+            <th
+              scope="col"
+              className="w-30 text-center"
+            >
+              동작
+            </th>
           </tr>
         </thead>
 
@@ -58,13 +71,14 @@ export function MilestoneTable({ milestones, getProgress, emptyLabel }: Mileston
             <MilestoneRow
               key={milestone.id}
               milestone={milestone}
-              progress={getProgress(milestone.id)}
+              issues={issues}
+              onIssuesStale={onIssuesStale}
             />
           ))}
           {milestones.length === 0 && (
             <tr>
               <td
-                colSpan={4}
+                colSpan={5}
                 className="text-muted-fg py-4 text-center text-xs"
               >
                 {emptyLabel}

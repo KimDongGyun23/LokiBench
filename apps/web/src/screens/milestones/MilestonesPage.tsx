@@ -33,7 +33,7 @@ function ProjectMilestones({
   onProjectChange,
   onFilterChange,
 }: ProjectMilestonesProps) {
-  const { data: issues } = useQuery({
+  const { data: issues, refetch: refetchIssues } = useQuery({
     ...issueQueries.list(project.id),
     placeholderData: keepPreviousData,
   });
@@ -58,6 +58,7 @@ function ProjectMilestones({
         project={project}
         filter={filter}
         issues={issues}
+        onIssuesStale={() => refetchIssues()}
       />
     </div>
   );

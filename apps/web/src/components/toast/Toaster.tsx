@@ -7,6 +7,7 @@ const TOASTER_STYLE: CSSProperties & Record<`--${string}`, string> = {
   '--normal-bg': 'var(--primary)',
   '--normal-text': 'var(--primary-fg)',
   '--normal-border': 'transparent',
+  '--width': '480px',
 };
 
 // 사이드바를 뺀 본문 영역의 가운데로 옮김

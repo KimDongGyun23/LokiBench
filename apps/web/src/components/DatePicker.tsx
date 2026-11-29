@@ -39,6 +39,7 @@ interface DatePickerProps {
   size?: ControlSize;
   disabled?: boolean;
   invalid?: boolean;
+  describedBy?: string;
 }
 
 /**
@@ -111,6 +112,7 @@ function toViewMonth(date: Date): ViewMonth {
  * @param props.size sm 28px 또는 md 32px (기본 md)
  * @param props.disabled 누를 수 없게 할지
  * @param props.invalid 오류 테두리를 보일지
+ * @param props.describedBy 트리거의 설명으로 읽을 요소의 id
  */
 export function DatePicker({
   label,
@@ -120,6 +122,7 @@ export function DatePicker({
   size = 'md',
   disabled,
   invalid,
+  describedBy,
 }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [view, setView] = useState<ViewMonth>(() => toViewMonth(today));
@@ -204,6 +207,7 @@ export function DatePicker({
         disabled={disabled}
         aria-label={`${label} ${value === null ? '없음' : formatMonthDay({ date: value, today })}`}
         aria-invalid={invalid || undefined}
+        aria-describedby={describedBy}
         className={cn(
           controlVariants({ size }),
           'data-[state=open]:border-sky data-[state=open]:ring-ring flex cursor-pointer items-center gap-2 text-left data-[state=open]:ring-3',

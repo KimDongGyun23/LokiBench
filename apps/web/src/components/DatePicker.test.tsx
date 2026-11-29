@@ -43,6 +43,28 @@ describe('날짜 선택: 닫힌 모양', () => {
 
     expect(screen.getByRole('button', { name: /^마감/ })).toHaveTextContent('2025/12/20');
   });
+
+  test('스크린 리더도 오류를 알 수 있도록 설명으로 이은 요소를 트리거의 설명으로 읽는다', () => {
+    // Given
+    render(
+      <>
+        <DatePicker
+          label="시작"
+          value="2026-12-20"
+          onChange={vi.fn()}
+          today={TODAY}
+          invalid
+          describedBy="start-error"
+        />
+        <p id="start-error">시작은 마감보다 늦을 수 없음</p>
+      </>,
+    );
+
+    // Then
+    expect(screen.getByRole('button', { name: /^시작/ })).toHaveAccessibleDescription(
+      '시작은 마감보다 늦을 수 없음',
+    );
+  });
 });
 
 describe('날짜 선택: 달력', () => {

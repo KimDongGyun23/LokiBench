@@ -24,7 +24,7 @@ interface MilestoneToolbarActionsProps {
  * 마일스톤 관리 툴바 오른쪽의 필터와 "새 마일스톤"을 그린다.
  *
  * - 필터는 전체, 열림, 닫힘을 개수와 함께 보이는 회색 세그먼트이고 하나만 고를 수 있다
- * - 마일스톤이 없거나 아직 받지 못했으면 그리지 않는다 (빈 안내가 "새 마일스톤"을 대신 보임)
+ * - 마일스톤이 없거나 받기 전이어도 숫자 0으로 그린다
  *
  * @param props.projectId 마일스톤을 볼 프로젝트
  * @param props.filter 지금 고른 필터
@@ -35,10 +35,7 @@ export function MilestoneToolbarActions({
   filter,
   onFilterChange,
 }: MilestoneToolbarActionsProps) {
-  const { data: milestones } = useQuery(milestoneQueries.list(projectId));
-
-  // 마일스톤이 있을 때만 필터와 만들기를 보임
-  if (milestones === undefined || milestones.length === 0) return null;
+  const { data: milestones = [] } = useQuery(milestoneQueries.list(projectId));
 
   // 필터 옆에 보일 전체, 열림, 닫힘 개수
   const closedCount = milestones.filter((milestone) => milestone.closedAt !== null).length;

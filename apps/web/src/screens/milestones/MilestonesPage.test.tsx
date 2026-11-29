@@ -216,7 +216,7 @@ describe('마일스톤 관리 화면 목록', () => {
 });
 
 describe('마일스톤 관리 화면 빈 상태', () => {
-  test('무엇을 할지 알도록 마일스톤이 없으면 안내와 새 마일스톤 버튼을 보이고 필터는 숨긴다', async () => {
+  test('같은 버튼이 두 번 보이지 않도록 마일스톤이 없으면 안내만 보이고 새 마일스톤 버튼은 툴바에 하나만 둔다', async () => {
     // Given
     serveMilestones();
 
@@ -229,7 +229,20 @@ describe('마일스톤 관리 화면 빈 상태', () => {
       'href',
       '/milestones/new?project=3',
     );
-    expect(screen.queryByRole('button', { name: /^전체/ })).not.toBeInTheDocument();
+  });
+
+  test('프로젝트를 바꿀 때 툴바가 사라졌다 나타나지 않도록 마일스톤이 없어도 필터를 0으로 보인다', async () => {
+    // Given
+    serveMilestones();
+
+    // When
+    renderApp({ route: '/milestones?project=3' });
+
+    // Then
+    await screen.findByText('블로그에 마일스톤이 없습니다');
+    expect(screen.getByRole('button', { name: '전체 0' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '열림 0' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '닫힘 0' })).toBeInTheDocument();
   });
 
   test('필터 때문에 비었다는 것을 알도록 고른 필터에 맞는 것이 없으면 표 안에 한 줄로 알린다', async () => {

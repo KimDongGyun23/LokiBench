@@ -1,7 +1,5 @@
 import type { Issue, Project } from '@lokibench/shared/contracts';
 import { useQuery } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
-import { Link } from 'react-router';
 
 import { Button } from '@/components/Button';
 import { PageNotice } from '@/components/PageNotice';
@@ -44,7 +42,7 @@ export function MilestonesSkeleton() {
  * 한 프로젝트의 마일스톤을 필터로 걸러 표로 그린다.
  *
  * - 받지 못하면 다시 시도 안내, 받는 중이면 깜빡이는 줄이다
- * - 마일스톤이 없으면 표 대신 안내와 "새 마일스톤"을 보인다
+ * - 마일스톤이 없으면 표 대신 안내를 보인다 (만들기 버튼은 툴바에만 둠)
  * - 이슈 목록이 없으면 진행 칸을 비운다
  *
  * @param props.project 마일스톤을 볼 프로젝트
@@ -81,26 +79,12 @@ export function MilestoneList({ project, filter, issues }: MilestoneListProps) {
   // 받는 중
   if (milestones === undefined) return <MilestonesSkeleton />;
 
-  // 마일스톤이 하나도 없으면 만들기 안내
+  // 마일스톤이 하나도 없으면 안내 (만들기는 툴바 버튼)
   if (milestones.length === 0) {
     return (
       <div className="border-border bg-surface text-muted-fg rounded-lg border border-dashed px-9 py-14 text-center text-xs">
         <b className="text-fg mb-2 block text-[13px]">{project.name}에 마일스톤이 없습니다</b>
         기획서 1건, 버그 수정 같은 작업 묶음을 마일스톤으로 만듭니다.
-        <div className="mt-6">
-          <Button
-            asChild
-            variant="primary"
-          >
-            <Link to={`/milestones/new?project=${project.id}`}>
-              <Plus
-                aria-hidden
-                className="size-3.5"
-              />
-              새 마일스톤
-            </Link>
-          </Button>
-        </div>
       </div>
     );
   }

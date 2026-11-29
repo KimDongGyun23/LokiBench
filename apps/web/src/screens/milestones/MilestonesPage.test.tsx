@@ -178,6 +178,49 @@ describe('마일스톤 관리 화면 목록', () => {
     expect(screen.getByRole('button', { name: '전체 0' })).toBeInTheDocument();
   });
 
+  test('잘못된 진행을 보이지 않도록 바꾼 프로젝트의 이슈가 오기 전에는 새 마일스톤의 진행 칸을 비운다', async () => {
+    // Given: 가계부 이슈는 응답을 붙잡아 둠
+    const user = userEvent.setup();
+    let releaseIssues = () => {};
+    const issuesResponse = new Promise<void>((resolve) => {
+      releaseIssues = resolve;
+    });
+    server.use(
+      http.get('/api/milestones', ({ request }) => {
+        const projectId = new URL(request.url).searchParams.get('projectId');
+        if (projectId === '2') {
+          return HttpResponse.json([
+            buildMilestone({ id: 20, projectId: 2, title: '가계부 정리' }),
+          ]);
+        }
+        return HttpResponse.json(MILESTONES);
+      }),
+      http.get('/api/issues', async ({ request }) => {
+        const projectId = new URL(request.url).searchParams.get('projectId');
+        if (projectId !== '2')
+          return HttpResponse.json([buildIssue({ id: 1, number: 1, milestoneId: 7 })]);
+        await issuesResponse;
+        return HttpResponse.json([
+          buildIssue({ id: 2, number: 1, projectId: 2, milestoneId: 20, status: 'DONE' }),
+        ]);
+      }),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findByText('0 / 1');
+
+    // When
+    await user.click(screen.getByRole('combobox', { name: '프로젝트' }));
+    await user.click(await screen.findByRole('option', { name: '가계부' }));
+
+    // Then: 이슈가 오기 전에는 진행 칸이 비어 있음
+    await screen.findByRole('link', { name: '가계부 정리' });
+    expect(within(getRow('가계부 정리')).queryByText(/\d+ \/ \d+/)).not.toBeInTheDocument();
+
+    // Then: 이슈가 오면 진행을 셈
+    releaseIssues();
+    expect(await within(getRow('가계부 정리')).findByText('1 / 1')).toBeInTheDocument();
+  });
+
   test('잘못된 주소로 들어와도 목록이 보이도록 없는 프로젝트는 기록을 남기지 않고 첫 프로젝트로 바꾼다', async () => {
     // Given
     serveMilestones();

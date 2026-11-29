@@ -19,7 +19,6 @@ interface MilestoneRowProps {
  *
  * - 제목만 상세로 가는 링크이고, 마우스를 올리면 밑줄과 링크 아이콘이 보인다
  * - 닫힌 마일스톤은 제목, 진행, 날짜를 흐리게 보인다
- * - 이슈를 모르면 흐리지 않는다 (서버가 다시 막음)
  *
  * @param props.milestone 그릴 마일스톤
  * @param props.issues 마일스톤과 같은 프로젝트의 이슈 (모르면 없음)

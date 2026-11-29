@@ -51,7 +51,11 @@ export function MilestoneToolbarActions({
   return (
     <div className="ml-auto flex items-center gap-2">
       {/* 필터 세그먼트 */}
-      <div className="bg-muted rounded-control-md flex gap-0.5 p-0.5">
+      <div
+        role="group"
+        aria-label="상태 필터"
+        className="bg-muted rounded-control-md flex gap-0.5 p-0.5"
+      >
         {FILTER_OPTIONS.map((option) => (
           <button
             key={option.value}

@@ -249,6 +249,17 @@ describe('마일스톤 관리 화면 목록', () => {
     await screen.findByRole('link', { name: '책 상세 개편' });
     expect(within(getRow('책 상세 개편')).queryByText(/\d+ \/ \d+/)).not.toBeInTheDocument();
   });
+  test('화면 읽기 프로그램이 필터 묶음임을 알도록 필터 버튼을 이름 있는 묶음으로 감싼다', async () => {
+    // Given
+    serveMilestones();
+
+    // When
+    renderApp({ route: '/milestones?project=1' });
+
+    // Then
+    const group = await screen.findByRole('group', { name: '상태 필터' });
+    expect(await within(group).findByRole('button', { name: '전체 3' })).toBeInTheDocument();
+  });
 });
 
 describe('마일스톤 관리 화면 빈 상태', () => {

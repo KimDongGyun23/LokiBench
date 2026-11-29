@@ -1,0 +1,258 @@
+import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
+
+import { renderApp } from '@/test/render';
+import { server } from '@/test/server';
+
+const PROJECTS: Project[] = [
+  { id: 1, name: '독서 기록', color: 'indigo', createdAt: '2026-10-01T00:00:00.000Z' },
+  { id: 2, name: '가계부', color: 'teal', createdAt: '2026-10-02T00:00:00.000Z' },
+  { id: 3, name: '블로그', color: 'rose', createdAt: '2026-10-03T00:00:00.000Z' },
+];
+
+/**
+ * 테스트용 마일스톤을 만든다.
+ *
+ * - 정하지 않은 칸은 빈 값이다
+ */
+function buildMilestone(fields: Partial<Milestone> & Pick<Milestone, 'id' | 'title'>): Milestone {
+  return {
+    projectId: 1,
+    startDate: null,
+    due: null,
+    background: '',
+    solution: '',
+    expectedEffect: '',
+    memo: '',
+    createdAt: '2026-11-01T00:00:00.000Z',
+    closedAt: null,
+    ...fields,
+  };
+}
+
+/**
+ * 테스트용 이슈를 만든다.
+ *
+ * - 정하지 않은 칸은 할 일 상태의 빈 값이다
+ */
+function buildIssue(fields: Partial<Issue> & Pick<Issue, 'id' | 'number'>): Issue {
+  return {
+    projectId: 1,
+    title: `이슈 ${fields.number}`,
+    due: null,
+    milestoneId: null,
+    status: 'TODO',
+    statusChangedAt: '2026-11-01T00:00:00.000Z',
+    version: 1,
+    createdAt: '2026-11-01T00:00:00.000Z',
+    closedAt: null,
+    ...fields,
+  };
+}
+
+// 서버가 정한 순서 (열린 것 다음 닫힌 것)
+const MILESTONES: Milestone[] = [
+  buildMilestone({ id: 7, title: '책 상세 개편', startDate: '2025-12-20', due: '2026-12-03' }),
+  buildMilestone({ id: 8, title: '11월 버그 수정' }),
+  buildMilestone({ id: 9, title: '저자 검색 고도화', closedAt: '2026-11-20T00:00:00.000Z' }),
+];
+
+/**
+ * 서버가 줄 마일스톤과 이슈를 정한다.
+ *
+ * - 프로젝트 1만 마일스톤이 있다
+ */
+function serveMilestones({
+  milestones = MILESTONES,
+  issues = [],
+}: { milestones?: Milestone[]; issues?: Issue[] } = {}) {
+  server.use(
+    http.get('/api/milestones', ({ request }) => {
+      const projectId = new URL(request.url).searchParams.get('projectId');
+      return HttpResponse.json(projectId === '1' ? milestones : []);
+    }),
+    http.get('/api/issues', () => HttpResponse.json(issues)),
+  );
+}
+
+/**
+ * 표의 행을 제목으로 찾는다.
+ */
+function getRow(title: string) {
+  const row = screen.getByRole('link', { name: title }).closest('tr');
+  if (!row) throw new Error(`${title} 행이 없음`);
+  return row;
+}
+
+beforeEach(() => {
+  // Given: 서버에 프로젝트가 만든 순서대로 3개 있음
+  server.use(http.get('/api/projects', () => HttpResponse.json(PROJECTS)));
+});
+
+describe('마일스톤 관리 화면 목록', () => {
+  test('필터마다 몇 개인지 보이고, 닫힌 마일스톤은 서버 순서대로 맨 아래에 둔다', async () => {
+    // Given
+    serveMilestones();
+
+    // When
+    renderApp({ route: '/milestones?project=1' });
+
+    // Then
+    expect(await screen.findByRole('button', { name: '전체 3' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: '열림 2' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '닫힘 1' })).toBeInTheDocument();
+    const titles = screen
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => within(row).getByRole('link').textContent);
+    expect(titles).toEqual(['책 상세 개편', '11월 버그 수정', '저자 검색 고도화']);
+  });
+
+  test('주소로 같은 목록을 다시 열 수 있도록 고른 필터를 주소에 싣고 그 필터의 행만 보인다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveMilestones();
+    const { router } = renderApp({ route: '/milestones?project=1' });
+
+    // When
+    await user.click(await screen.findByRole('button', { name: '닫힘 1' }));
+
+    // Then
+    expect(router.state.location.search).toBe('?project=1&state=closed');
+    expect(screen.queryByRole('link', { name: '책 상세 개편' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '저자 검색 고도화' })).toBeInTheDocument();
+  });
+
+  test('보던 필터를 잃지 않도록 프로젝트를 바꿔도 필터는 주소에 그대로 둔다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveMilestones();
+    const { router } = renderApp({ route: '/milestones?project=1&state=closed' });
+
+    // When
+    await user.click(await screen.findByRole('combobox', { name: '프로젝트' }));
+    await user.click(await screen.findByRole('option', { name: '가계부' }));
+
+    // Then
+    expect(router.state.location.search).toBe('?project=2&state=closed');
+  });
+
+  test('잘못된 주소로 들어와도 목록이 보이도록 없는 프로젝트는 기록을 남기지 않고 첫 프로젝트로 바꾼다', async () => {
+    // Given
+    serveMilestones();
+
+    // When
+    const { router } = renderApp({ route: '/milestones?project=99' });
+
+    // Then
+    expect(await screen.findByRole('link', { name: '책 상세 개편' })).toBeInTheDocument();
+    expect(router.state.location.search).toBe('?project=1');
+    expect(router.state.historyAction).toBe('REPLACE');
+  });
+
+  test('제목을 누르면 상세로 가도록 제목은 그 마일스톤의 상세 링크다', async () => {
+    // Given
+    serveMilestones();
+
+    // When
+    renderApp({ route: '/milestones?project=1' });
+
+    // Then
+    expect(await screen.findByRole('link', { name: '책 상세 개편' })).toHaveAttribute(
+      'href',
+      '/milestones/7',
+    );
+  });
+
+  test('올해가 아닌 날짜도 헷갈리지 않도록 시작과 마감을 연도까지 보이고, 없으면 없음으로 보인다', async () => {
+    // Given
+    serveMilestones();
+
+    // When
+    renderApp({ route: '/milestones?project=1' });
+
+    // Then
+    await screen.findByRole('link', { name: '책 상세 개편' });
+    expect(within(getRow('책 상세 개편')).getByText('2025/12/20')).toBeInTheDocument();
+    expect(within(getRow('11월 버그 수정')).getAllByText('없음')).toHaveLength(2);
+  });
+
+  test('얼마나 끝났는지 보이도록 진행 칸에 완료 수와 전체 수를 보인다', async () => {
+    // Given
+    serveMilestones({
+      issues: [
+        buildIssue({ id: 1, number: 1, milestoneId: 7, status: 'DONE' }),
+        buildIssue({ id: 2, number: 2, milestoneId: 7 }),
+        buildIssue({ id: 3, number: 3, milestoneId: null }),
+      ],
+    });
+
+    // When
+    renderApp({ route: '/milestones?project=1' });
+
+    // Then
+    await screen.findByRole('link', { name: '책 상세 개편' });
+    expect(await within(getRow('책 상세 개편')).findByText('1 / 2')).toBeInTheDocument();
+    expect(within(getRow('11월 버그 수정')).getByText('0 / 0')).toBeInTheDocument();
+  });
+
+  test('틀린 숫자를 보이지 않도록 이슈 목록을 받지 못하면 진행 칸을 비운다', async () => {
+    // Given
+    serveMilestones();
+    server.use(http.get('/api/issues', () => new HttpResponse(null, { status: 500 })));
+
+    // When
+    renderApp({ route: '/milestones?project=1' });
+
+    // Then
+    await screen.findByRole('link', { name: '책 상세 개편' });
+    expect(within(getRow('책 상세 개편')).queryByText(/\d+ \/ \d+/)).not.toBeInTheDocument();
+  });
+});
+
+describe('마일스톤 관리 화면 빈 상태', () => {
+  test('무엇을 할지 알도록 마일스톤이 없으면 안내와 새 마일스톤 버튼을 보이고 필터는 숨긴다', async () => {
+    // Given
+    serveMilestones();
+
+    // When
+    renderApp({ route: '/milestones?project=3' });
+
+    // Then
+    expect(await screen.findByText('블로그에 마일스톤이 없습니다')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '새 마일스톤' })).toHaveAttribute(
+      'href',
+      '/milestones/new?project=3',
+    );
+    expect(screen.queryByRole('button', { name: /^전체/ })).not.toBeInTheDocument();
+  });
+
+  test('필터 때문에 비었다는 것을 알도록 고른 필터에 맞는 것이 없으면 표 안에 한 줄로 알린다', async () => {
+    // Given
+    serveMilestones({ milestones: [MILESTONES[2]] });
+
+    // When
+    renderApp({ route: '/milestones?project=1&state=open' });
+
+    // Then
+    expect(await screen.findByText('열린 마일스톤 없음')).toBeInTheDocument();
+  });
+
+  test('마일스톤을 만들 곳이 없으면 프로젝트부터 만들도록 안내한다', async () => {
+    // Given
+    server.use(http.get('/api/projects', () => HttpResponse.json([])));
+
+    // When
+    renderApp({ route: '/milestones' });
+
+    // Then
+    expect(
+      await screen.findByText('먼저 프로젝트 관리에서 프로젝트를 추가해 주세요.'),
+    ).toBeInTheDocument();
+  });
+});

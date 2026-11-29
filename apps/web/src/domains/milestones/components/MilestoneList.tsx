@@ -20,6 +20,7 @@ interface MilestoneListProps {
   project: Project;
   filter: MilestoneFilter;
   issues: Issue[] | undefined;
+  onIssuesStale: () => void;
 }
 
 /**
@@ -47,8 +48,9 @@ export function MilestonesSkeleton() {
  * @param props.project 마일스톤을 볼 프로젝트
  * @param props.filter 지금 고른 필터
  * @param props.issues 진행을 셀 프로젝트의 이슈 (받지 못했으면 없음)
+ * @param props.onIssuesStale 서버가 거부해 화면의 이슈 목록이 낡았을 때 부름
  */
-export function MilestoneList({ project, filter, issues }: MilestoneListProps) {
+export function MilestoneList({ project, filter, issues, onIssuesStale }: MilestoneListProps) {
   const {
     data: milestones,
     isError,
@@ -110,6 +112,7 @@ export function MilestoneList({ project, filter, issues }: MilestoneListProps) {
       milestones={filteredMilestones}
       issues={hasShownProjectIssues ? issues : undefined}
       emptyLabel={EMPTY_FILTER_LABEL[filter]}
+      onIssuesStale={onIssuesStale}
     />
   );
 }

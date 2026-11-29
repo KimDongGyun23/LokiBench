@@ -5,6 +5,7 @@ import { MilestoneRow } from './MilestoneRow';
 interface MilestoneTableProps {
   milestones: Milestone[];
   issues: Issue[] | undefined;
+  onIssuesStale: () => void;
   emptyLabel: string;
 }
 
@@ -15,9 +16,15 @@ interface MilestoneTableProps {
  *
  * @param props.milestones 필터로 거른 마일스톤
  * @param props.issues 마일스톤과 같은 프로젝트의 이슈 (모르면 없음)
+ * @param props.onIssuesStale 서버가 거부해 화면의 이슈 목록이 낡았을 때 부름
  * @param props.emptyLabel 거른 결과가 없을 때 보일 문구
  */
-export function MilestoneTable({ milestones, issues, emptyLabel }: MilestoneTableProps) {
+export function MilestoneTable({
+  milestones,
+  issues,
+  emptyLabel,
+  onIssuesStale,
+}: MilestoneTableProps) {
   return (
     <div className="border-line bg-surface overflow-hidden rounded-xl border">
       <table
@@ -65,6 +72,7 @@ export function MilestoneTable({ milestones, issues, emptyLabel }: MilestoneTabl
               key={milestone.id}
               milestone={milestone}
               issues={issues}
+              onIssuesStale={onIssuesStale}
             />
           ))}
           {milestones.length === 0 && (

@@ -1,7 +1,8 @@
 import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
-import { screen, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
+import { toast } from 'sonner';
 
 import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
@@ -89,6 +90,13 @@ function getRow(title: string) {
 beforeEach(() => {
   // Given: 서버에 프로젝트가 만든 순서대로 3개 있음
   server.use(http.get('/api/projects', () => HttpResponse.json(PROJECTS)));
+});
+
+// sonner는 토스트 목록을 모듈 전역에 들고 있어서, 남은 토스트가 다음 테스트에 보이지 않게 지움
+afterEach(() => {
+  act(() => {
+    toast.dismiss();
+  });
 });
 
 describe('마일스톤 관리 화면 목록', () => {
@@ -401,6 +409,268 @@ describe('마일스톤 관리 화면 행 동작', () => {
     const row = within(getRow('책 상세 개편'));
     expect(row.getByRole('button', { name: '닫기' })).not.toHaveAttribute('aria-disabled');
     expect(row.getByRole('button', { name: '삭제' })).not.toHaveAttribute('aria-disabled');
+  });
+});
+
+describe('마일스톤 관리 화면 행 동작 누르기', () => {
+  test('서버에 보내도 거절될 요청을 보내지 않도록 흐린 닫기를 누르면 요청 없이 열린 이슈 번호를 앞 3개까지 알린다', async () => {
+    // Given
+    const user = userEvent.setup();
+    let closeRequestCount = 0;
+    serveMilestones({
+      issues: [
+        buildIssue({ id: 1, number: 9, milestoneId: 7 }),
+        buildIssue({ id: 2, number: 3, milestoneId: 7 }),
+        buildIssue({ id: 3, number: 5, milestoneId: 7, status: 'IN_PROGRESS' }),
+        buildIssue({ id: 4, number: 2, milestoneId: 7 }),
+        buildIssue({ id: 5, number: 1, milestoneId: 7, status: 'DONE' }),
+      ],
+    });
+    server.use(
+      http.post('/api/milestones/:id/close', () => {
+        closeRequestCount += 1;
+        return HttpResponse.json(MILESTONES[0]);
+      }),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findByText('1 / 5');
+
+    // When
+    await user.click(within(getRow('책 상세 개편')).getByRole('button', { name: '닫기' }));
+
+    // Then
+    expect(
+      await screen.findByText('열린 이슈 4개가 남아 있어 닫을 수 없습니다: #2, #3, #5 외 1'),
+    ).toBeInTheDocument();
+    expect(closeRequestCount).toBe(0);
+  });
+
+  test('실수로 닫았어도 바로 되돌리도록 닫으면 되돌리기가 있는 토스트를 띄우고 누르면 다시 연다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const reopenedIds: string[] = [];
+    serveMilestones();
+    server.use(
+      http.post('/api/milestones/:id/close', () =>
+        HttpResponse.json({ ...MILESTONES[1], closedAt: '2026-11-29T00:00:00.000Z' }),
+      ),
+      http.post('/api/milestones/:id/reopen', ({ params }) => {
+        reopenedIds.push(String(params.id));
+        return HttpResponse.json(MILESTONES[1]);
+      }),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findAllByText('0 / 0');
+
+    // When
+    await user.click(within(getRow('11월 버그 수정')).getByRole('button', { name: '닫기' }));
+    expect(await screen.findByText('"11월 버그 수정" 마일스톤을 닫았습니다.')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: '되돌리기' }));
+
+    // Then
+    await waitFor(() => expect(reopenedIds).toEqual(['8']));
+  });
+
+  test('다른 탭이 사이에 이슈를 바꿨으면 서버가 준 번호로 거부를 알리고 흐림이 맞도록 이슈를 다시 받는다', async () => {
+    // Given
+    const user = userEvent.setup();
+    let issues: Issue[] = [];
+    serveMilestones();
+    server.use(
+      http.get('/api/issues', () => HttpResponse.json(issues)),
+      http.post('/api/milestones/:id/close', () => {
+        issues = [buildIssue({ id: 1, number: 4, milestoneId: 8 })];
+        return HttpResponse.json(
+          {
+            code: 'MILESTONE_HAS_OPEN_ISSUES',
+            message: 'has open issues',
+            details: { openIssueNumbers: [4] },
+          },
+          { status: 409 },
+        );
+      }),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findAllByText('0 / 0');
+
+    // When
+    await user.click(within(getRow('11월 버그 수정')).getByRole('button', { name: '닫기' }));
+
+    // Then
+    expect(
+      await screen.findByText('열린 이슈 1개가 남아 있어 닫을 수 없습니다: #4'),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(
+        within(getRow('11월 버그 수정')).getByRole('button', { name: '닫기' }),
+      ).toHaveAttribute('aria-disabled', 'true'),
+    );
+  });
+
+  test('다시 시도할 수 있도록 닫기 요청이 실패하면 닫지 못했다고 알린다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveMilestones();
+    server.use(
+      http.post('/api/milestones/:id/close', () => new HttpResponse(null, { status: 500 })),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findAllByText('0 / 0');
+
+    // When
+    await user.click(within(getRow('11월 버그 수정')).getByRole('button', { name: '닫기' }));
+
+    // Then
+    expect(
+      await screen.findByText('마일스톤을 닫지 못했습니다. 다시 시도해 주세요.'),
+    ).toBeInTheDocument();
+  });
+
+  test('다시 연 것을 알도록 재오픈을 누르면 다시 열었다고 알린다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveMilestones();
+    server.use(
+      http.post('/api/milestones/:id/reopen', () =>
+        HttpResponse.json({ ...MILESTONES[2], closedAt: null }),
+      ),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findAllByText('0 / 0');
+
+    // When
+    await user.click(within(getRow('저자 검색 고도화')).getByRole('button', { name: '재오픈' }));
+
+    // Then
+    expect(
+      await screen.findByText('"저자 검색 고도화" 마일스톤을 다시 열었습니다.'),
+    ).toBeInTheDocument();
+  });
+
+  test('서버에 보내도 거절될 요청을 보내지 않도록 흐린 삭제를 누르면 요청 없이 이슈를 먼저 옮기라고 알린다', async () => {
+    // Given
+    const user = userEvent.setup();
+    let deleteRequestCount = 0;
+    serveMilestones({
+      issues: [
+        buildIssue({ id: 1, number: 1, milestoneId: 7, status: 'DONE' }),
+        buildIssue({ id: 2, number: 2, milestoneId: 7 }),
+      ],
+    });
+    server.use(
+      http.delete('/api/milestones/:id', () => {
+        deleteRequestCount += 1;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findByText('1 / 2');
+
+    // When
+    await user.click(within(getRow('책 상세 개편')).getByRole('button', { name: '삭제' }));
+
+    // Then
+    expect(
+      await screen.findByText(
+        '이슈 2개가 있어 삭제할 수 없습니다. 이슈의 마일스톤을 먼저 옮겨 주세요.',
+      ),
+    ).toBeInTheDocument();
+    expect(deleteRequestCount).toBe(0);
+  });
+
+  test('다른 탭이 사이에 이슈를 넣었으면 서버가 준 개수로 삭제 거부를 알린다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveMilestones();
+    server.use(
+      http.delete('/api/milestones/:id', () =>
+        HttpResponse.json(
+          { code: 'MILESTONE_HAS_ISSUES', message: 'has issues', details: { issueCount: 3 } },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findAllByText('0 / 0');
+
+    // When
+    await user.click(within(getRow('11월 버그 수정')).getByRole('button', { name: '삭제' }));
+
+    // Then
+    expect(
+      await screen.findByText(
+        '이슈 3개가 있어 삭제할 수 없습니다. 이슈의 마일스톤을 먼저 옮겨 주세요.',
+      ),
+    ).toBeInTheDocument();
+  });
+
+  test('두 번째 요청이 없는 마일스톤으로 실패하지 않도록 삭제 요청 중에는 삭제를 다시 눌러도 보내지 않는다', async () => {
+    // Given
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    let deleteRequestCount = 0;
+    let releaseDelete = () => {};
+    const deleteResponse = new Promise<void>((resolve) => {
+      releaseDelete = resolve;
+    });
+    serveMilestones();
+    server.use(
+      http.delete('/api/milestones/:id', async () => {
+        deleteRequestCount += 1;
+        await deleteResponse;
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findAllByText('0 / 0');
+    const deleteButton = within(getRow('11월 버그 수정')).getByRole('button', { name: '삭제' });
+
+    // When
+    await user.click(deleteButton);
+    await user.click(deleteButton);
+    releaseDelete();
+
+    // Then
+    expect(
+      await screen.findByText('"11월 버그 수정" 마일스톤을 삭제했습니다.'),
+    ).toBeInTheDocument();
+    expect(deleteRequestCount).toBe(1);
+  });
+
+  test('행이 사라진 뒤에도 실패를 알도록 지운 것을 되돌리다 같은 이름이 생겼으면 되살리지 못했다고 알린다', async () => {
+    // Given
+    const user = userEvent.setup();
+    let milestones = MILESTONES;
+    serveMilestones();
+    server.use(
+      http.get('/api/milestones', () => HttpResponse.json(milestones)),
+      http.delete('/api/milestones/:id', () => {
+        milestones = MILESTONES.filter((milestone) => milestone.id !== 8);
+        return new HttpResponse(null, { status: 204 });
+      }),
+      http.post('/api/milestones/:id/restore', () =>
+        HttpResponse.json(
+          { code: 'MILESTONE_TITLE_TAKEN', message: 'title taken' },
+          { status: 409 },
+        ),
+      ),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findAllByText('0 / 0');
+
+    // When
+    await user.click(within(getRow('11월 버그 수정')).getByRole('button', { name: '삭제' }));
+    expect(
+      await screen.findByText('"11월 버그 수정" 마일스톤을 삭제했습니다.'),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByRole('link', { name: '11월 버그 수정' })).not.toBeInTheDocument(),
+    );
+    await user.click(screen.getByRole('button', { name: '되돌리기' }));
+
+    // Then
+    expect(
+      await screen.findByText('같은 이름의 마일스톤이 있어 되살리지 못했습니다.'),
+    ).toBeInTheDocument();
   });
 });
 

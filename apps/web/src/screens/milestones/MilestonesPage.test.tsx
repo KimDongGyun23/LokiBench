@@ -318,6 +318,92 @@ describe('마일스톤 관리 화면 목록', () => {
   });
 });
 
+describe('마일스톤 관리 화면 행 동작', () => {
+  test('열린 것은 닫고 닫힌 것은 다시 열도록 열린 행은 닫기, 닫힌 행은 재오픈과 삭제를 둔다', async () => {
+    // Given
+    serveMilestones();
+
+    // When
+    renderApp({ route: '/milestones?project=1' });
+
+    // Then
+    await screen.findByRole('link', { name: '책 상세 개편' });
+    const openRow = within(getRow('책 상세 개편'));
+    expect(openRow.getByRole('button', { name: '닫기' })).toBeInTheDocument();
+    expect(openRow.getByRole('button', { name: '삭제' })).toBeInTheDocument();
+    const closedRow = within(getRow('저자 검색 고도화'));
+    expect(closedRow.getByRole('button', { name: '재오픈' })).toBeInTheDocument();
+    expect(closedRow.getByRole('button', { name: '삭제' })).toBeInTheDocument();
+  });
+
+  test('닫을 수 없는 이유를 알도록 열린 이슈가 있으면 닫기를 흐리고 마우스를 올리면 열린 이슈 수를 보인다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveMilestones({
+      issues: [
+        buildIssue({ id: 1, number: 1, milestoneId: 7, status: 'DONE' }),
+        buildIssue({ id: 2, number: 2, milestoneId: 7 }),
+        buildIssue({ id: 3, number: 3, milestoneId: 7, status: 'IN_REVIEW' }),
+        buildIssue({ id: 4, number: 4, milestoneId: 8, status: 'DONE' }),
+      ],
+    });
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findByText('1 / 3');
+
+    // When
+    const closeButton = within(getRow('책 상세 개편')).getByRole('button', { name: '닫기' });
+    await user.hover(closeButton);
+
+    // Then
+    expect(closeButton).toHaveAttribute('aria-disabled', 'true');
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('열린 이슈 2개');
+    expect(
+      within(getRow('11월 버그 수정')).getByRole('button', { name: '닫기' }),
+    ).not.toHaveAttribute('aria-disabled');
+  });
+
+  test('지울 수 없는 이유를 알도록 끝난 것까지 이슈가 하나라도 있으면 삭제를 흐리고 마우스를 올리면 이슈 수를 보인다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveMilestones({
+      issues: [
+        buildIssue({ id: 1, number: 1, milestoneId: 7, status: 'DONE' }),
+        buildIssue({ id: 2, number: 2, milestoneId: 7, status: 'DONE' }),
+      ],
+    });
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findByText('2 / 2');
+
+    // When
+    const deleteButton = within(getRow('책 상세 개편')).getByRole('button', { name: '삭제' });
+    await user.hover(deleteButton);
+
+    // Then
+    expect(deleteButton).toHaveAttribute('aria-disabled', 'true');
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      '이슈 2개가 있어 삭제할 수 없습니다',
+    );
+    expect(
+      within(getRow('11월 버그 수정')).getByRole('button', { name: '삭제' }),
+    ).not.toHaveAttribute('aria-disabled');
+  });
+
+  test('서버가 다시 막으므로 이슈 목록을 받지 못하면 닫기와 삭제를 흐리지 않는다', async () => {
+    // Given
+    serveMilestones();
+    server.use(http.get('/api/issues', () => new HttpResponse(null, { status: 500 })));
+
+    // When
+    renderApp({ route: '/milestones?project=1' });
+
+    // Then
+    await screen.findByRole('link', { name: '책 상세 개편' });
+    const row = within(getRow('책 상세 개편'));
+    expect(row.getByRole('button', { name: '닫기' })).not.toHaveAttribute('aria-disabled');
+    expect(row.getByRole('button', { name: '삭제' })).not.toHaveAttribute('aria-disabled');
+  });
+});
+
 describe('마일스톤 관리 화면 빈 상태', () => {
   test('같은 버튼이 두 번 보이지 않도록 마일스톤이 없으면 안내만 보이고 새 마일스톤 버튼은 툴바에 하나만 둔다', async () => {
     // Given

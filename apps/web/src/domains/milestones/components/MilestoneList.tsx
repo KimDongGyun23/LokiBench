@@ -6,7 +6,6 @@ import { PageNotice } from '@/components/PageNotice';
 import { Skeleton, SkeletonBar } from '@/components/Skeleton';
 import type { MilestoneFilter } from '@/domains/milestones/milestone.types';
 import { milestoneQueries } from '@/domains/milestones/query-options';
-import { summarizeMilestoneIssues } from '@/domains/milestones/utils/summarize-milestone-issues';
 
 import { MilestoneTable } from './MilestoneTable';
 
@@ -43,7 +42,7 @@ export function MilestonesSkeleton() {
  *
  * - 받지 못하면 다시 시도 안내, 처음 받는 중이면 깜빡이는 줄이다
  * - 마일스톤이 없으면 표 대신 안내를 보인다
- * - 이슈 목록이 없으면 진행 칸을 비운다
+ * - 이슈 목록이 없으면 진행 칸을 비우고 버튼을 흐리지 않는다
  *
  * @param props.project 마일스톤을 볼 프로젝트
  * @param props.filter 지금 고른 필터
@@ -106,16 +105,10 @@ export function MilestoneList({ project, filter, issues }: MilestoneListProps) {
   const hasShownProjectIssues =
     issues !== undefined && issues.every((issue) => issue.projectId === shownProjectId);
 
-  // 보이는 마일스톤과 같은 프로젝트의 이슈가 있을 때만 진행을 셈
-  const getProgress = (milestoneId: number) => {
-    if (!hasShownProjectIssues) return undefined;
-    return summarizeMilestoneIssues({ issues, milestoneId });
-  };
-
   return (
     <MilestoneTable
       milestones={filteredMilestones}
-      getProgress={getProgress}
+      issues={hasShownProjectIssues ? issues : undefined}
       emptyLabel={EMPTY_FILTER_LABEL[filter]}
     />
   );

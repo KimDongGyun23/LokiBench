@@ -1,13 +1,13 @@
-import { ISSUE_STATUSES, type IssueStatus } from '@lokibench/shared/values';
+import { ISSUE_STATUSES } from '@lokibench/shared/values';
 import { DataSource } from 'typeorm';
 
 import { createDataSourceOptions } from '@/database/data-source-options';
 import { runExclusive } from '@/database/utils/run-exclusive';
 import { TypeOrmMilestoneRepository } from '@/modules/milestones/milestone.repository.typeorm';
 
-import type { Issue, IssueChanges, SaveIssueChangeInput, SaveIssueUndoInput } from './issue.model';
+import type { Issue, IssueChanges, SaveIssueChangeInput } from './issue.model';
 import { TypeOrmIssueRepository } from './issue.repository.typeorm';
-import { applyIssueUpdate, undoIssueStatus } from './issue.rules';
+import { applyIssueUpdate } from './issue.rules';
 
 const NOW = new Date('2026-11-22T09:00:00.000Z');
 
@@ -72,24 +72,6 @@ function buildChange({
   if (result.kind === 'unchanged') throw new Error('바뀐 것이 없는 수정 요청임');
 
   return { issue: result.issue, expectedVersion: issue.version, event: result.event };
-}
-
-/**
- * 새 이슈를 정한 상태로 옮겨 저장한 뒤, 규칙 함수로 그 변경을 되돌려 saveUndo에 넘길 값을 만든다.
- *
- * @param status 옮길 상태
- * @returns 옮긴 이슈와 saveUndo에 넘길 값
- */
-async function prepareUndo(
-  status: IssueStatus = 'IN_PROGRESS',
-): Promise<{ moved: Issue; undo: SaveIssueUndoInput }> {
-  const created = await createIssue();
-  const moved = await repository.saveChange(buildChange({ issue: created, changes: { status } }));
-  if (moved === null) throw new Error(`${status}로 옮기지 못함`);
-
-  const events = await repository.findLastEvents(moved.id, 2);
-  const result = undoIssueStatus(moved, events, LATER);
-  return { moved, undo: { ...result, expectedVersion: moved.version } };
 }
 
 describe('이슈 만들기', () => {
@@ -304,84 +286,6 @@ describe('이슈 상태 저장', () => {
   });
 });
 
-describe('상태 되돌리기 저장', () => {
-  test('같은 변경을 두 번 되돌리지 않도록 되돌린 이슈를 저장하면서 그 상태 변경 이력을 지운다', async () => {
-    // Given: 진행 중으로 옮긴 이슈를 되돌린 결과
-    const { moved, undo } = await prepareUndo();
-
-    // When
-    const saved = await repository.saveUndo(undo);
-
-    // Then: 이슈는 넘긴 값대로이고 남은 이력은 만든 이력 한 줄뿐임
-    expect(saved).toEqual(undo.issue);
-    expect(await repository.findById(moved.id)).toEqual(undo.issue);
-    expect(await repository.findLastEvents(moved.id, 2)).toEqual([
-      { id: 1, issueId: moved.id, at: NOW, kind: 'CREATED' },
-    ]);
-  });
-
-  test('다른 탭의 수정을 덮어쓰지 않도록 기대한 version이 아니면 이력도 지우지 않고 null을 준다', async () => {
-    // Given
-    const { moved, undo } = await prepareUndo();
-
-    // When
-    const saved = await repository.saveUndo({
-      ...undo,
-      issue: { ...undo.issue, version: moved.version + 2 },
-      expectedVersion: moved.version + 1,
-    });
-
-    // Then
-    expect(saved).toBeNull();
-    expect(await repository.findById(moved.id)).toEqual(moved);
-    expect(await repository.findLastEvents(moved.id, 3)).toHaveLength(2);
-  });
-
-  test('이력과 이슈가 어긋나지 않도록 지울 이력이 없으면 던지고 이슈도 그대로 둔다', async () => {
-    // Given: 지울 이력 id가 없는 값
-    const { moved, undo } = await prepareUndo();
-
-    // When
-    const attempt = repository.saveUndo({ ...undo, removedEventId: 999 });
-
-    // Then
-    await expect(attempt).rejects.toThrow('지울 이슈 이력이 없음: issueId=1, eventId=999');
-    expect(await repository.findById(moved.id)).toEqual(moved);
-  });
-});
-
-describe('상태 되돌리기 저장의 경계', () => {
-  test('되돌린 이슈가 닫힌 것으로 남지 않도록 닫은 변경을 되돌리면 닫은 시각을 비운다', async () => {
-    // Given: 닫은 이슈를 되돌린 결과
-    const { moved, undo } = await prepareUndo('DONE');
-
-    // When
-    const saved = await repository.saveUndo(undo);
-
-    // Then
-    expect(saved).toMatchObject({ status: 'TODO', closedAt: null });
-    expect(await repository.findById(moved.id)).toMatchObject({ status: 'TODO', closedAt: null });
-  });
-
-  test('다른 이슈의 이력이 조용히 지워지지 않도록 다른 이슈의 이력 id를 넘기면 던지고 두 이슈 모두 그대로 둔다', async () => {
-    // Given: 상태를 바꾼 이슈 둘
-    const first = await prepareUndo();
-    const second = await prepareUndo();
-    const secondEvents = await repository.findLastEvents(second.moved.id, 2);
-
-    // When: 첫 이슈를 되돌리면서 둘째 이슈의 상태 변경 이력 id를 넘김
-    const attempt = repository.saveUndo({
-      ...first.undo,
-      removedEventId: second.undo.removedEventId,
-    });
-
-    // Then
-    await expect(attempt).rejects.toThrow('지울 이슈 이력이 없음');
-    expect(await repository.findById(first.moved.id)).toEqual(first.moved);
-    expect(await repository.findLastEvents(second.moved.id, 2)).toEqual(secondEvents);
-  });
-});
-
 describe('저장 입력의 짝', () => {
   test('겹친 수정을 잡는 version이 멈추지 않도록 저장할 이슈의 version이 기대한 version보다 1 크지 않으면 던진다', async () => {
     // Given: version을 올리지 않은 이슈
@@ -396,18 +300,6 @@ describe('저장 입력의 짝', () => {
       '저장할 version이 기대한 version의 다음이 아님: issueId=1',
     );
     expect(await repository.findById(created.id)).toEqual(created);
-  });
-
-  test('되돌리기의 기준이 사라지지 않도록 만든 이력의 id를 넘기면 지우지 않고 던진다', async () => {
-    // Given: 지울 이력으로 만든 이력의 id를 넘김
-    const { moved, undo } = await prepareUndo();
-
-    // When
-    const attempt = repository.saveUndo({ ...undo, removedEventId: 1 });
-
-    // Then
-    await expect(attempt).rejects.toThrow('지울 이슈 이력이 없음: issueId=1, eventId=1');
-    expect(await repository.findLastEvents(moved.id, 3)).toHaveLength(2);
   });
 });
 
@@ -476,7 +368,7 @@ describe('프로젝트의 이슈 목록 읽기', () => {
 });
 
 describe('이슈 이력 읽기', () => {
-  test('되돌리기가 마지막 이력부터 보도록 최신 순으로 정한 개수만 준다', async () => {
+  test('최근 이력부터 보도록 최신 순으로 정한 개수만 준다', async () => {
     // Given: 만든 이력 뒤에 상태 변경 이력 둘을 직접 넣음
     const issue = await repository.create({
       projectId: 1,
@@ -498,7 +390,7 @@ describe('이슈 이력 읽기', () => {
     expect(events.map((event) => event.id)).toEqual([3, 2]);
   });
 
-  test('되돌리기가 다른 이슈의 이력을 보지 않도록 이력이 섞여 있어도 그 이슈의 이력만 준다', async () => {
+  test('다른 이슈의 이력이 섞이지 않도록 이력이 섞여 있어도 그 이슈의 이력만 준다', async () => {
     // Given: 두 이슈의 이력이 번갈아 쌓임
     const first = await createIssue();
     const second = await createIssue();

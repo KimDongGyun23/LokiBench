@@ -18,8 +18,6 @@ const ISSUE_ERROR_STATUS: Record<IssueErrorCode, HttpStatus> = {
   ISSUE_VERSION_CONFLICT: HttpStatus.CONFLICT,
   ISSUE_TRANSITION_NOT_ALLOWED: HttpStatus.CONFLICT,
   ISSUE_CLOSED: HttpStatus.CONFLICT,
-  ISSUE_UNDO_NOTHING: HttpStatus.CONFLICT,
-  ISSUE_UNDO_EXPIRED: HttpStatus.CONFLICT,
 };
 
 // 마일스톤 오류 코드별 상태 코드

@@ -73,13 +73,6 @@ export interface SaveIssueChangeInput {
   event: NewStatusEvent | null;
 }
 
-// service가 repository에 되돌린 이슈를 저장할 때 넘기는 값 (removedEventId는 지울 상태 변경 이력의 id)
-export interface SaveIssueUndoInput {
-  issue: Issue;
-  expectedVersion: number;
-  removedEventId: number;
-}
-
 // controller가 service에 새 이슈를 요청할 때 넘기는 값 (마감과 마일스톤이 없으면 비워 둠)
 export interface CreateIssueCommand {
   projectId: number;

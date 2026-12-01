@@ -59,10 +59,6 @@ export const updateIssueRequestSchema = z
   );
 export type UpdateIssueRequest = z.infer<typeof updateIssueRequestSchema>;
 
-// 이슈 상태 되돌리기 요청
-export const undoIssueStatusRequestSchema = z.object({ version: issueVersionSchema });
-export type UndoIssueStatusRequest = z.infer<typeof undoIssueStatusRequestSchema>;
-
 // 이슈 목록 조회 쿼리 (쿼리는 글자로 오므로 숫자 글자만 받아 숫자로 바꿈)
 export const listIssuesQuerySchema = z.object({
   projectId: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive()),

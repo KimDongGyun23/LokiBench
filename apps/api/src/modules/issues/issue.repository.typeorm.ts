@@ -19,10 +19,10 @@ import type {
   Issue,
   IssueEvent,
   OpenIssueCount,
-  SaveIssueChangeInput,
+  UpdateIssueInput,
 } from './issue.model';
 import { IssueRepository } from './issue.repository';
-import { assertIssueFitsMilestone } from './issue.rules';
+import { applyIssueUpdate, assertIssueFitsMilestone } from './issue.rules';
 import { IssueCounterEntity } from './issue-counter.entity';
 import { IssueEventEntity } from './issue-event.entity';
 
@@ -41,6 +41,7 @@ interface MilestoneFitParams {
  *
  * - 읽기와 쓰기 모두 runExclusive로 같은 연결의 다른 작업이 끝난 뒤에 실행한다
  * - 쓰기 셋은 같은 트랜잭션 안에서 마일스톤 상태를 읽고 판단해서, 그 사이 마일스톤이 닫히거나 지워지지 못한다
+ * - 수정은 이슈를 읽고 규칙을 따지고 저장하는 일을 한 트랜잭션으로 묶어, 겹친 수정도 앞 수정이 저장한 값으로 판단한다
  */
 @Injectable()
 export class TypeOrmIssueRepository extends IssueRepository {
@@ -68,7 +69,6 @@ export class TypeOrmIssueRepository extends IssueRepository {
         milestoneId: input.milestoneId,
         status: INITIAL_ISSUE_STATUS,
         statusChangedAt: at,
-        version: 1,
         createdAt: at,
         closedAt: null,
       });
@@ -86,26 +86,30 @@ export class TypeOrmIssueRepository extends IssueRepository {
     return this.write(saveNewIssue);
   }
 
-  async saveChange(input: SaveIssueChangeInput): Promise<Issue | null> {
-    const { issue, expectedVersion, event } = input;
+  async update({ id, changes, now }: UpdateIssueInput): Promise<Issue | null> {
+    const updateIssue = async (manager: EntityManager): Promise<Issue | null> => {
+      const entity = await manager.findOneBy(IssueEntity, { id });
+      if (!entity) return null;
 
-    const saveIssueChange = async (manager: EntityManager): Promise<Issue | null> => {
+      const current = toIssueModel(entity);
+      const result = applyIssueUpdate(current, changes, now);
+
+      // 지금과 같은 값만 왔으면 아무것도 적지 않음
+      if (result.kind === 'unchanged') return current;
+
+      const { issue, event } = result;
       await this.assertFitsMilestone({ manager, milestoneId: issue.milestoneId, issue });
-      const isUpdated = await this.updateIfVersionMatches({ manager, issue, expectedVersion });
-
-      // 그사이 다른 수정이 version을 올렸으면 아무것도 적지 않음
-      if (!isUpdated) return null;
+      await manager.update(IssueEntity, { id }, toIssueEntityUpdate(issue));
 
       // 상태가 바뀌었을 때만 이력을 남김
       if (event !== null) {
-        await manager.insert(IssueEventEntity, toStatusEventEntity({ issueId: issue.id, event }));
+        await manager.insert(IssueEventEntity, toStatusEventEntity({ issueId: id, event }));
       }
 
-      const saved = await manager.findOneByOrFail(IssueEntity, { id: issue.id });
-      return toIssueModel(saved);
+      return issue;
     };
 
-    return this.write(saveIssueChange);
+    return this.write(updateIssue);
   }
 
   async findById(id: number): Promise<Issue | null> {
@@ -139,29 +143,6 @@ export class TypeOrmIssueRepository extends IssueRepository {
         .getRawMany(),
     );
     return rows.map(toOpenIssueCountModel);
-  }
-
-  // 기대한 version의 행일 때만 이슈를 고치고 고쳤는지를 반환함 (save()는 고친 행 수를 주지 않아 UPDATE를 씀)
-  private async updateIfVersionMatches({
-    manager,
-    issue,
-    expectedVersion,
-  }: {
-    manager: EntityManager;
-    issue: Issue;
-    expectedVersion: number;
-  }): Promise<boolean> {
-    // version이 1씩 오르지 않으면 그 뒤 겹친 수정을 잡지 못하므로 저장하지 않음
-    if (issue.version !== expectedVersion + 1) {
-      throw new Error(`저장할 version이 기대한 version의 다음이 아님: issueId=${issue.id}`);
-    }
-
-    const result = await manager.update(
-      IssueEntity,
-      { id: issue.id, version: expectedVersion },
-      toIssueEntityUpdate(issue),
-    );
-    return result.affected === 1;
   }
 
   // 저장하려는 이슈가 그 마일스톤에 들어가도 되는지 같은 트랜잭션 안에서 읽어 판단함 (미지정이면 볼 것이 없음)

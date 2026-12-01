@@ -46,7 +46,6 @@ function buildIssue(fields: Partial<Issue> & Pick<Issue, 'id' | 'number'>): Issu
     milestoneId: null,
     status: 'TODO',
     statusChangedAt: '2026-11-01T00:00:00.000Z',
-    version: 1,
     createdAt: '2026-11-01T00:00:00.000Z',
     closedAt: null,
     ...fields,

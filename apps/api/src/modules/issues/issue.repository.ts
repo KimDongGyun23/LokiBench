@@ -3,7 +3,7 @@ import type {
   Issue,
   IssueEvent,
   OpenIssueCount,
-  SaveIssueChangeInput,
+  UpdateIssueInput,
 } from './issue.model';
 
 /**
@@ -16,9 +16,9 @@ export abstract class IssueRepository {
   // 다음 번호를 받은 처음 상태의 이슈와 만든 이력 한 줄을 함께 저장함
   abstract create(input: CreateIssueInput): Promise<Issue>;
 
-  // 바뀐 이슈와 상태 변경 이력을 함께 저장함 (기대한 version의 행이 없으면 아무것도 적지 않고 null)
-  // issue.version은 expectedVersion + 1이어야 함 (아니면 던짐)
-  abstract saveChange(input: SaveIssueChangeInput): Promise<Issue | null>;
+  // 이슈를 읽어 수정 규칙을 적용하고 바뀐 이슈와 상태 변경 이력을 함께 저장함
+  // 없는 이슈면 null, 바뀐 것이 없으면 지금 이슈, 규칙을 어기면 DomainError
+  abstract update(input: UpdateIssueInput): Promise<Issue | null>;
 
   abstract findById(id: number): Promise<Issue | null>;
 

@@ -22,7 +22,6 @@ function buildIssue({
     milestoneId,
     status,
     statusChangedAt: '2026-11-01T00:00:00.000Z',
-    version: 1,
     createdAt: '2026-11-01T00:00:00.000Z',
     closedAt: status === 'DONE' ? '2026-11-02T00:00:00.000Z' : null,
   };

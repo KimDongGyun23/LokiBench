@@ -81,7 +81,7 @@ async function expectStatusClockInSync(issueId: number): Promise<void> {
 // 새 이슈를 만들어 닫은 이슈를 돌려줌
 async function addClosedIssue(projectId: number) {
   const issue = await addIssue(projectId, '영수증 정리');
-  return changeIssue(issue.id, { version: issue.version, status: 'DONE' });
+  return changeIssue(issue.id, { status: 'DONE' });
 }
 
 // 프로젝트별 열린 이슈 수를 받아 계약 모양인지 확인한 목록을 돌려줌
@@ -111,7 +111,6 @@ describe('이슈 만들기', () => {
       due: null,
       milestoneId: null,
       status: 'TODO',
-      version: 1,
       closedAt: null,
     });
   });
@@ -298,51 +297,49 @@ describe('이슈 조회', () => {
 });
 
 describe('이슈 수정', () => {
-  test('상태 이동을 기록하도록 상태를 바꾸면 version을 올리고 상태 변경 이력을 한 줄 남긴다', async () => {
+  test('상태 이동을 기록하도록 상태를 바꾸면 상태 변경 이력을 한 줄 남긴다', async () => {
     // Given
     const project = await addProject('가계부');
     const issue = await addIssue(project.id, '영수증 정리');
 
     // When
-    const changed = await changeIssue(issue.id, { version: 1, status: 'IN_PROGRESS' });
+    const changed = await changeIssue(issue.id, { status: 'IN_PROGRESS' });
 
     // Then
-    expect(changed).toMatchObject({ status: 'IN_PROGRESS', version: 2 });
+    expect(changed).toMatchObject({ status: 'IN_PROGRESS' });
     expect(await readEventKinds(issue.id)).toEqual(['CREATED', 'STATUS']);
     await expectStatusClockInSync(issue.id);
   });
 
-  test('다른 곳의 수정을 덮어쓰지 않도록 낡은 version이면 ISSUE_VERSION_CONFLICT를 주고 아무것도 바꾸지 않는다', async () => {
+  test('혼자 쓰는 앱이라 나중 저장이 이기도록 예전 화면이 보낸 version은 무시하고 저장한다', async () => {
     // Given: 이미 한 번 고친 이슈
     const project = await addProject('가계부');
     const issue = await addIssue(project.id, '영수증 정리');
-    const changed = await changeIssue(issue.id, { version: 1, status: 'IN_PROGRESS' });
+    await changeIssue(issue.id, { status: 'IN_PROGRESS' });
 
-    // When: 고치기 전의 version으로 다시 보냄
-    const response = await patchIssue(issue.id, { version: 1, status: 'IN_REVIEW' });
+    // When: 고치기 전 화면이 낡은 version을 담아 보냄
+    const changed = await changeIssue(issue.id, { version: 1, status: 'IN_REVIEW' });
 
     // Then
-    expect(response.status).toBe(409);
-    expect(errorResponseSchema.parse(response.body).code).toBe('ISSUE_VERSION_CONFLICT');
-    const stored = await request(server).get(`/api/issues/${issue.id}`);
-    expect(issueSchema.parse(stored.body)).toEqual(changed);
-    expect(await readEventKinds(issue.id)).toEqual(['CREATED', 'STATUS']);
+    expect(changed.status).toBe('IN_REVIEW');
+    expect(await readEventKinds(issue.id)).toEqual(['CREATED', 'STATUS', 'STATUS']);
   });
 
-  test('두 탭의 수정이 함께 들어와도 하나만 반영되도록 같은 version의 두 요청 중 하나는 409를 준다', async () => {
+  test('두 탭의 수정이 함께 들어와도 이력이 끊기지 않도록 두 요청을 차례로 모두 반영한다', async () => {
     // Given
     const project = await addProject('가계부');
     const issue = await addIssue(project.id, '영수증 정리');
 
     // When
     const responses = await Promise.all([
-      patchIssue(issue.id, { version: 1, status: 'IN_PROGRESS' }),
-      patchIssue(issue.id, { version: 1, status: 'IN_REVIEW' }),
+      patchIssue(issue.id, { status: 'IN_PROGRESS' }),
+      patchIssue(issue.id, { status: 'IN_REVIEW' }),
     ]);
 
     // Then
-    expect(responses.map((response) => response.status).sort()).toEqual([200, 409]);
-    expect(await readEventKinds(issue.id)).toEqual(['CREATED', 'STATUS']);
+    expect(responses.map((response) => response.status)).toEqual([200, 200]);
+    expect(await readEventKinds(issue.id)).toEqual(['CREATED', 'STATUS', 'STATUS']);
+    await expectStatusClockInSync(issue.id);
   });
 
   test('마감을 지울 수 있도록 마감에 null을 보내면 마감을 비운다', async () => {
@@ -354,10 +351,10 @@ describe('이슈 수정', () => {
     const issue = issueSchema.parse(response.body);
 
     // When
-    const changed = await changeIssue(issue.id, { version: 1, due: null });
+    const changed = await changeIssue(issue.id, { due: null });
 
     // Then: 제목, 마감만 바뀌면 이력은 늘지 않음
-    expect(changed).toMatchObject({ due: null, version: 2 });
+    expect(changed).toMatchObject({ due: null });
     expect(await readEventKinds(issue.id)).toEqual(['CREATED']);
   });
 
@@ -365,21 +362,18 @@ describe('이슈 수정', () => {
     ['마감 없는 이슈의 마감을 비우는 요청은', { due: null }],
     ['앞뒤 공백만 다른 같은 제목은', { title: '  영수증 정리  ' }],
     ['지금과 같은 상태는', { status: 'TODO' }],
-  ])(
-    '바뀐 것이 없으면 다른 탭을 막지 않도록 %s 200을 주고 version을 올리지 않는다',
-    async (_, body) => {
-      // Given
-      const project = await addProject('가계부');
-      const issue = await addIssue(project.id, '영수증 정리');
+  ])('바뀐 것이 없으면 이력을 남기지 않도록 %s 200에 이슈를 그대로 준다', async (_, body) => {
+    // Given
+    const project = await addProject('가계부');
+    const issue = await addIssue(project.id, '영수증 정리');
 
-      // When
-      const changed = await changeIssue(issue.id, { version: 1, ...body });
+    // When
+    const changed = await changeIssue(issue.id, { ...body });
 
-      // Then
-      expect(changed).toEqual(issue);
-      expect(await readEventKinds(issue.id)).toEqual(['CREATED']);
-    },
-  );
+    // Then
+    expect(changed).toEqual(issue);
+    expect(await readEventKinds(issue.id)).toEqual(['CREATED']);
+  });
 
   test('닫힌 이슈는 TODO로만 다시 열 수 있도록 다른 열린 상태로 옮기면 ISSUE_TRANSITION_NOT_ALLOWED를 준다', async () => {
     // Given
@@ -387,7 +381,7 @@ describe('이슈 수정', () => {
     const closed = await addClosedIssue(project.id);
 
     // When
-    const response = await patchIssue(closed.id, { version: closed.version, status: 'IN_REVIEW' });
+    const response = await patchIssue(closed.id, { status: 'IN_REVIEW' });
 
     // Then
     expect(response.status).toBe(409);
@@ -401,7 +395,7 @@ describe('이슈 수정', () => {
     expect(closed.closedAt).not.toBeNull();
 
     // When
-    const reopened = await changeIssue(closed.id, { version: closed.version, status: 'TODO' });
+    const reopened = await changeIssue(closed.id, { status: 'TODO' });
 
     // Then
     expect(reopened).toMatchObject({ status: 'TODO', closedAt: null });
@@ -414,29 +408,16 @@ describe('이슈 수정', () => {
     const closed = await addClosedIssue(project.id);
 
     // When
-    const response = await patchIssue(closed.id, { version: closed.version, title: '새 제목' });
+    const response = await patchIssue(closed.id, { title: '새 제목' });
 
     // Then
     expect(response.status).toBe(409);
     expect(errorResponseSchema.parse(response.body).code).toBe('ISSUE_CLOSED');
   });
 
-  test('낡은 화면이면 다시 불러오기부터 안내하도록 낡은 version의 닫힌 이슈 제목 수정은 ISSUE_VERSION_CONFLICT를 먼저 준다', async () => {
-    // Given
-    const project = await addProject('가계부');
-    const closed = await addClosedIssue(project.id);
-
-    // When
-    const response = await patchIssue(closed.id, { version: 1, title: '새 제목' });
-
-    // Then
-    expect(response.status).toBe(409);
-    expect(errorResponseSchema.parse(response.body).code).toBe('ISSUE_VERSION_CONFLICT');
-  });
-
   test('없는 이슈를 화면이 구분하도록 없는 id를 고치면 ISSUE_NOT_FOUND를 준다', async () => {
     // When
-    const response = await patchIssue(999, { version: 1, title: '새 제목' });
+    const response = await patchIssue(999, { title: '새 제목' });
 
     // Then
     expect(response.status).toBe(404);
@@ -444,8 +425,8 @@ describe('이슈 수정', () => {
   });
 
   test.each([
-    ['version만 담은 요청은', { version: 1 }],
-    ['서버가 정하는 번호만 담은 요청은', { version: 1, number: 99 }],
+    ['빈 요청은', {}],
+    ['서버가 정하는 번호만 담은 요청은', { number: 99 }],
   ])('바꿀 칸이 없는 요청을 막도록 %s VALIDATION을 준다', async (_, body) => {
     // Given
     const project = await addProject('가계부');
@@ -467,7 +448,6 @@ describe('이슈 수정', () => {
 
     // When
     const changed = await changeIssue(issue.id, {
-      version: 1,
       title: '새 제목',
       projectId: budget.id,
     });
@@ -484,7 +464,7 @@ describe('열린 이슈 수', () => {
     await addProject('독서 기록');
     await addIssue(budget.id, '영수증 정리');
     const started = await addIssue(budget.id, '카드값 확인');
-    await changeIssue(started.id, { version: started.version, status: 'IN_PROGRESS' });
+    await changeIssue(started.id, { status: 'IN_PROGRESS' });
     await addClosedIssue(budget.id);
 
     // When
@@ -501,7 +481,7 @@ describe('열린 이슈 수', () => {
     await addIssue(budget.id, '카드값 확인');
 
     // When
-    await changeIssue(issue.id, { version: issue.version, status: 'DONE' });
+    await changeIssue(issue.id, { status: 'DONE' });
 
     // Then
     expect(await readOpenCounts()).toEqual([{ projectId: budget.id, count: 1 }]);
@@ -513,7 +493,7 @@ describe('열린 이슈 수', () => {
     const issue = await addIssue(budget.id, '영수증 정리');
 
     // When
-    await changeIssue(issue.id, { version: issue.version, status: 'DONE' });
+    await changeIssue(issue.id, { status: 'DONE' });
 
     // Then
     expect(await readOpenCounts()).toEqual([]);
@@ -553,7 +533,7 @@ describe('이슈의 마일스톤', () => {
   // 마일스톤에 든 이슈를 만들고 DONE으로 닫음
   async function addDoneIssueInMilestone(projectId: number, milestoneId: number) {
     const created = issueSchema.parse((await postIssueInMilestone(projectId, milestoneId)).body);
-    return changeIssue(created.id, { version: created.version, status: 'DONE' });
+    return changeIssue(created.id, { status: 'DONE' });
   }
 
   test('만들 때 마일스톤을 고를 수 있도록 열린 마일스톤으로 만들면 그 마일스톤에 넣는다', async () => {
@@ -568,7 +548,6 @@ describe('이슈의 마일스톤', () => {
     expect(response.status).toBe(201);
     expect(issueSchema.parse(response.body)).toMatchObject({
       milestoneId: milestone.id,
-      version: 1,
     });
   });
 
@@ -581,7 +560,7 @@ describe('이슈의 마일스톤', () => {
 
     // When
     const created = await postIssueInMilestone(project.id, closed.id);
-    const moved = await patchIssue(issue.id, { version: issue.version, milestoneId: closed.id });
+    const moved = await patchIssue(issue.id, { milestoneId: closed.id });
 
     // Then
     expect([created.status, moved.status]).toEqual([409, 409]);
@@ -627,9 +606,9 @@ describe('이슈의 마일스톤', () => {
     // When
     const responses = [
       await postIssueInMilestone(project.id, 999),
-      await patchIssue(issue.id, { version: issue.version, milestoneId: 999 }),
+      await patchIssue(issue.id, { milestoneId: 999 }),
       await postIssueInMilestone(project.id, deleted.id),
-      await patchIssue(issue.id, { version: issue.version, milestoneId: deleted.id }),
+      await patchIssue(issue.id, { milestoneId: deleted.id }),
     ];
 
     // Then
@@ -639,17 +618,17 @@ describe('이슈의 마일스톤', () => {
     }
   });
 
-  test('미지정으로 돌릴 수 있도록 milestoneId에 null을 보내면 빼고 version만 올리며 이력은 남기지 않는다', async () => {
+  test('미지정으로 돌릴 수 있도록 milestoneId에 null을 보내면 빼고 이력은 남기지 않는다', async () => {
     // Given
     const project = await addProject('가계부');
     const milestone = await addMilestone(project.id);
     const issue = issueSchema.parse((await postIssueInMilestone(project.id, milestone.id)).body);
 
     // When
-    const changed = await changeIssue(issue.id, { version: issue.version, milestoneId: null });
+    const changed = await changeIssue(issue.id, { milestoneId: null });
 
     // Then
-    expect(changed).toMatchObject({ milestoneId: null, version: issue.version + 1 });
+    expect(changed).toMatchObject({ milestoneId: null });
     expect(await readEventKinds(issue.id)).toEqual(['CREATED']);
   });
 
@@ -661,7 +640,7 @@ describe('이슈의 마일스톤', () => {
     await closeMilestone(milestone.id);
 
     // When
-    const response = await patchIssue(done.id, { version: done.version, status: 'TODO' });
+    const response = await patchIssue(done.id, { status: 'TODO' });
 
     // Then
     expect(response.status).toBe(409);
@@ -678,14 +657,14 @@ describe('이슈의 마일스톤', () => {
     const done = await addDoneIssueInMilestone(project.id, milestone.id);
 
     // When
-    const response = await patchIssue(done.id, { version: done.version, milestoneId: other.id });
+    const response = await patchIssue(done.id, { milestoneId: other.id });
 
     // Then
     expect(response.status).toBe(409);
     expect(errorResponseSchema.parse(response.body).code).toBe('ISSUE_CLOSED');
   });
 
-  test('화면이 지금 값을 함께 보내도 막지 않도록 닫힌 마일스톤의 닫힌 이슈에 같은 마일스톤을 보내면 200에 version 그대로 준다', async () => {
+  test('화면이 지금 값을 함께 보내도 막지 않도록 닫힌 마일스톤의 닫힌 이슈에 같은 마일스톤을 보내면 200에 이슈를 그대로 준다', async () => {
     // Given
     const project = await addProject('가계부');
     const milestone = await addMilestone(project.id);
@@ -694,12 +673,11 @@ describe('이슈의 마일스톤', () => {
 
     // When
     const response = await patchIssue(done.id, {
-      version: done.version,
       milestoneId: milestone.id,
     });
 
     // Then
     expect(response.status).toBe(200);
-    expect(issueSchema.parse(response.body).version).toBe(done.version);
+    expect(issueSchema.parse(response.body)).toEqual(done);
   });
 });

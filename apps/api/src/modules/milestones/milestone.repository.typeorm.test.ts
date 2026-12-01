@@ -55,8 +55,8 @@ async function insertIssue({
   const closedAt = status === 'DONE' ? `'${NOW.toISOString()}'` : 'NULL';
   await dataSource.query(
     `INSERT INTO issues
-       (project_id, milestone_id, number, title, status, status_changed_at, version, created_at, closed_at)
-     VALUES (1, ${milestoneId}, ${number}, '이슈 ${number}', '${status}', '${NOW.toISOString()}', 1,
+       (project_id, milestone_id, number, title, status, status_changed_at, created_at, closed_at)
+     VALUES (1, ${milestoneId}, ${number}, '이슈 ${number}', '${status}', '${NOW.toISOString()}',
        '${NOW.toISOString()}', ${closedAt})`,
   );
 }

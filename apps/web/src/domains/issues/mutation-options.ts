@@ -31,7 +31,7 @@ export const issueMutations = {
         client.invalidateQueries({ queryKey: issueQueries.all() }),
     }),
 
-  // 이슈의 일부 값을 바꿈 (내가 본 version이 서버와 다르면 서버가 거절함)
+  // 이슈의 일부 값을 바꿈 (두 탭에서 고치면 나중 저장이 이김)
   update: () =>
     mutationOptions({
       mutationFn: ({ issueId, request }: UpdateIssueVariables) =>

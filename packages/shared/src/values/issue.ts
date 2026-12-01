@@ -18,7 +18,6 @@ export const REOPEN_ISSUE_STATUS = 'TODO' satisfies OpenIssueStatus;
 // 이슈 규칙을 어겼을 때 알리는 오류 코드
 export const ISSUE_ERROR_CODES = [
   'ISSUE_NOT_FOUND',
-  'ISSUE_VERSION_CONFLICT',
   'ISSUE_TRANSITION_NOT_ALLOWED',
   'ISSUE_CLOSED',
 ] as const;

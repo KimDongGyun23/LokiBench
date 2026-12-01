@@ -9,7 +9,6 @@ import { DataSource } from 'typeorm';
 
 import { IssueEntity } from '@/modules/issues/issue.entity';
 import { TypeOrmIssueRepository } from '@/modules/issues/issue.repository.typeorm';
-import { applyIssueUpdate } from '@/modules/issues/issue.rules';
 import { MilestoneEntity } from '@/modules/milestones/milestone.entity';
 import type { MilestoneFields } from '@/modules/milestones/milestone.model';
 import { TypeOrmMilestoneRepository } from '@/modules/milestones/milestone.repository.typeorm';
@@ -301,14 +300,7 @@ async function createSeedIssue({
   });
   if (seedIssue.status === INITIAL_ISSUE_STATUS) return;
 
-  const result = applyIssueUpdate(created, { status: seedIssue.status }, now);
-  if (result.kind === 'unchanged') return;
-
-  await issues.saveChange({
-    issue: result.issue,
-    expectedVersion: created.version,
-    event: result.event,
-  });
+  await issues.update({ id: created.id, changes: { status: seedIssue.status }, now });
 }
 
 /**
@@ -339,14 +331,7 @@ async function assignSeedIssue({
   // 닫힌 이슈는 마일스톤을 바꿀 수 없으므로 건너뜀
   if (issue.status === CLOSED_ISSUE_STATUS) return;
 
-  const result = applyIssueUpdate(issue, { milestoneId }, new Date());
-  if (result.kind === 'unchanged') return;
-
-  await issues.saveChange({
-    issue: result.issue,
-    expectedVersion: issue.version,
-    event: result.event,
-  });
+  await issues.update({ id: issue.id, changes: { milestoneId }, now: new Date() });
 }
 
 void seed();

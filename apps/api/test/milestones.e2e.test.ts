@@ -69,9 +69,7 @@ async function addIssueInMilestone({
   const issue = issueSchema.parse(created.body);
   if (!done) return issue;
 
-  const patched = await request(server)
-    .patch(`/api/issues/${issue.id}`)
-    .send({ version: issue.version, status: 'DONE' });
+  const patched = await request(server).patch(`/api/issues/${issue.id}`).send({ status: 'DONE' });
   return issueSchema.parse(patched.body);
 }
 

@@ -18,7 +18,6 @@ function openIssue(status: OpenIssueStatus = 'TODO'): OpenIssue {
     milestoneId: null,
     status,
     statusChangedAt: CREATED_AT,
-    version: 3,
     createdAt: CREATED_AT,
     closedAt: null,
   };
@@ -71,7 +70,7 @@ describe('수정 적용', () => {
     // Then
     expect(result).toEqual({
       kind: 'changed',
-      issue: { ...openIssue('IN_PROGRESS'), statusChangedAt: NOW, version: 4 },
+      issue: { ...openIssue('IN_PROGRESS'), statusChangedAt: NOW },
       event: { at: NOW, from: 'TODO', to: 'IN_PROGRESS' },
     });
   });
@@ -83,7 +82,7 @@ describe('수정 적용', () => {
     // Then
     expect(result).toEqual({
       kind: 'changed',
-      issue: { ...openIssue(), title: '별점 입력 화면', version: 4 },
+      issue: { ...openIssue(), title: '별점 입력 화면' },
       event: null,
     });
   });
@@ -93,10 +92,10 @@ describe('수정 적용', () => {
     const result = applyIssueUpdate(openIssue(), { due: null }, NOW);
 
     // Then
-    expect(result).toMatchObject({ kind: 'changed', issue: { due: null, version: 4 } });
+    expect(result).toMatchObject({ kind: 'changed', issue: { due: null } });
   });
 
-  test('요청 한 번이 수정 한 번으로 세어지도록 제목과 상태를 함께 바꿔도 version은 1만 올린다', () => {
+  test('화면이 칸을 한꺼번에 보낼 수 있도록 제목과 상태를 함께 바꾸면 두 칸을 함께 바꾼다', () => {
     // When
     const result = applyIssueUpdate(
       openIssue('TODO'),
@@ -107,11 +106,11 @@ describe('수정 적용', () => {
     // Then
     expect(result).toMatchObject({
       kind: 'changed',
-      issue: { title: '별점 입력 화면', status: 'IN_PROGRESS', version: 4 },
+      issue: { title: '별점 입력 화면', status: 'IN_PROGRESS' },
     });
   });
 
-  test('빈 수정으로 version이 오르지 않도록 지금과 같은 값만 보내면 바뀐 것이 없다고 답한다', () => {
+  test('빈 수정이 아무것도 적지 않도록 지금과 같은 값만 보내면 바뀐 것이 없다고 답한다', () => {
     // Given
     const issue = openIssue('TODO');
 
@@ -199,14 +198,14 @@ describe('마일스톤에 든 이슈의 상태', () => {
 });
 
 describe('이슈의 마일스톤 바꾸기', () => {
-  test('마일스톤 바꾸기도 수정으로 세어지도록 열린 이슈의 마일스톤을 바꾸면 version을 올리고 이력은 남기지 않는다', () => {
+  test('이력에는 상태 변경만 남도록 열린 이슈의 마일스톤을 바꾸면 이력은 남기지 않는다', () => {
     // When
     const result = applyIssueUpdate(openIssue(), { milestoneId: 2 }, NOW);
 
     // Then
     expect(result).toEqual({
       kind: 'changed',
-      issue: { ...openIssue(), milestoneId: 2, version: 4 },
+      issue: { ...openIssue(), milestoneId: 2 },
       event: null,
     });
   });

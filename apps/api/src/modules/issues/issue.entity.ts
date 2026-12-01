@@ -33,10 +33,6 @@ export class IssueEntity {
   @Column({ name: 'status_changed_at', type: 'text' })
   statusChangedAt!: string;
 
-  // 수정 충돌을 가리려고 바뀔 때마다 1씩 올림
-  @Column({ type: 'integer' })
-  version!: number;
-
   @Column({ name: 'created_at', type: 'text' })
   createdAt!: string;
 

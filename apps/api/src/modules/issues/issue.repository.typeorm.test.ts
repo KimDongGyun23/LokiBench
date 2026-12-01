@@ -5,9 +5,8 @@ import { createDataSourceOptions } from '@/database/data-source-options';
 import { runExclusive } from '@/database/utils/run-exclusive';
 import { TypeOrmMilestoneRepository } from '@/modules/milestones/milestone.repository.typeorm';
 
-import type { Issue, IssueChanges, SaveIssueChangeInput } from './issue.model';
+import type { Issue, IssueChanges } from './issue.model';
 import { TypeOrmIssueRepository } from './issue.repository.typeorm';
-import { applyIssueUpdate } from './issue.rules';
 
 const NOW = new Date('2026-11-22T09:00:00.000Z');
 
@@ -54,24 +53,9 @@ function createIssue(): Promise<Issue> {
   });
 }
 
-/**
- * 규칙 함수로 수정 요청을 적용해 saveChange에 넘길 값을 만든다.
- *
- * @param params.issue 지금 저장돼 있는 이슈
- * @param params.changes 바꾸려는 칸
- * @returns saveChange에 넘길 값
- */
-function buildChange({
-  issue,
-  changes,
-}: {
-  issue: Issue;
-  changes: IssueChanges;
-}): SaveIssueChangeInput {
-  const result = applyIssueUpdate(issue, changes, LATER);
-  if (result.kind === 'unchanged') throw new Error('바뀐 것이 없는 수정 요청임');
-
-  return { issue: result.issue, expectedVersion: issue.version, event: result.event };
+// LATER에 이슈를 고침
+function updateIssue(issue: Issue, changes: IssueChanges): Promise<Issue | null> {
+  return repository.update({ id: issue.id, changes, now: LATER });
 }
 
 describe('이슈 만들기', () => {
@@ -95,7 +79,6 @@ describe('이슈 만들기', () => {
       milestoneId: null,
       status: 'TODO',
       statusChangedAt: NOW,
-      version: 1,
       createdAt: NOW,
       closedAt: null,
     });
@@ -172,31 +155,29 @@ describe('이슈 만들기', () => {
 
 describe('이슈 수정 저장', () => {
   test('상태와 이력이 어긋나지 않도록 상태를 바꾼 이슈와 상태 변경 이력을 함께 저장한다', async () => {
-    // Given: TODO 이슈를 진행 중으로 옮긴 결과
+    // Given
     const created = await createIssue();
-    const change = buildChange({ issue: created, changes: { status: 'IN_PROGRESS' } });
 
     // When
-    const saved = await repository.saveChange(change);
+    const saved = await updateIssue(created, { status: 'IN_PROGRESS' });
 
     // Then
-    expect(saved).toEqual(change.issue);
-    expect(await repository.findById(created.id)).toEqual(change.issue);
+    expect(saved).toMatchObject({ status: 'IN_PROGRESS', statusChangedAt: LATER });
+    expect(await repository.findById(created.id)).toEqual(saved);
     expect(await repository.findLastEvents(created.id, 1)).toEqual([
       { id: 2, issueId: created.id, at: LATER, kind: 'STATUS', from: 'TODO', to: 'IN_PROGRESS' },
     ]);
   });
 
-  test('상태 변경만 이력에 남도록 제목만 바꾸면 이슈와 version만 바뀌고 이력은 늘지 않는다', async () => {
+  test('상태 변경만 이력에 남도록 제목만 바꾸면 이슈만 바뀌고 이력은 늘지 않는다', async () => {
     // Given
     const created = await createIssue();
-    const change = buildChange({ issue: created, changes: { title: '독서 목표 설정' } });
 
     // When
-    const saved = await repository.saveChange(change);
+    const saved = await updateIssue(created, { title: '독서 목표 설정' });
 
     // Then
-    expect(saved).toMatchObject({ title: '독서 목표 설정', version: 2 });
+    expect(saved).toMatchObject({ title: '독서 목표 설정', statusChangedAt: NOW });
     expect(await repository.findLastEvents(created.id, 2)).toEqual([
       { id: 1, issueId: created.id, at: NOW, kind: 'CREATED' },
     ]);
@@ -205,62 +186,72 @@ describe('이슈 수정 저장', () => {
   test('다시 연 이슈가 닫힌 것으로 남지 않도록 닫힌 이슈를 다시 열면 닫은 시각을 비운다', async () => {
     // Given: 닫은 이슈
     const created = await createIssue();
-    const closed = await repository.saveChange(
-      buildChange({ issue: created, changes: { status: 'DONE' } }),
-    );
-    if (closed === null) throw new Error('닫지 못함');
+    await updateIssue(created, { status: 'DONE' });
 
     // When
-    const reopened = await repository.saveChange(
-      buildChange({ issue: closed, changes: { status: 'TODO' } }),
-    );
+    const reopened = await updateIssue(created, { status: 'TODO' });
 
     // Then
     expect(reopened).toMatchObject({ status: 'TODO', closedAt: null });
     expect(await repository.findById(created.id)).toMatchObject({ status: 'TODO', closedAt: null });
   });
 
-  test('다른 탭의 수정을 덮어쓰지 않도록 기대한 version이 아니면 아무것도 적지 않고 null을 준다', async () => {
-    // Given: 이미 다른 수정이 version을 올린 것처럼 기대한 version을 다르게 넘김
-    const created = await createIssue();
-    const change = buildChange({ issue: created, changes: { title: '독서 목표 설정' } });
-
-    // When
-    const saved = await repository.saveChange({
-      ...change,
-      issue: { ...change.issue, version: 4 },
-      expectedVersion: 3,
-    });
-
-    // Then
-    expect(saved).toBeNull();
-    expect(await repository.findById(created.id)).toEqual(created);
-  });
-
-  test('두 탭의 수정이 함께 들어와도 하나만 반영되도록 같은 version의 저장 둘 중 하나는 null을 받고 이력도 한 줄만 늘어난다', async () => {
+  test('빈 수정이 이력을 남기지 않도록 지금과 같은 값만 오면 아무것도 적지 않고 지금 이슈를 준다', async () => {
     // Given
     const created = await createIssue();
 
-    // When: 같은 version을 기대하는 저장 둘을 함께 시작함
-    const results = await Promise.all([
-      repository.saveChange(buildChange({ issue: created, changes: { status: 'IN_PROGRESS' } })),
-      repository.saveChange(buildChange({ issue: created, changes: { status: 'IN_REVIEW' } })),
-    ]);
+    // When
+    const saved = await updateIssue(created, { title: created.title, status: created.status });
 
     // Then
-    expect(results.filter((result) => result === null)).toHaveLength(1);
-    expect(await repository.findLastEvents(created.id, 3)).toHaveLength(2);
+    expect(saved).toEqual(created);
+    expect(await repository.findLastEvents(created.id, 2)).toHaveLength(1);
   });
 
-  test('이력 없는 상태 변경이 남지 않도록 이력 저장이 실패하면 이슈의 상태와 version도 그대로 둔다', async () => {
+  test('저장소에서 읽은 지금 값으로 규칙을 따지도록 규칙을 어기면 던지고 아무것도 적지 않는다', async () => {
+    // Given: 닫은 이슈
+    const created = await createIssue();
+    const closed = await updateIssue(created, { status: 'DONE' });
+
+    // When
+    const attempt = updateIssue(created, { title: '독서 목표 설정' });
+
+    // Then
+    await expect(attempt).rejects.toMatchObject({ code: 'ISSUE_CLOSED' });
+    expect(await repository.findById(created.id)).toEqual(closed);
+  });
+
+  test('service가 ISSUE_NOT_FOUND로 바꿀 수 있도록 없는 이슈를 고치면 null을 준다', async () => {
+    expect(
+      await repository.update({ id: 999, changes: { title: '독서 목표 설정' }, now: LATER }),
+    ).toBeNull();
+  });
+
+  test('두 탭의 수정이 함께 들어와도 이력이 끊기지 않도록 앞 수정이 저장된 값을 읽어 뒤 수정을 판단한다', async () => {
+    // Given
+    const created = await createIssue();
+
+    // When: 기다리지 않고 함께 시작함
+    await Promise.all([
+      updateIssue(created, { status: 'IN_PROGRESS' }),
+      updateIssue(created, { status: 'DONE' }),
+    ]);
+
+    // Then: 뒤 수정의 이전 상태가 앞 수정의 새 상태임
+    const events = await repository.findLastEvents(created.id, 2);
+    expect(events).toMatchObject([
+      { kind: 'STATUS', from: 'IN_PROGRESS', to: 'DONE' },
+      { kind: 'STATUS', from: 'TODO', to: 'IN_PROGRESS' },
+    ]);
+  });
+
+  test('이력 없는 상태 변경이 남지 않도록 이력 저장이 실패하면 이슈의 상태도 그대로 둔다', async () => {
     // Given: 이력 저장이 실패하도록 테이블 이름을 바꿔 둠
     const created = await createIssue();
     await dataSource.query(`ALTER TABLE issue_events RENAME TO issue_events_broken`);
 
     // When
-    const attempt = repository.saveChange(
-      buildChange({ issue: created, changes: { status: 'IN_PROGRESS' } }),
-    );
+    const attempt = updateIssue(created, { status: 'IN_PROGRESS' });
 
     // Then
     await expect(attempt).rejects.toThrow();
@@ -274,32 +265,13 @@ describe('이슈 상태 저장', () => {
     const statuses: unknown[] = [];
     for (const status of ISSUE_STATUSES) {
       const created = await createIssue();
-      if (status !== created.status) {
-        await repository.saveChange(buildChange({ issue: created, changes: { status } }));
-      }
+      await updateIssue(created, { status });
       const issue = await repository.findById(created.id);
       statuses.push(issue?.status);
     }
 
     // Then
     expect(statuses).toEqual([...ISSUE_STATUSES]);
-  });
-});
-
-describe('저장 입력의 짝', () => {
-  test('겹친 수정을 잡는 version이 멈추지 않도록 저장할 이슈의 version이 기대한 version보다 1 크지 않으면 던진다', async () => {
-    // Given: version을 올리지 않은 이슈
-    const created = await createIssue();
-    const change = buildChange({ issue: created, changes: { title: '독서 목표 설정' } });
-
-    // When
-    const attempt = repository.saveChange({ ...change, issue: { ...change.issue, version: 1 } });
-
-    // Then
-    await expect(attempt).rejects.toThrow(
-      '저장할 version이 기대한 version의 다음이 아님: issueId=1',
-    );
-    expect(await repository.findById(created.id)).toEqual(created);
   });
 });
 
@@ -345,10 +317,10 @@ describe('프로젝트의 이슈 목록 읽기', () => {
        VALUES ('가계부', 'teal', '2026-11-01T00:00:00.000Z')`,
     );
     await dataSource.query(
-      `INSERT INTO issues (project_id, number, title, status, status_changed_at, version, created_at)
-       VALUES (1, 5, '독서 목표 설정', 'TODO', '${NOW.toISOString()}', 1, '${NOW.toISOString()}'),
-              (2, 3, '이번 달 영수증 정리', 'TODO', '${NOW.toISOString()}', 1, '${NOW.toISOString()}'),
-              (1, 2, '읽은 책 별점 입력', 'TODO', '${NOW.toISOString()}', 1, '${NOW.toISOString()}')`,
+      `INSERT INTO issues (project_id, number, title, status, status_changed_at, created_at)
+       VALUES (1, 5, '독서 목표 설정', 'TODO', '${NOW.toISOString()}', '${NOW.toISOString()}'),
+              (2, 3, '이번 달 영수증 정리', 'TODO', '${NOW.toISOString()}', '${NOW.toISOString()}'),
+              (1, 2, '읽은 책 별점 입력', 'TODO', '${NOW.toISOString()}', '${NOW.toISOString()}')`,
     );
 
     // When
@@ -394,7 +366,7 @@ describe('이슈 이력 읽기', () => {
     // Given: 두 이슈의 이력이 번갈아 쌓임
     const first = await createIssue();
     const second = await createIssue();
-    await repository.saveChange(buildChange({ issue: first, changes: { status: 'IN_PROGRESS' } }));
+    await updateIssue(first, { status: 'IN_PROGRESS' });
 
     // When
     const events = await repository.findLastEvents(second.id, 3);
@@ -412,10 +384,10 @@ describe('프로젝트별 열린 이슈 수 읽기', () => {
        VALUES ('가계부', 'teal', '2026-11-01T00:00:00.000Z')`,
     );
     await dataSource.query(
-      `INSERT INTO issues (project_id, number, title, status, status_changed_at, version, created_at)
-       VALUES (2, 1, '이번 달 영수증 정리', 'TODO', '${NOW.toISOString()}', 1, '${NOW.toISOString()}'),
-              (2, 2, '카드값 확인', 'IN_REVIEW', '${NOW.toISOString()}', 1, '${NOW.toISOString()}'),
-              (1, 3, '읽은 책 별점 입력', 'TODO', '${NOW.toISOString()}', 1, '${NOW.toISOString()}')`,
+      `INSERT INTO issues (project_id, number, title, status, status_changed_at, created_at)
+       VALUES (2, 1, '이번 달 영수증 정리', 'TODO', '${NOW.toISOString()}', '${NOW.toISOString()}'),
+              (2, 2, '카드값 확인', 'IN_REVIEW', '${NOW.toISOString()}', '${NOW.toISOString()}'),
+              (1, 3, '읽은 책 별점 입력', 'TODO', '${NOW.toISOString()}', '${NOW.toISOString()}')`,
     );
 
     // When
@@ -471,15 +443,12 @@ describe('마일스톤과 함께 쓰기', () => {
       milestoneId: milestone.id,
       now: NOW,
     });
-    const done = await repository.saveChange(
-      buildChange({ issue: created, changes: { status: 'DONE' } }),
-    );
-    if (!done) throw new Error('이슈를 닫지 못함');
+    await updateIssue(created, { status: 'DONE' });
 
     // When: 기다리지 않고 함께 시작함
     const results = await Promise.allSettled([
       milestones.close({ id: milestone.id, now: LATER }),
-      repository.saveChange(buildChange({ issue: done, changes: { status: 'TODO' } })),
+      updateIssue(created, { status: 'TODO' }),
     ]);
 
     // Then

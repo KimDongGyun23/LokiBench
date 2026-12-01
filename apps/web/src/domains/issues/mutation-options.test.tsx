@@ -22,7 +22,6 @@ const ISSUE: Issue = {
   milestoneId: null,
   status: 'TODO',
   statusChangedAt: '2026-11-01T00:00:00.000Z',
-  version: 1,
   createdAt: '2026-11-01T00:00:00.000Z',
   closedAt: null,
 };
@@ -61,7 +60,7 @@ async function renderIssueHooks() {
 describe('이슈 변경', () => {
   test('바뀐 상태가 목록에 보이도록 수정에 성공하면 이슈 목록을 다시 받는다', async () => {
     // Given
-    const started: Issue = { ...ISSUE, status: 'IN_PROGRESS', version: 2 };
+    const started: Issue = { ...ISSUE, status: 'IN_PROGRESS' };
     server.use(
       http.patch('/api/issues/4', () => {
         serverIssues = [started];
@@ -74,7 +73,7 @@ describe('이슈 변경', () => {
     await act(() =>
       result.current.update.mutateAsync({
         issueId: ISSUE.id,
-        request: { version: 1, status: 'IN_PROGRESS' },
+        request: { status: 'IN_PROGRESS' },
       }),
     );
 

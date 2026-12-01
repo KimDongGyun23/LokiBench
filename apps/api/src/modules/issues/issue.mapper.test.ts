@@ -20,7 +20,6 @@ const CLOSED_ENTITY = {
   milestoneId: 2,
   status: 'DONE',
   statusChangedAt: '2026-11-22T09:05:00.000Z',
-  version: 4,
   createdAt: '2026-11-22T09:00:00.000Z',
   closedAt: '2026-11-22T09:05:00.000Z',
 } satisfies IssueEntity;
@@ -49,7 +48,6 @@ describe('도메인 이슈 모양', () => {
       milestoneId: 2,
       status: 'DONE',
       statusChangedAt: new Date('2026-11-22T09:05:00.000Z'),
-      version: 4,
       createdAt: new Date('2026-11-22T09:00:00.000Z'),
       closedAt: new Date('2026-11-22T09:05:00.000Z'),
     });
@@ -161,7 +159,6 @@ describe('이슈 UPDATE 칸', () => {
       milestoneId: 2,
       status: 'DONE',
       statusChangedAt: '2026-11-22T09:05:00.000Z',
-      version: 4,
       closedAt: '2026-11-22T09:05:00.000Z',
     });
   });
@@ -185,7 +182,6 @@ describe('이슈 응답 모양', () => {
       milestoneId: 2,
       status: 'DONE',
       statusChangedAt: '2026-11-22T09:05:00.000Z',
-      version: 4,
       createdAt: '2026-11-22T09:00:00.000Z',
       closedAt: '2026-11-22T09:05:00.000Z',
     });

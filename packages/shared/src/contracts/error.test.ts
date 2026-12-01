@@ -14,7 +14,6 @@ describe('공개 오류 코드', () => {
       'PROJECT_NOT_FOUND',
       'PROJECT_NAME_TAKEN',
       'ISSUE_NOT_FOUND',
-      'ISSUE_VERSION_CONFLICT',
       'ISSUE_TRANSITION_NOT_ALLOWED',
       'ISSUE_CLOSED',
       'MILESTONE_NOT_FOUND',

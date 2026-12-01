@@ -7,7 +7,7 @@ import type { CreateMilestoneCommand, Milestone, UpdateMilestoneCommand } from '
 import { MilestoneRepository } from './milestone.repository';
 
 /**
- * 마일스톤 만들기, 조회, 수정, 닫기, 재오픈, 삭제, 되살리기를 처리한다.
+ * 마일스톤 만들기, 조회, 수정, 닫기, 재오픈, 삭제를 처리한다.
  *
  * - 닫기와 삭제의 이슈 검사는 저장소가 쓰기 트랜잭션 안에서 한다 (여기서 미리 읽으면 그 사이 이슈가 바뀔 수 있음)
  */
@@ -48,7 +48,7 @@ export class MilestonesService {
    *
    * @param id 마일스톤 id
    * @returns 찾은 마일스톤
-   * @throws {DomainError} MILESTONE_NOT_FOUND (지운 마일스톤 포함)
+   * @throws {DomainError} MILESTONE_NOT_FOUND
    */
   async get(id: number): Promise<Milestone> {
     return this.requireFound(await this.repository.findById(id));
@@ -95,25 +95,14 @@ export class MilestonesService {
   }
 
   /**
-   * 마일스톤에 지운 표시를 남긴다.
+   * 마일스톤을 지운다.
    *
    * @param id 지울 마일스톤 id
    * @throws {DomainError} MILESTONE_NOT_FOUND, MILESTONE_HAS_ISSUES
    */
   async remove(id: number): Promise<void> {
-    const isDeleted = await this.repository.softDelete({ id, now: new Date() });
+    const isDeleted = await this.repository.delete(id);
     if (!isDeleted) throw new DomainError('MILESTONE_NOT_FOUND');
-  }
-
-  /**
-   * 지운 마일스톤을 지우기 전 그대로 되살린다. 지우지 않은 것이면 그대로 준다.
-   *
-   * @param id 되살릴 마일스톤 id
-   * @returns 되살린 마일스톤
-   * @throws {DomainError} MILESTONE_NOT_FOUND, MILESTONE_TITLE_TAKEN
-   */
-  async restore(id: number): Promise<Milestone> {
-    return this.requireFound(await this.repository.restore(id));
   }
 
   // 마일스톤이 있으면 그대로 주고, 저장소가 null을 주면 없는 마일스톤으로 알림

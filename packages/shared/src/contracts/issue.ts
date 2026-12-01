@@ -12,9 +12,6 @@ export const issueTitleSchema = z.string().trim().min(1).max(ISSUE_TITLE_MAX_LEN
 // 이슈가 든 마일스톤 id (null이면 미지정)
 const issueMilestoneIdSchema = z.number().int().positive().nullable();
 
-// 이슈 version (수정과 되돌리기 요청이 "내가 본 이슈"를 알리는 값)
-const issueVersionSchema = z.number().int().positive();
-
 // 이슈 응답 (이미 저장된 값이라 제목에 입력 규칙을 다시 걸지 않음)
 export const issueSchema = z.object({
   id: z.number().int().positive(),
@@ -25,7 +22,6 @@ export const issueSchema = z.object({
   milestoneId: issueMilestoneIdSchema,
   status: issueStatusSchema,
   statusChangedAt: z.iso.datetime(),
-  version: issueVersionSchema,
   createdAt: z.iso.datetime(),
   closedAt: z.iso.datetime().nullable(),
 });
@@ -43,7 +39,6 @@ export type CreateIssueRequest = z.infer<typeof createIssueRequestSchema>;
 // 이슈 수정 요청 (바꿀 칸만 담고, 마감과 마일스톤은 키가 없으면 그대로 두고 null이면 지우거나 뺌)
 export const updateIssueRequestSchema = z
   .object({
-    version: issueVersionSchema,
     title: issueTitleSchema.optional(),
     due: dateOnlySchema.nullable().optional(),
     status: issueStatusSchema.optional(),
@@ -58,10 +53,6 @@ export const updateIssueRequestSchema = z
     { message: '제목, 마감, 상태, 마일스톤 중 하나는 있어야 함' },
   );
 export type UpdateIssueRequest = z.infer<typeof updateIssueRequestSchema>;
-
-// 이슈 상태 되돌리기 요청
-export const undoIssueStatusRequestSchema = z.object({ version: issueVersionSchema });
-export type UndoIssueStatusRequest = z.infer<typeof undoIssueStatusRequestSchema>;
 
 // 이슈 목록 조회 쿼리 (쿼리는 글자로 오므로 숫자 글자만 받아 숫자로 바꿈)
 export const listIssuesQuerySchema = z.object({

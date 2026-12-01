@@ -10,6 +10,8 @@ import { CreateProjects1792886400000 } from './migrations/1792886400000-create-p
 import { DropProjectsArchivedAt1795219200000 } from './migrations/1795219200000-drop-projects-archived-at';
 import { CreateIssues1795305600000 } from './migrations/1795305600000-create-issues';
 import { CreateMilestones1795910400000 } from './migrations/1795910400000-create-milestones';
+import { DropMilestonesDeletedAt1796169600000 } from './migrations/1796169600000-drop-milestones-deleted-at';
+import { DropIssuesVersion1796169660000 } from './migrations/1796169660000-drop-issues-version';
 
 /**
  * sqlite 연결 설정을 만든다.
@@ -30,6 +32,8 @@ export function createDataSourceOptions(databasePath: string): DataSourceOptions
       DropProjectsArchivedAt1795219200000,
       CreateIssues1795305600000,
       CreateMilestones1795910400000,
+      DropMilestonesDeletedAt1796169600000,
+      DropIssuesVersion1796169660000,
     ],
     migrationsRun: true,
     synchronize: false,

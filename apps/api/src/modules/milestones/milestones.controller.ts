@@ -28,7 +28,7 @@ class ListMilestonesQueryDto extends createZodDto(listMilestonesQuerySchema) {}
 class UpdateMilestoneDto extends createZodDto(updateMilestoneRequestSchema) {}
 
 /**
- * 마일스톤 만들기, 조회, 수정, 닫기, 재오픈, 삭제, 되살리기 경로를 연다. (/api/milestones)
+ * 마일스톤 만들기, 조회, 수정, 닫기, 재오픈, 삭제 경로를 연다. (/api/milestones)
  *
  * - 수정은 칸 전부를 보내므로 PATCH가 아니라 PUT이다
  */
@@ -76,11 +76,5 @@ export class MilestonesController {
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(@Param('id', ParseIntPipe) id: number): Promise<void> {
     await this.service.remove(id);
-  }
-
-  @Post(':id/restore')
-  @HttpCode(HttpStatus.OK)
-  async restore(@Param('id', ParseIntPipe) id: number): Promise<MilestoneResponse> {
-    return toMilestoneResponse(await this.service.restore(id));
   }
 }

@@ -20,7 +20,6 @@ const CLOSED_ENTITY = {
   milestoneId: 2,
   status: 'DONE',
   statusChangedAt: '2026-11-22T09:05:00.000Z',
-  version: 4,
   createdAt: '2026-11-22T09:00:00.000Z',
   closedAt: '2026-11-22T09:05:00.000Z',
 } satisfies IssueEntity;
@@ -49,7 +48,6 @@ describe('도메인 이슈 모양', () => {
       milestoneId: 2,
       status: 'DONE',
       statusChangedAt: new Date('2026-11-22T09:05:00.000Z'),
-      version: 4,
       createdAt: new Date('2026-11-22T09:00:00.000Z'),
       closedAt: new Date('2026-11-22T09:05:00.000Z'),
     });
@@ -90,7 +88,7 @@ describe('도메인 이슈 모양', () => {
 });
 
 describe('도메인 이슈 이력 모양', () => {
-  test('되돌리기가 이전 상태를 바로 쓰도록 상태 변경 이력의 JSON에서 이전 상태와 새 상태를 꺼내 준다', () => {
+  test('이전 상태와 새 상태를 바로 쓰도록 상태 변경 이력의 JSON에서 이전 상태와 새 상태를 꺼내 준다', () => {
     // When
     const event = toIssueEventModel(STATUS_EVENT_ENTITY);
 
@@ -105,7 +103,7 @@ describe('도메인 이슈 이력 모양', () => {
     });
   });
 
-  test('되돌리기가 엉뚱한 상태로 돌리지 않도록 상태 변경 이력에 새 상태가 빠져 있으면 행 id를 담아 던진다', () => {
+  test('깨진 이력이 엉뚱한 상태로 읽히지 않도록 상태 변경 이력에 새 상태가 빠져 있으면 행 id를 담아 던진다', () => {
     // Given
     const entity = { ...STATUS_EVENT_ENTITY, payload: '{"from":"TODO"}' };
 
@@ -161,7 +159,6 @@ describe('이슈 UPDATE 칸', () => {
       milestoneId: 2,
       status: 'DONE',
       statusChangedAt: '2026-11-22T09:05:00.000Z',
-      version: 4,
       closedAt: '2026-11-22T09:05:00.000Z',
     });
   });
@@ -185,7 +182,6 @@ describe('이슈 응답 모양', () => {
       milestoneId: 2,
       status: 'DONE',
       statusChangedAt: '2026-11-22T09:05:00.000Z',
-      version: 4,
       createdAt: '2026-11-22T09:00:00.000Z',
       closedAt: '2026-11-22T09:05:00.000Z',
     });

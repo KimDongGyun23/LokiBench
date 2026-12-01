@@ -1,4 +1,4 @@
-// service와 repository가 다루는 마일스톤 (지운 마일스톤은 여기까지 올라오지 않음)
+// service와 repository가 다루는 마일스톤
 export interface Milestone {
   id: number;
   projectId: number;
@@ -42,12 +42,6 @@ export interface UpdateMilestoneInput {
 
 // service가 repository에 마일스톤을 닫으라고 할 때 넘기는 값 (now가 닫은 시각)
 export interface CloseMilestoneInput {
-  id: number;
-  now: Date;
-}
-
-// service가 repository에 마일스톤을 지우라고 할 때 넘기는 값 (now가 지운 시각)
-export interface DeleteMilestoneInput {
   id: number;
   now: Date;
 }

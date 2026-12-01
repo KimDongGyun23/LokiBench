@@ -35,27 +35,25 @@ describe('이슈 추가 요청', () => {
 
 describe('이슈 수정 요청', () => {
   test('빈 수정 요청을 막기 위해 제목, 마감, 상태 중 하나는 있어야 한다', () => {
-    expect(updateIssueRequestSchema.safeParse({ version: 1 }).success).toBe(false);
-    expect(updateIssueRequestSchema.safeParse({ version: 1, status: 'DONE' }).success).toBe(true);
+    expect(updateIssueRequestSchema.safeParse({}).success).toBe(false);
+    expect(updateIssueRequestSchema.safeParse({ status: 'DONE' }).success).toBe(true);
   });
 
   test('마감을 지우는 요청을 받기 위해 마감 null은 바꿀 값으로 본다', () => {
-    expect(updateIssueRequestSchema.parse({ version: 1, due: null })).toEqual({
-      version: 1,
-      due: null,
-    });
+    expect(updateIssueRequestSchema.parse({ due: null })).toEqual({ due: null });
   });
 
   test('번호처럼 못 바꾸는 칸은 버리고, 그것만 보냈으면 빈 요청으로 거부한다', () => {
-    expect(updateIssueRequestSchema.safeParse({ version: 1, number: 9 }).success).toBe(false);
-    expect(updateIssueRequestSchema.parse({ version: 1, title: '새 제목', number: 9 })).toEqual({
-      version: 1,
+    expect(updateIssueRequestSchema.safeParse({ number: 9 }).success).toBe(false);
+    expect(updateIssueRequestSchema.parse({ title: '새 제목', number: 9 })).toEqual({
       title: '새 제목',
     });
   });
 
-  test('수정 충돌을 가리기 위해 version이 없으면 거부한다', () => {
-    expect(updateIssueRequestSchema.safeParse({ title: '새 제목' }).success).toBe(false);
+  test('충돌을 검사하지 않으므로 예전 화면이 보낸 version은 버리고 나머지 칸만 받는다', () => {
+    expect(updateIssueRequestSchema.parse({ version: 3, title: '새 제목' })).toEqual({
+      title: '새 제목',
+    });
   });
 });
 
@@ -86,9 +84,6 @@ describe('이슈의 마일스톤 칸', () => {
   });
 
   test('마일스톤에서 빼는 것도 수정이므로 milestoneId null만 보내도 받는다', () => {
-    expect(updateIssueRequestSchema.parse({ version: 1, milestoneId: null })).toEqual({
-      version: 1,
-      milestoneId: null,
-    });
+    expect(updateIssueRequestSchema.parse({ milestoneId: null })).toEqual({ milestoneId: null });
   });
 });

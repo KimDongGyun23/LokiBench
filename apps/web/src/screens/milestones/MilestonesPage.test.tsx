@@ -46,7 +46,6 @@ function buildIssue(fields: Partial<Issue> & Pick<Issue, 'id' | 'number'>): Issu
     milestoneId: null,
     status: 'TODO',
     statusChangedAt: '2026-11-01T00:00:00.000Z',
-    version: 1,
     createdAt: '2026-11-01T00:00:00.000Z',
     closedAt: null,
     ...fields,
@@ -445,30 +444,24 @@ describe('마일스톤 관리 화면 행 동작 누르기', () => {
     expect(closeRequestCount).toBe(0);
   });
 
-  test('실수로 닫았어도 바로 되돌리도록 닫으면 되돌리기가 있는 토스트를 띄우고 누르면 다시 연다', async () => {
+  test('닫은 것은 행의 재오픈으로 다시 열 수 있어서 닫으면 되돌리기 없이 완료 토스트만 띄운다', async () => {
     // Given
     const user = userEvent.setup();
-    const reopenedIds: string[] = [];
     serveMilestones();
     server.use(
       http.post('/api/milestones/:id/close', () =>
         HttpResponse.json({ ...MILESTONES[1], closedAt: '2026-11-29T00:00:00.000Z' }),
       ),
-      http.post('/api/milestones/:id/reopen', ({ params }) => {
-        reopenedIds.push(String(params.id));
-        return HttpResponse.json(MILESTONES[1]);
-      }),
     );
     renderApp({ route: '/milestones?project=1' });
     await screen.findAllByText('0 / 0');
 
     // When
     await user.click(within(getRow('11월 버그 수정')).getByRole('button', { name: '닫기' }));
-    expect(await screen.findByText('"11월 버그 수정" 마일스톤을 닫았습니다.')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: '되돌리기' }));
 
     // Then
-    await waitFor(() => expect(reopenedIds).toEqual(['8']));
+    expect(await screen.findByText('"11월 버그 수정" 마일스톤을 닫았습니다.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '되돌리기' })).not.toBeInTheDocument();
   });
 
   test('다른 탭이 사이에 이슈를 바꿨으면 서버가 준 번호로 거부를 알리고 흐림이 맞도록 이슈를 다시 받는다', async () => {
@@ -636,41 +629,22 @@ describe('마일스톤 관리 화면 행 동작 누르기', () => {
     expect(deleteRequestCount).toBe(1);
   });
 
-  test('행이 사라진 뒤에도 실패를 알도록 지운 것을 되돌리다 같은 이름이 생겼으면 되살리지 못했다고 알린다', async () => {
+  test('이슈가 없는 마일스톤만 지울 수 있어 잃는 것이 적으므로 지우면 되돌리기 없이 완료 토스트만 띄운다', async () => {
     // Given
     const user = userEvent.setup();
-    let milestones = MILESTONES;
     serveMilestones();
-    server.use(
-      http.get('/api/milestones', () => HttpResponse.json(milestones)),
-      http.delete('/api/milestones/:id', () => {
-        milestones = MILESTONES.filter((milestone) => milestone.id !== 8);
-        return new HttpResponse(null, { status: 204 });
-      }),
-      http.post('/api/milestones/:id/restore', () =>
-        HttpResponse.json(
-          { code: 'MILESTONE_TITLE_TAKEN', message: 'title taken' },
-          { status: 409 },
-        ),
-      ),
-    );
+    server.use(http.delete('/api/milestones/:id', () => new HttpResponse(null, { status: 204 })));
     renderApp({ route: '/milestones?project=1' });
     await screen.findAllByText('0 / 0');
 
     // When
     await user.click(within(getRow('11월 버그 수정')).getByRole('button', { name: '삭제' }));
-    expect(
-      await screen.findByText('"11월 버그 수정" 마일스톤을 삭제했습니다.'),
-    ).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.queryByRole('link', { name: '11월 버그 수정' })).not.toBeInTheDocument(),
-    );
-    await user.click(screen.getByRole('button', { name: '되돌리기' }));
 
     // Then
     expect(
-      await screen.findByText('같은 이름의 마일스톤이 있어 되살리지 못했습니다.'),
+      await screen.findByText('"11월 버그 수정" 마일스톤을 삭제했습니다.'),
     ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '되돌리기' })).not.toBeInTheDocument();
   });
 });
 

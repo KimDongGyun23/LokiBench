@@ -15,11 +15,8 @@ const PROJECT_ERROR_STATUS: Record<ProjectErrorCode, HttpStatus> = {
 // 이슈 오류 코드별 상태 코드
 const ISSUE_ERROR_STATUS: Record<IssueErrorCode, HttpStatus> = {
   ISSUE_NOT_FOUND: HttpStatus.NOT_FOUND,
-  ISSUE_VERSION_CONFLICT: HttpStatus.CONFLICT,
   ISSUE_TRANSITION_NOT_ALLOWED: HttpStatus.CONFLICT,
   ISSUE_CLOSED: HttpStatus.CONFLICT,
-  ISSUE_UNDO_NOTHING: HttpStatus.CONFLICT,
-  ISSUE_UNDO_EXPIRED: HttpStatus.CONFLICT,
 };
 
 // 마일스톤 오류 코드별 상태 코드

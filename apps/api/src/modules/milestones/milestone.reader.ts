@@ -1,4 +1,4 @@
-import { type EntityManager, IsNull } from 'typeorm';
+import type { EntityManager } from 'typeorm';
 
 import { MilestoneEntity } from './milestone.entity';
 import type { MilestoneGuard } from './milestone.model';
@@ -25,7 +25,7 @@ export async function readMilestoneGuard({
 }: ReadMilestoneGuardParams): Promise<MilestoneGuard | null> {
   const entity = await manager.findOne(MilestoneEntity, {
     select: { projectId: true, closedAt: true },
-    where: { id: milestoneId, deletedAt: IsNull() },
+    where: { id: milestoneId },
   });
   if (!entity) return null;
 

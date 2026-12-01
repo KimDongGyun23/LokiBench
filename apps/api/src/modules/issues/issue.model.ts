@@ -10,7 +10,6 @@ interface IssueBase {
   // null이면 어느 마일스톤에도 들지 않음 (미지정)
   milestoneId: number | null;
   statusChangedAt: Date;
-  version: number;
   createdAt: Date;
 }
 
@@ -66,18 +65,11 @@ export interface CreateIssueInput {
   now: Date;
 }
 
-// service가 repository에 바뀐 이슈를 저장할 때 넘기는 값 (expectedVersion은 service가 읽었을 때의 version)
-export interface SaveIssueChangeInput {
-  issue: Issue;
-  expectedVersion: number;
-  event: NewStatusEvent | null;
-}
-
-// service가 repository에 되돌린 이슈를 저장할 때 넘기는 값 (removedEventId는 지울 상태 변경 이력의 id)
-export interface SaveIssueUndoInput {
-  issue: Issue;
-  expectedVersion: number;
-  removedEventId: number;
+// service가 repository에 이슈 수정을 맡길 때 넘기는 값
+export interface UpdateIssueInput {
+  id: number;
+  changes: IssueChanges;
+  now: Date;
 }
 
 // controller가 service에 새 이슈를 요청할 때 넘기는 값 (마감과 마일스톤이 없으면 비워 둠)
@@ -86,11 +78,6 @@ export interface CreateIssueCommand {
   title: string;
   due?: string | null;
   milestoneId?: number | null;
-}
-
-// controller가 service에 이슈 수정을 요청할 때 넘기는 값 (version은 화면이 본 이슈의 version)
-export interface UpdateIssueCommand extends IssueChanges {
-  version: number;
 }
 
 // repository가 service에 넘기는 프로젝트 하나의 열린 이슈 수

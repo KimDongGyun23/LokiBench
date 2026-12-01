@@ -160,7 +160,7 @@ describe('이슈 이력 행의 제약', () => {
     expect(rows).toHaveLength(2);
   });
 
-  test('되돌리기가 이전 상태를 읽을 수 있도록 상태 변경 기록에 내용이 없으면 거부한다', async () => {
+  test('이전 상태를 읽을 수 있도록 상태 변경 기록에 내용이 없으면 거부한다', async () => {
     // When
     const insert = dataSource.query(
       `INSERT INTO issue_events (issue_id, at, kind, payload) VALUES (1, '${AT}', 'STATUS', NULL)`,

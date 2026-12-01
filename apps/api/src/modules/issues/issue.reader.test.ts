@@ -22,12 +22,12 @@ beforeEach(async () => {
   );
   await dataSource.query(
     `INSERT INTO issues
-       (project_id, milestone_id, number, title, status, status_changed_at, version, created_at, closed_at)
+       (project_id, milestone_id, number, title, status, status_changed_at, created_at, closed_at)
      VALUES
-       (1, 1, 3, '서평 쓰기', 'TODO', '${AT}', 1, '${AT}', NULL),
-       (1, 1, 2, '별점 입력', 'DONE', '${AT}', 2, '${AT}', '${AT}'),
-       (1, 1, 1, '책 고르기', 'IN_REVIEW', '${AT}', 2, '${AT}', NULL),
-       (1, 2, 4, '목록 가져오기', 'TODO', '${AT}', 1, '${AT}', NULL)`,
+       (1, 1, 3, '서평 쓰기', 'TODO', '${AT}', '${AT}', NULL),
+       (1, 1, 2, '별점 입력', 'DONE', '${AT}', '${AT}', '${AT}'),
+       (1, 1, 1, '책 고르기', 'IN_REVIEW', '${AT}', '${AT}', NULL),
+       (1, 2, 4, '목록 가져오기', 'TODO', '${AT}', '${AT}', NULL)`,
   );
 });
 

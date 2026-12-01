@@ -22,7 +22,6 @@ const ISSUE: Issue = {
   milestoneId: null,
   status: 'TODO',
   statusChangedAt: '2026-11-01T00:00:00.000Z',
-  version: 1,
   createdAt: '2026-11-01T00:00:00.000Z',
   closedAt: null,
 };
@@ -48,7 +47,6 @@ async function renderIssueHooks() {
     () => ({
       issues: useQuery(issueQueries.list(PROJECT_ID)),
       update: useMutation(issueMutations.update()),
-      undoStatus: useMutation(issueMutations.undoStatus()),
     }),
     { wrapper },
   );
@@ -62,7 +60,7 @@ async function renderIssueHooks() {
 describe('이슈 변경', () => {
   test('바뀐 상태가 목록에 보이도록 수정에 성공하면 이슈 목록을 다시 받는다', async () => {
     // Given
-    const started: Issue = { ...ISSUE, status: 'IN_PROGRESS', version: 2 };
+    const started: Issue = { ...ISSUE, status: 'IN_PROGRESS' };
     server.use(
       http.patch('/api/issues/4', () => {
         serverIssues = [started];
@@ -75,35 +73,13 @@ describe('이슈 변경', () => {
     await act(() =>
       result.current.update.mutateAsync({
         issueId: ISSUE.id,
-        request: { version: 1, status: 'IN_PROGRESS' },
+        request: { status: 'IN_PROGRESS' },
       }),
     );
 
     // Then
     await waitFor(() => {
       expect(result.current.issues.data).toEqual([started]);
-    });
-  });
-
-  test('되돌린 상태가 목록에 보이도록 상태 되돌리기에 성공하면 이슈 목록을 다시 받는다', async () => {
-    // Given: 서버에서는 이미 진행 중으로 바뀌어 있음
-    const started: Issue = { ...ISSUE, status: 'IN_PROGRESS', version: 2 };
-    const undone: Issue = { ...ISSUE, version: 3 };
-    serverIssues = [started];
-    server.use(
-      http.post('/api/issues/4/undo-status', () => {
-        serverIssues = [undone];
-        return HttpResponse.json(undone);
-      }),
-    );
-    const result = await renderIssueHooks();
-
-    // When
-    await act(() => result.current.undoStatus.mutateAsync({ issueId: ISSUE.id, version: 2 }));
-
-    // Then
-    await waitFor(() => {
-      expect(result.current.issues.data).toEqual([undone]);
     });
   });
 });

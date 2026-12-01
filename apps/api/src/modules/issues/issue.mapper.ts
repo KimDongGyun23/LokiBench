@@ -38,7 +38,6 @@ export function toIssueModel(entity: IssueEntity): Issue {
       column: 'issues.status_changed_at',
       id,
     }),
-    version: entity.version,
     createdAt: parseStoredInstant({ value: entity.createdAt, column: 'issues.created_at', id }),
   };
 
@@ -125,17 +124,13 @@ export function toOpenIssueCountModel(row: unknown): OpenIssueCount {
  */
 export function toIssueEntityUpdate(
   issue: Issue,
-): Pick<
-  IssueEntity,
-  'title' | 'due' | 'milestoneId' | 'status' | 'statusChangedAt' | 'version' | 'closedAt'
-> {
+): Pick<IssueEntity, 'title' | 'due' | 'milestoneId' | 'status' | 'statusChangedAt' | 'closedAt'> {
   return {
     title: issue.title,
     due: issue.due,
     milestoneId: issue.milestoneId,
     status: issue.status,
     statusChangedAt: issue.statusChangedAt.toISOString(),
-    version: issue.version,
     closedAt: issue.closedAt?.toISOString() ?? null,
   };
 }
@@ -182,7 +177,6 @@ export function toIssueResponse(issue: Issue): IssueResponse {
     milestoneId: issue.milestoneId,
     status: issue.status,
     statusChangedAt: issue.statusChangedAt.toISOString(),
-    version: issue.version,
     createdAt: issue.createdAt.toISOString(),
     closedAt: issue.closedAt?.toISOString() ?? null,
   };

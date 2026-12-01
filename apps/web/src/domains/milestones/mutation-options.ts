@@ -26,11 +26,11 @@ function invalidateMilestones(client: QueryClient) {
 // 마일스톤 상태를 바꾸는 요청에 넘길 값
 interface PostMilestoneActionParams {
   milestoneId: number;
-  action: 'close' | 'reopen' | 'restore';
+  action: 'close' | 'reopen';
 }
 
 /**
- * 마일스톤 하나에 상태를 바꾸는 요청(닫기, 다시 열기, 복원)을 보낸다.
+ * 마일스톤 하나에 상태를 바꾸는 요청(닫기, 다시 열기)을 보낸다.
  *
  * @param params.milestoneId 바꿀 마일스톤 id
  * @param params.action 경로 끝의 동작 이름
@@ -94,14 +94,6 @@ export const milestoneMutations = {
       mutationFn: (milestoneId: number) =>
         apiRequest(`/milestones/${milestoneId}`, z.undefined(), { method: 'DELETE' }),
       onSuccess: (_result, _milestoneId, _onMutateResult, { client }) =>
-        invalidateMilestones(client),
-    }),
-
-  // 지운 마일스톤을 되살림 (삭제 토스트의 되돌리기)
-  restore: () =>
-    mutationOptions({
-      mutationFn: (milestoneId: number) => postMilestoneAction({ milestoneId, action: 'restore' }),
-      onSuccess: (_milestone, _milestoneId, _onMutateResult, { client }) =>
         invalidateMilestones(client),
     }),
 };

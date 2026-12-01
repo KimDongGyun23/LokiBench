@@ -89,32 +89,6 @@ export function MilestoneRowActions({
   const { mutateAsync: remove, isPending: isRemovePending } = useMutation(
     milestoneMutations.remove(),
   );
-  const { mutateAsync: restore } = useMutation(milestoneMutations.restore());
-
-  // 닫기를 되돌리거나 재오픈을 누르면 다시 엶
-  const reopenMilestone = async () => {
-    try {
-      await reopen(id);
-      return true;
-    } catch {
-      notify.error('마일스톤을 다시 열지 못했습니다. 다시 시도해 주세요.');
-      return false;
-    }
-  };
-
-  // 지운 것을 되돌림 (그 사이 같은 이름이 생겼으면 서버가 거부함)
-  const restoreMilestone = async () => {
-    try {
-      await restore(id);
-    } catch (error) {
-      const isTitleTaken = error instanceof ApiError && error.code === 'MILESTONE_TITLE_TAKEN';
-      notify.error(
-        isTitleTaken
-          ? '같은 이름의 마일스톤이 있어 되살리지 못했습니다.'
-          : '마일스톤을 되살리지 못했습니다. 다시 시도해 주세요.',
-      );
-    }
-  };
 
   const handleClose = async () => {
     if (!canClose) {
@@ -143,15 +117,18 @@ export function MilestoneRowActions({
       return;
     }
 
-    notify.withUndo({
-      message: `"${title}" 마일스톤을 닫았습니다.`,
-      onUndo: () => void reopenMilestone(),
-    });
+    notify.success(`"${title}" 마일스톤을 닫았습니다.`);
   };
 
   const handleReopen = async () => {
-    const isReopened = await reopenMilestone();
-    if (isReopened) notify.success(`"${title}" 마일스톤을 다시 열었습니다.`);
+    try {
+      await reopen(id);
+    } catch {
+      notify.error('마일스톤을 다시 열지 못했습니다. 다시 시도해 주세요.');
+      return;
+    }
+
+    notify.success(`"${title}" 마일스톤을 다시 열었습니다.`);
   };
 
   const handleDelete = async () => {
@@ -180,10 +157,7 @@ export function MilestoneRowActions({
       return;
     }
 
-    notify.withUndo({
-      message: `"${title}" 마일스톤을 삭제했습니다.`,
-      onUndo: () => void restoreMilestone(),
-    });
+    notify.success(`"${title}" 마일스톤을 삭제했습니다.`);
   };
 
   return (

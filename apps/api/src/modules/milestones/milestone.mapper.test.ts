@@ -16,7 +16,6 @@ const CLOSED_ENTITY = {
   memo: '',
   createdAt: '2026-10-25T00:00:00.000Z',
   closedAt: '2026-11-21T09:00:00.000Z',
-  deletedAt: null,
 } satisfies MilestoneEntity;
 
 describe('도메인 마일스톤 모양', () => {

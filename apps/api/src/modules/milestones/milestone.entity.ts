@@ -40,8 +40,4 @@ export class MilestoneEntity {
 
   @Column({ name: 'closed_at', type: 'text', nullable: true })
   closedAt!: string | null;
-
-  // 지운 표시. 값이 있으면 어디에도 보이지 않고, 되살리면 다시 비움
-  @Column({ name: 'deleted_at', type: 'text', nullable: true })
-  deletedAt!: string | null;
 }

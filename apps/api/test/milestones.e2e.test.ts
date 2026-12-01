@@ -344,7 +344,7 @@ describe('마일스톤 닫기와 재오픈', () => {
   });
 });
 
-describe('마일스톤 삭제와 되살리기', () => {
+describe('마일스톤 삭제', () => {
   test('끝난 이슈의 기록을 잃지 않도록 닫힌 이슈만 있어도 이슈 수를 details에 담아 409를 준다', async () => {
     // Given
     const project = await addProject('가계부');
@@ -361,12 +361,9 @@ describe('마일스톤 삭제와 되살리기', () => {
     expect(milestoneHasIssuesDetailsSchema.parse(error.details)).toEqual({ issueCount: 1 });
   });
 
-  test('지운 직후 되돌릴 수 있도록 되살리면 같은 id, 칸, 닫힘 상태로 돌아온다', async () => {
-    // Given: 내용을 채우고 닫은 뒤 지운 마일스톤
-    const milestone = await addMilestone((await addProject('가계부')).id, {
-      background: '- 영수증이 쌓임',
-    });
-    const closed = await request(server).post(`/api/milestones/${milestone.id}/close`);
+  test('삭제를 되돌리는 기능을 두지 않으므로 지운 마일스톤을 되살리는 경로는 없다', async () => {
+    // Given
+    const milestone = await addMilestone((await addProject('가계부')).id);
     const deleted = await request(server).delete(`/api/milestones/${milestone.id}`);
 
     // When
@@ -374,8 +371,7 @@ describe('마일스톤 삭제와 되살리기', () => {
 
     // Then
     expect(deleted.status).toBe(204);
-    expect(restored.status).toBe(200);
-    expect(milestoneSchema.parse(restored.body)).toEqual(milestoneSchema.parse(closed.body));
+    expect(restored.status).toBe(404);
   });
 
   test('지운 마일스톤이 다시 보이지 않도록 지운 뒤에는 목록에서 빠지고 한 건 조회가 404다', async () => {
@@ -408,35 +404,6 @@ describe('마일스톤 삭제와 되살리기', () => {
     expect(response.status).toBe(201);
   });
 
-  test('같은 이름이 둘이 되지 않도록 그 사이 같은 제목을 새로 만들었으면 되살리기는 409를 준다', async () => {
-    // Given
-    const project = await addProject('가계부');
-    const milestone = await addMilestone(project.id);
-    await request(server).delete(`/api/milestones/${milestone.id}`);
-    await addMilestone(project.id);
-
-    // When
-    const response = await request(server).post(`/api/milestones/${milestone.id}/restore`);
-
-    // Then
-    expect(response.status).toBe(409);
-    expect(parseError(response.body).code).toBe('MILESTONE_TITLE_TAKEN');
-  });
-
-  test('되돌리기를 두 번 눌러도 문제없도록 지우지 않은 마일스톤을 되살리면 그대로 200을 준다', async () => {
-    // Given
-    const milestone = await addMilestone((await addProject('가계부')).id);
-
-    // When
-    const first = await request(server).post(`/api/milestones/${milestone.id}/restore`);
-    const second = await request(server).post(`/api/milestones/${milestone.id}/restore`);
-
-    // Then
-    expect(first.status).toBe(200);
-    expect(second.status).toBe(200);
-    expect(milestoneSchema.parse(second.body)).toEqual(milestone);
-  });
-
   test('지운 마일스톤이 낡은 화면에서 다시 살아나지 않도록 지운 뒤에는 수정, 닫기, 재오픈, 삭제가 모두 404다', async () => {
     // Given: 닫았다가 지운 마일스톤 (재오픈이 무언가를 바꿀 수 있는 상태)
     const milestone = await addMilestone((await addProject('가계부')).id);
@@ -455,14 +422,13 @@ describe('마일스톤 삭제와 되살리기', () => {
     expect(responses.map(({ status }) => status)).toEqual([404, 404, 404, 404]);
   });
 
-  test('없는 마일스톤은 닫고, 열고, 지우고, 되살릴 수 없도록 모두 404를 준다', async () => {
+  test('없는 마일스톤은 닫고, 열고, 지울 수 없도록 모두 404를 준다', async () => {
     const responses = await Promise.all([
       request(server).post('/api/milestones/999/close'),
       request(server).post('/api/milestones/999/reopen'),
       request(server).delete('/api/milestones/999'),
-      request(server).post('/api/milestones/999/restore'),
     ]);
 
-    expect(responses.map(({ status }) => status)).toEqual([404, 404, 404, 404]);
+    expect(responses.map(({ status }) => status)).toEqual([404, 404, 404]);
   });
 });

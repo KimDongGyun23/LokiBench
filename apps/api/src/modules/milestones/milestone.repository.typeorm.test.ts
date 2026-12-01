@@ -120,7 +120,7 @@ describe('마일스톤 조회', () => {
   test('지운 마일스톤이 어디에도 다시 보이지 않도록 목록과 한 건 조회에서 빼낸다', async () => {
     // Given
     const milestone = await createMilestone();
-    await repository.softDelete({ id: milestone.id, now: LATER });
+    await repository.delete(milestone.id);
 
     // When
     const found = await repository.findById(milestone.id);
@@ -166,7 +166,7 @@ describe('마일스톤 수정', () => {
   test('지운 마일스톤은 고칠 수 없도록 null을 준다', async () => {
     // Given
     const milestone = await createMilestone();
-    await repository.softDelete({ id: milestone.id, now: LATER });
+    await repository.delete(milestone.id);
 
     // When
     const updated = await repository.update({ id: milestone.id, fields: EMPTY_FIELDS });
@@ -253,14 +253,14 @@ describe('마일스톤 닫기와 재오픈', () => {
   });
 });
 
-describe('마일스톤 삭제와 되살리기', () => {
+describe('마일스톤 삭제', () => {
   test('끝난 이슈의 기록을 잃지 않도록 닫힌 이슈만 있어도 거부하고 지우지 않는다', async () => {
     // Given
     const milestone = await createMilestone();
     await insertIssue({ milestoneId: milestone.id, number: 1, status: 'DONE' });
 
     // When
-    const attempt = repository.softDelete({ id: milestone.id, now: LATER });
+    const attempt = repository.delete(milestone.id);
 
     // Then
     await expect(attempt).rejects.toMatchObject({
@@ -270,46 +270,31 @@ describe('마일스톤 삭제와 되살리기', () => {
     expect(await repository.findById(milestone.id)).not.toBeNull();
   });
 
-  test('지운 직후 되돌릴 수 있도록 되살리면 같은 id와 칸, 닫힘 상태로 돌아온다', async () => {
-    // Given: 내용을 채우고 닫은 뒤 지운 마일스톤
-    const milestone = await createMilestone({ background: '- 읽은 책이 흩어져 있음' });
-    const closed = await repository.close({ id: milestone.id, now: NOW });
-    const deleted = await repository.softDelete({ id: milestone.id, now: LATER });
-
-    // When
-    const restored = await repository.restore(milestone.id);
-
-    // Then
-    expect(deleted).toBe(true);
-    expect(restored).toEqual(closed);
-  });
-
-  test('지운 뒤 같은 이름을 새로 만든 경우 둘이 겹치지 않도록 되살리기를 거부한다', async () => {
-    // Given
-    const milestone = await createMilestone();
-    await repository.softDelete({ id: milestone.id, now: LATER });
-    await createMilestone();
-
-    // When
-    const attempt = repository.restore(milestone.id);
-
-    // Then
-    await expect(attempt).rejects.toMatchObject({ code: 'MILESTONE_TITLE_TAKEN' });
-  });
-
-  test('되돌리기를 두 번 눌러도 문제없도록 지우지 않은 마일스톤을 되살리면 그대로 준다', async () => {
+  test('되살리기가 없어 지운 행을 남길 까닭이 없으므로 지우면 DB에서 행을 지운다', async () => {
     // Given
     const milestone = await createMilestone();
 
     // When
-    const restored = await repository.restore(milestone.id);
+    const isDeleted = await repository.delete(milestone.id);
 
     // Then
-    expect(restored).toEqual(milestone);
+    expect(isDeleted).toBe(true);
+    expect(await dataSource.query(`SELECT id FROM milestones`)).toEqual([]);
   });
 
-  test('없는 마일스톤은 지우거나 되살릴 수 없도록 false와 null을 준다', async () => {
-    expect(await repository.softDelete({ id: 999, now: NOW })).toBe(false);
-    expect(await repository.restore(999)).toBeNull();
+  test('지운 마일스톤의 이름을 다시 쓸 수 있도록 지운 뒤 같은 제목을 새로 만든다', async () => {
+    // Given
+    const milestone = await createMilestone();
+    await repository.delete(milestone.id);
+
+    // When
+    const created = await createMilestone();
+
+    // Then
+    expect(created.title).toBe(milestone.title);
+  });
+
+  test('없는 마일스톤은 지울 수 없도록 false를 준다', async () => {
+    expect(await repository.delete(999)).toBe(false);
   });
 });

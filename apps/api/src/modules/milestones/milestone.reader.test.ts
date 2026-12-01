@@ -16,10 +16,9 @@ beforeEach(async () => {
      VALUES ('독서 기록', 'indigo', '${AT}'), ('가계부', 'teal', '${AT}')`,
   );
   await dataSource.query(
-    `INSERT INTO milestones (id, project_id, title, created_at, closed_at, deleted_at) VALUES
-       (1, 2, '12월 정리', '${AT}', NULL, NULL),
-       (2, 1, '독서 목록 정리', '${AT}', '${AT}', NULL),
-       (3, 1, '별점과 서평', '${AT}', NULL, '${AT}')`,
+    `INSERT INTO milestones (id, project_id, title, created_at, closed_at) VALUES
+       (1, 2, '12월 정리', '${AT}', NULL),
+       (2, 1, '독서 목록 정리', '${AT}', '${AT}')`,
   );
 });
 
@@ -44,13 +43,11 @@ describe('이슈 저장소가 읽는 마일스톤 상태', () => {
     expect(guard).toEqual({ projectId: 1, isClosed: true });
   });
 
-  test('지운 마일스톤에 이슈가 들어가지 않도록 지운 것과 없는 id는 null을 준다', async () => {
+  test('지운 마일스톤에 이슈가 들어가지 않도록 없는 id는 null을 준다', async () => {
     // When
-    const deleted = await readMilestoneGuard({ manager: dataSource.manager, milestoneId: 3 });
     const missing = await readMilestoneGuard({ manager: dataSource.manager, milestoneId: 999 });
 
     // Then
-    expect(deleted).toBeNull();
     expect(missing).toBeNull();
   });
 });

@@ -493,7 +493,7 @@ describe('마일스톤과 함께 쓰기', () => {
 
     // When: 기다리지 않고 함께 시작함
     const results = await Promise.allSettled([
-      milestones.softDelete({ id: milestone.id, now: LATER }),
+      milestones.delete(milestone.id),
       repository.create({
         projectId: 1,
         title: '읽은 책 별점 입력',
@@ -507,8 +507,8 @@ describe('마일스톤과 함께 쓰기', () => {
     expect(results.filter(({ status }) => status === 'fulfilled')).toHaveLength(1);
     const rows: { count: number }[] = await dataSource.query(
       `SELECT COUNT(*) AS count FROM issues
-       JOIN milestones ON milestones.id = issues.milestone_id
-       WHERE milestones.deleted_at IS NOT NULL`,
+       LEFT JOIN milestones ON milestones.id = issues.milestone_id
+       WHERE issues.milestone_id IS NOT NULL AND milestones.id IS NULL`,
     );
     expect(rows[0]?.count).toBe(0);
   });

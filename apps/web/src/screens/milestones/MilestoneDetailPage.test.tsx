@@ -1,4 +1,9 @@
-import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
+import {
+  type Issue,
+  type Milestone,
+  type Project,
+  updateMilestoneRequestSchema,
+} from '@lokibench/shared/contracts';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
@@ -345,5 +350,218 @@ describe('없는 마일스톤', () => {
       await screen.findByText('마일스톤을 찾을 수 없습니다. 마일스톤 관리로 이동합니다.'),
     ).toBeInTheDocument();
     expect(router.state.location.pathname).toBe('/milestones');
+  });
+});
+
+/**
+ * 고칠 수 있는 마일스톤 하나를 서버에 둔다.
+ *
+ * - 저장 요청을 받으면 서버의 마일스톤을 바꾸고, 받은 본문을 모은다
+ */
+function serveEditable(
+  milestone: Milestone = buildMilestone({ background: '- 11월 버그 모음' }),
+  response?: () => Response,
+) {
+  let current = milestone;
+  const requests: unknown[] = [];
+  server.use(
+    http.get('/api/milestones/:id', () => HttpResponse.json(current)),
+    http.get('/api/milestones', () => HttpResponse.json([current])),
+    http.get('/api/issues', () => HttpResponse.json([])),
+    http.put('/api/milestones/:id', async ({ request }) => {
+      const body = await request.json();
+      requests.push(body);
+      if (response) return response();
+      current = { ...current, ...updateMilestoneRequestSchema.parse(body) };
+      return HttpResponse.json(current);
+    }),
+  );
+  return requests;
+}
+
+describe('마일스톤 상세 수정', () => {
+  test('바로 이어 쓸 수 있도록 수정을 누르면 지금 값이 든 입력칸으로 바뀌고 커서는 제목 끝에 둔다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveEditable();
+    renderApp({ route: '/milestones/7' });
+
+    // When
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+
+    // Then
+    const title = screen.getByRole('textbox', { name: '제목' });
+    expect(title).toHaveValue('책 상세 개편');
+    expect(title).toHaveFocus();
+    expect(title).toHaveProperty('selectionStart', '책 상세 개편'.length);
+    expect(screen.getByRole('textbox', { name: '배경' })).toHaveValue('- 11월 버그 모음');
+    expect(screen.getByRole('button', { name: '저장' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '삭제' })).not.toBeInTheDocument();
+  });
+
+  test('보낼 것이 없으므로 바꾼 것 없이 저장하면 요청 없이 보기로 돌아간다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const requests = serveEditable();
+    renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+
+    // When
+    await user.click(screen.getByRole('button', { name: '저장' }));
+
+    // Then
+    expect(await screen.findByRole('button', { name: '수정' })).toBeInTheDocument();
+    expect(requests).toEqual([]);
+  });
+
+  test('고친 내용이 바로 보이도록 저장하면 칸 전부를 보내고 보기로 돌아가 저장했다고 알린다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const requests = serveEditable();
+    renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+    await user.type(screen.getByRole('textbox', { name: '해결방안' }), '- 묶어서 처리');
+
+    // When
+    await user.click(screen.getByRole('button', { name: '저장' }));
+
+    // Then
+    expect(await screen.findByText('"책 상세 개편" 마일스톤을 저장했습니다.')).toBeInTheDocument();
+    expect(screen.getByText('묶어서 처리')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: '해결방안' })).not.toBeInTheDocument();
+    expect(requests).toEqual([
+      {
+        title: '책 상세 개편',
+        startDate: null,
+        due: null,
+        background: '- 11월 버그 모음',
+        solution: '- 묶어서 처리',
+        expectedEffect: '',
+        memo: '',
+      },
+    ]);
+  });
+
+  test('폼 어디서나 저장할 수 있도록 편집 중 ⌘↵를 누르면 저장한다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const requests = serveEditable();
+    renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+    await user.type(screen.getByRole('textbox', { name: '메모' }), '회고');
+
+    // When
+    await user.keyboard('{Meta>}{Enter}{/Meta}');
+
+    // Then
+    expect(await screen.findByText('"책 상세 개편" 마일스톤을 저장했습니다.')).toBeInTheDocument();
+    expect(requests).toHaveLength(1);
+  });
+
+  test('직접 누른 취소라 묻지 않고 고친 내용을 버리고 보기로 돌아간다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const requests = serveEditable();
+    renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+    await user.type(screen.getByRole('textbox', { name: '해결방안' }), '- 묶어서 처리');
+
+    // When
+    await user.click(screen.getByRole('button', { name: '취소' }));
+
+    // Then
+    expect(await screen.findByRole('button', { name: '수정' })).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.queryByText('묶어서 처리')).not.toBeInTheDocument();
+    expect(requests).toEqual([]);
+  });
+
+  test('긴 글을 실수로 잃지 않도록 편집 중 ESC는 아무것도 하지 않는다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveEditable();
+    renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+    await user.type(screen.getByRole('textbox', { name: '해결방안' }), '- 묶어서 처리');
+
+    // When
+    await user.keyboard('{Escape}');
+
+    // Then
+    expect(screen.getByRole('textbox', { name: '해결방안' })).toHaveValue('- 묶어서 처리');
+    expect(screen.getByRole('button', { name: '저장' })).toBeInTheDocument();
+  });
+
+  test('고친 내용을 잃지 않도록 바꾼 채 상단 바의 마일스톤 관리로 가면 확인 창을 띄운다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveEditable();
+    const { router } = renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+    await user.type(screen.getByRole('textbox', { name: '해결방안' }), '- 묶어서 처리');
+
+    // When
+    const heading = screen.getByRole('heading', { name: /책 상세 개편/ });
+    await user.click(within(heading).getByRole('link', { name: '마일스톤 관리' }));
+
+    // Then
+    expect(
+      await screen.findByRole('alertdialog', { name: '저장하지 않은 내용이 있습니다' }),
+    ).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe('/milestones/7');
+  });
+
+  test('같은 프로젝트에 같은 이름을 둘 수 없으므로 서버가 거부하면 편집을 유지하고 제목 칸 아래에 알린다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveEditable(buildMilestone(), () =>
+      HttpResponse.json({ code: 'MILESTONE_TITLE_TAKEN', message: 'title taken' }, { status: 409 }),
+    );
+    renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+    await user.clear(screen.getByRole('textbox', { name: '제목' }));
+    await user.type(screen.getByRole('textbox', { name: '제목' }), '11월 버그 수정');
+
+    // When
+    await user.click(screen.getByRole('button', { name: '저장' }));
+
+    // Then
+    expect(
+      await screen.findByText('독서 기록에 같은 이름의 마일스톤이 이미 있습니다.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '제목' })).toHaveValue('11월 버그 수정');
+  });
+
+  test('다시 시도할 수 있도록 저장 요청이 실패하면 편집을 유지하고 저장하지 못했다고 알린다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveEditable(buildMilestone(), () => new HttpResponse(null, { status: 500 }));
+    renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+    await user.type(screen.getByRole('textbox', { name: '메모' }), '회고');
+
+    // When
+    await user.click(screen.getByRole('button', { name: '저장' }));
+
+    // Then
+    expect(
+      await screen.findByText('마일스톤을 저장하지 못했습니다. 다시 시도해 주세요.'),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '메모' })).toHaveValue('회고');
+  });
+
+  test('끝난 뒤에도 회고를 적도록 닫힌 마일스톤도 수정할 수 있고, 편집 중에도 닫은 날을 보인다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveEditable(buildMilestone({ closedAt: '2026-11-20T03:00:00.000Z' }));
+    renderApp({ route: '/milestones/7' });
+
+    // When
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+
+    // Then
+    expect(screen.getByRole('textbox', { name: '제목' })).toBeInTheDocument();
+    expect(screen.getByText('닫음')).toBeInTheDocument();
+    expect(screen.getByText('11/20')).toBeInTheDocument();
   });
 });

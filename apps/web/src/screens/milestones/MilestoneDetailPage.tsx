@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
 import { Button } from '@/components/Button';
@@ -11,11 +11,10 @@ import { issueQueries } from '@/domains/issues/api/query-options';
 import { milestoneQueries } from '@/domains/milestones/query-options';
 import { projectQueries } from '@/domains/projects/query-options';
 import { ApiError } from '@/lib/api-client';
-import { formatMonthDay, toDateOnly } from '@/lib/date-format';
 import { parseUrlId } from '@/lib/parse-url-id';
 
-import { MilestoneOverview } from './MilestoneOverview';
-import { MilestoneSidePanel } from './MilestoneSidePanel';
+import { MilestoneDetailEditor } from './MilestoneDetailEditor';
+import { MilestoneDetailView } from './MilestoneDetailView';
 
 // 상세 조회가 실패했을 때 다시 시도하는 최대 횟수 (없는 마일스톤은 다시 시도하지 않음)
 const DETAIL_MAX_RETRY_COUNT = 3;
@@ -35,11 +34,14 @@ function isMilestoneNotFound(error: Error | null): boolean {
  *
  * - 없는 마일스톤이면 기록 없이 마일스톤 관리로 보내고 빨간 토스트로 알린다
  * - 지우면 그 프로젝트의 마일스톤 관리로 간다
+ * - [수정]을 누르면 본문이 수정으로 바뀌고, 저장하거나 취소하면 보기로 돌아온다 (수정 중이던 값은 버림)
  */
 export function MilestoneDetailPage() {
   const milestoneId = parseUrlId(useParams().milestoneId);
   const navigate = useNavigate();
   const hasLeftRef = useRef(false);
+
+  const [isEditing, setIsEditing] = useState(false);
 
   const {
     data: milestone,
@@ -74,7 +76,6 @@ export function MilestoneDetailPage() {
   );
 
   if (isNotFound) return null;
-
   if (milestone === undefined && error !== null) {
     return (
       <PageNotice
@@ -95,13 +96,9 @@ export function MilestoneDetailPage() {
 
   if (milestone === undefined) return <TopBarSkeleton label="마일스톤 불러오는 중" />;
 
-  const { projectId, title, closedAt } = milestone;
+  const { projectId, title } = milestone;
   const project = projects?.find(({ id }) => id === projectId);
   const milestonesPath = `/milestones?project=${projectId}`;
-  const closedLabel =
-    closedAt === null
-      ? undefined
-      : formatMonthDay({ date: toDateOnly(new Date(closedAt)), today: new Date() });
 
   // 지운 마일스톤의 화면을 떠나 그 프로젝트의 마일스톤 관리로 감
   const handleDeleted = () => {
@@ -125,25 +122,23 @@ export function MilestoneDetailPage() {
           </Link>
         }
       />
-      <div className="grid grid-cols-[minmax(0,1fr)_280px] items-start gap-8 px-7 pt-2.5 pb-10">
-        <div className="flex flex-col gap-5">
-          {/* 닫힌 마일스톤은 머리 아래 회색 배너 */}
-          {closedAt !== null && (
-            <p className="bg-muted text-muted-fg rounded-lg px-3.5 py-2.5 text-xs">
-              닫힌 마일스톤입니다 ({closedLabel} 닫음)
-            </p>
-          )}
-          <MilestoneOverview milestone={milestone} />
-        </div>
-
-        <MilestoneSidePanel
+      {isEditing ? (
+        <MilestoneDetailEditor
           milestone={milestone}
           project={project}
           issues={issues}
+          onEditEnd={() => setIsEditing(false)}
+        />
+      ) : (
+        <MilestoneDetailView
+          milestone={milestone}
+          project={project}
+          issues={issues}
+          onEdit={() => setIsEditing(true)}
           onIssuesStale={() => refetchIssues()}
           onDeleted={handleDeleted}
         />
-      </div>
+      )}
     </>
   );
 }

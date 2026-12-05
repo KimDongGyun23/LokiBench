@@ -47,6 +47,7 @@ async function renderMilestoneHooks() {
   const { result } = renderHook(
     () => ({
       milestones: useQuery(milestoneQueries.list(PROJECT_ID)),
+      create: useMutation(milestoneMutations.create()),
       close: useMutation(milestoneMutations.close()),
       remove: useMutation(milestoneMutations.remove()),
     }),
@@ -60,6 +61,37 @@ async function renderMilestoneHooks() {
 }
 
 describe('마일스톤 변경', () => {
+  test('새 마일스톤이 목록에 보이도록 만들기에 성공하면 마일스톤 목록을 다시 받는다', async () => {
+    // Given
+    const created: Milestone = { ...REVIEWS, id: 8, title: '12월 버그 수정', due: null };
+    server.use(
+      http.post('/api/milestones', () => {
+        serverMilestones = [REVIEWS, created];
+        return HttpResponse.json(created, { status: 201 });
+      }),
+    );
+    const result = await renderMilestoneHooks();
+
+    // When
+    await act(() =>
+      result.current.create.mutateAsync({
+        projectId: PROJECT_ID,
+        title: created.title,
+        startDate: null,
+        due: null,
+        background: '',
+        solution: '',
+        expectedEffect: '',
+        memo: '',
+      }),
+    );
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.milestones.data).toEqual([REVIEWS, created]);
+    });
+  });
+
   test('닫힌 묶음으로 옮겨 보이도록 닫기에 성공하면 마일스톤 목록을 다시 받는다', async () => {
     // Given
     const closed: Milestone = { ...REVIEWS, closedAt: '2026-11-29T00:00:00.000Z' };

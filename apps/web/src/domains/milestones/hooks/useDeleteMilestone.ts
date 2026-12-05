@@ -25,6 +25,7 @@ interface UseDeleteMilestoneParams {
   milestone: Milestone;
   issueCount: number;
   onIssuesStale: () => void;
+  onDeleted?: () => void;
 }
 
 /**
@@ -37,12 +38,14 @@ interface UseDeleteMilestoneParams {
  * @param params.milestone 지울 마일스톤
  * @param params.issueCount 끝난 것까지 든 이슈 수 (이슈를 모르면 0)
  * @param params.onIssuesStale 서버가 거부해 화면의 이슈 목록이 낡았을 때 부름
+ * @param params.onDeleted 지우고 삭제를 알린 뒤 부름 (지운 마일스톤의 화면을 떠날 때 씀)
  * @returns 지울 수 있는지, 지우기 함수, 요청 중 여부
  */
 export function useDeleteMilestone({
   milestone,
   issueCount,
   onIssuesStale,
+  onDeleted,
 }: UseDeleteMilestoneParams) {
   const { id, title } = milestone;
   const canDelete = issueCount === 0;
@@ -76,6 +79,7 @@ export function useDeleteMilestone({
     }
 
     notify.success(`"${title}" 마일스톤을 삭제했습니다.`);
+    onDeleted?.();
   };
 
   return { canDelete, remove, isPending };

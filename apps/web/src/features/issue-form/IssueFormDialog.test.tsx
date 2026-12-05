@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 
 import { Toaster } from '@/components/toast/Toaster';
 import { createQueryClient } from '@/lib/query-client';
+import { createResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';
 
 import { IssueFormDialog, type IssueFormTarget } from './IssueFormDialog';
@@ -436,5 +437,111 @@ describe('이슈 수정', () => {
 
     // Then
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+interface OpenerHarnessProps {
+  target: IssueFormTarget;
+}
+
+/**
+ * 이슈 상자의 행처럼 버튼을 눌러 폼을 연다 (연 버튼에 포커스가 있는 채로 창이 뜸).
+ */
+function OpenerHarness({ target }: OpenerHarnessProps) {
+  const [openTarget, setOpenTarget] = useState<IssueFormTarget | null>(null);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpenTarget(target)}
+      >
+        이슈 열기
+      </button>
+      <IssueFormDialog
+        target={openTarget}
+        onClose={() => setOpenTarget(null)}
+      />
+    </>
+  );
+}
+
+/**
+ * 버튼을 눌러 이슈 폼을 연다.
+ */
+async function openFromButton(target: IssueFormTarget) {
+  const user = userEvent.setup();
+  render(
+    <QueryClientProvider client={createQueryClient()}>
+      <MemoryRouter>
+        <OpenerHarness target={target} />
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+  await user.click(screen.getByRole('button', { name: '이슈 열기' }));
+}
+
+/**
+ * 포커스가 이슈 폼 창 안에 있는지 확인한다.
+ */
+function expectFocusInDialog() {
+  const focused = document.activeElement;
+  if (!(focused instanceof HTMLElement)) throw new Error('포커스된 요소가 없음');
+  expect(screen.getByRole('dialog')).toContainElement(focused);
+}
+
+describe('열 때 포커스', () => {
+  test('제목을 고칠 수 없는 끝난 이슈도 키보드로 폼을 다룰 수 있도록 포커스가 창 안에서 시작한다', async () => {
+    // Given
+    serveIssue(buildIssue({ status: 'DONE', closedAt: '2026-10-21T00:00:00.000Z' }));
+
+    // When
+    await openFromButton({ kind: 'edit', issueId: 18 });
+
+    // Then
+    expect(await screen.findByRole('textbox', { name: '제목' })).toBeDisabled();
+    await waitFor(expectFocusInDialog);
+  });
+
+  test('닫힌 마일스톤의 이슈도 [닫기]까지 키보드로 갈 수 있도록 포커스가 창 안에서 시작한다', async () => {
+    // Given
+    serveIssue(buildIssue({ status: 'DONE', milestoneId: 9 }));
+
+    // When
+    await openFromButton({ kind: 'edit', issueId: 18 });
+
+    // Then
+    expect(await screen.findByRole('combobox', { name: '상태' })).toBeDisabled();
+    await waitFor(expectFocusInDialog);
+  });
+
+  test('불러오는 동안에도 창이 열린 것을 알 수 있도록 포커스가 창 안에 있다', async () => {
+    // Given: 이슈 응답을 붙잡아 둠
+    const gate = createResponseGate();
+    server.use(
+      http.get('/api/issues/:id', async () => {
+        await gate.wait();
+        return HttpResponse.json(buildIssue());
+      }),
+    );
+
+    // When
+    await openFromButton({ kind: 'edit', issueId: 18 });
+
+    // Then
+    expect(await screen.findByText('이슈를 불러오는 중')).toBeInTheDocument();
+    await waitFor(expectFocusInDialog);
+    gate.release();
+  });
+
+  test('고칠 수 있는 이슈는 바로 제목을 고치도록 포커스가 제목 칸으로 간다', async () => {
+    // Given
+    serveIssue(buildIssue());
+
+    // When
+    await openFromButton({ kind: 'edit', issueId: 18 });
+
+    // Then
+    const title = await screen.findByRole('textbox', { name: '제목' });
+    await waitFor(() => expect(title).toHaveFocus());
   });
 });

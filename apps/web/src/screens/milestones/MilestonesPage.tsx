@@ -49,7 +49,7 @@ function ProjectMilestones({
         <div className="w-50">
           <ProjectSelect
             projects={projects}
-            selectedProjectId={project.id}
+            value={project.id}
             onChange={onProjectChange}
           />
         </div>

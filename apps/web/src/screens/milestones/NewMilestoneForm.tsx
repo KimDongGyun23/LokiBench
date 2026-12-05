@@ -126,7 +126,7 @@ export function NewMilestoneForm({ projects, project, onProjectChange }: NewMile
               <div className="w-40">
                 <ProjectSelect
                   projects={projects}
-                  selectedProjectId={project.id}
+                  value={project.id}
                   onChange={handleProjectChange}
                 />
               </div>

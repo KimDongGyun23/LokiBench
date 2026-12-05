@@ -114,7 +114,7 @@ export function NewIssueForm({ projectId, milestoneId, onClose }: NewIssueFormPr
         <span className="text-muted-fg text-xs">프로젝트</span>
         <ProjectSelect
           projects={projects}
-          selectedProjectId={selectedProjectId}
+          value={selectedProjectId}
           onChange={handleProjectChange}
         />
       </div>

@@ -6,7 +6,7 @@ import { ProjectColorDot } from './ProjectColorDot';
 
 interface ProjectSelectProps {
   projects: Project[];
-  selectedProjectId: number;
+  value: number;
   onChange: (projectId: number) => void;
 }
 
@@ -17,14 +17,14 @@ interface ProjectSelectProps {
  * - 폭은 감싼 요소가 정한다
  *
  * @param props.projects 고를 수 있는 프로젝트
- * @param props.selectedProjectId 지금 고른 프로젝트 id
+ * @param props.value 지금 고른 프로젝트 id
  * @param props.onChange 다른 프로젝트를 골랐을 때 부를 함수
  */
-export function ProjectSelect({ projects, selectedProjectId, onChange }: ProjectSelectProps) {
+export function ProjectSelect({ projects, value, onChange }: ProjectSelectProps) {
   return (
     <Select
       label="프로젝트"
-      value={String(selectedProjectId)}
+      value={String(value)}
       options={projects.map((project) => ({
         value: String(project.id),
         label: project.name,

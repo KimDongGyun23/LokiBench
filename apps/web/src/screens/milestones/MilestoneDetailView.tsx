@@ -93,7 +93,7 @@ export function MilestoneDetailView({
         </div>
         <MilestoneDateSummary milestone={milestone} />
         <MilestoneIssueBox
-          milestoneId={id}
+          milestone={milestone}
           issues={issues}
         />
 

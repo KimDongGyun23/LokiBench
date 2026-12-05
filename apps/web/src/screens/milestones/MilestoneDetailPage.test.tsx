@@ -1,7 +1,9 @@
 import {
+  createIssueRequestSchema,
   type Issue,
   type Milestone,
   type Project,
+  updateIssueRequestSchema,
   updateMilestoneRequestSchema,
 } from '@lokibench/shared/contracts';
 import { act, screen, waitFor, within } from '@testing-library/react';
@@ -563,5 +565,153 @@ describe('마일스톤 상세 수정', () => {
     expect(screen.getByRole('textbox', { name: '제목' })).toBeInTheDocument();
     expect(screen.getByText('닫음')).toBeInTheDocument();
     expect(screen.getByText('11/20')).toBeInTheDocument();
+  });
+});
+
+/**
+ * 이슈 폼으로 이슈를 만들고 고칠 수 있는 마일스톤 하나를 서버에 둔다.
+ *
+ * - 만든 이슈는 41번이고, 만들거나 고치면 이슈 목록 응답도 바뀐다
+ * - 마일스톤 저장 요청은 바꾸지 않고 받은 본문만 모은다
+ */
+function serveIssueBox({ milestone = buildMilestone(), issues = [] }: ServeDetailParams = {}) {
+  let currentIssues = issues;
+  const milestoneRequests: unknown[] = [];
+  const findIssue = (id: string | readonly string[] | undefined) =>
+    currentIssues.find((issue) => String(issue.id) === id);
+
+  server.use(
+    http.get('/api/milestones/:id', () => HttpResponse.json(milestone)),
+    http.get('/api/milestones', () => HttpResponse.json([milestone])),
+    http.get('/api/issues', () => HttpResponse.json(currentIssues)),
+    http.get('/api/issues/:id', ({ params }) => HttpResponse.json(findIssue(params.id))),
+    http.post('/api/issues', async ({ request }) => {
+      const body = createIssueRequestSchema.parse(await request.json());
+      const created = buildIssue({ id: 41, number: 41, ...body });
+      currentIssues = [...currentIssues, created];
+      return HttpResponse.json(created, { status: 201 });
+    }),
+    http.patch('/api/issues/:id', async ({ params, request }) => {
+      const body = updateIssueRequestSchema.parse(await request.json());
+      currentIssues = currentIssues.map((issue) =>
+        String(issue.id) === params.id ? { ...issue, ...body } : issue,
+      );
+      return HttpResponse.json(findIssue(params.id));
+    }),
+    http.put('/api/milestones/:id', async ({ request }) => {
+      milestoneRequests.push(await request.json());
+      return HttpResponse.json(milestone);
+    }),
+  );
+  return { milestoneRequests };
+}
+
+describe('마일스톤 상세의 이슈 상자', () => {
+  test('이 마일스톤의 일을 바로 더하도록 [+ 이슈]는 프로젝트와 이 마일스톤이 골라진 새 이슈 폼을 열고, 만든 이슈는 상자와 진행에 바로 보인다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveIssueBox({ issues: [buildIssue({ id: 18, number: 18, status: 'DONE' })] });
+    renderApp({ route: '/milestones/7' });
+    await user.click(
+      await within(await screen.findByRole('region', { name: '이슈' })).findByRole('button', {
+        name: '+ 이슈',
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: '새 이슈' });
+    await waitFor(() =>
+      expect(within(dialog).getByRole('combobox', { name: '마일스톤' })).toHaveTextContent(
+        '책 상세 개편',
+      ),
+    );
+
+    // When
+    await user.type(within(dialog).getByRole('textbox', { name: '제목' }), '표지 비율 통일');
+    await user.click(within(dialog).getByRole('button', { name: '만들기' }));
+
+    // Then
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '새 이슈' })).not.toBeInTheDocument(),
+    );
+    expect(await within(getIssueBox()).findByText('표지 비율 통일')).toBeInTheDocument();
+    expect(within(getIssueBox()).getByText('1 / 2')).toBeInTheDocument();
+  });
+
+  test('이슈를 바로 고치도록 이슈를 누르면 수정 폼이 열리고, 마일스톤을 빼서 저장하면 상자에서 빠진다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveIssueBox({ issues: [buildIssue({ id: 18, number: 18 })] });
+    renderApp({ route: '/milestones/7' });
+    await user.click(
+      await within(await screen.findByRole('region', { name: '이슈' })).findByRole('button', {
+        name: /#18/,
+      }),
+    );
+    const dialog = await screen.findByRole('dialog', { name: '독서 기록 #18' });
+    await user.click(await within(dialog).findByRole('combobox', { name: '마일스톤' }));
+    await user.click(await screen.findByRole('option', { name: '미지정' }));
+
+    // When
+    await user.click(within(dialog).getByRole('button', { name: '저장' }));
+
+    // Then
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '독서 기록 #18' })).not.toBeInTheDocument(),
+    );
+    expect(await within(getIssueBox()).findByText('이슈 없음')).toBeInTheDocument();
+  });
+
+  test('닫힌 마일스톤에는 일을 더하지 않으므로 [+ 이슈]가 없다', async () => {
+    // Given
+    serveIssueBox({ milestone: buildMilestone({ closedAt: '2026-11-20T03:00:00.000Z' }) });
+
+    // When
+    renderApp({ route: '/milestones/7' });
+
+    // Then
+    expect(await screen.findByRole('button', { name: '재오픈' })).toBeInTheDocument();
+    expect(within(getIssueBox()).queryByRole('button', { name: '+ 이슈' })).not.toBeInTheDocument();
+  });
+
+  test('고치던 글을 잃지 않도록 편집 중 이슈 폼을 열었다 닫아도 고친 값이 그대로다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveIssueBox();
+    renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+    await user.type(screen.getByRole('textbox', { name: '메모' }), '회고');
+    await user.click(within(getIssueBox()).getByRole('button', { name: '+ 이슈' }));
+
+    // When
+    await user.click(
+      within(await screen.findByRole('dialog', { name: '새 이슈' })).getByRole('button', {
+        name: '취소',
+      }),
+    );
+
+    // Then
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: '새 이슈' })).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole('textbox', { name: '메모' })).toHaveValue('회고');
+  });
+
+  test('눌린 폼만 저장하도록 편집 중 이슈 폼에서 ⌘↵를 누르면 이슈만 만들고 마일스톤은 저장하지 않는다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const { milestoneRequests } = serveIssueBox();
+    renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+    await user.type(screen.getByRole('textbox', { name: '메모' }), '회고');
+    await user.click(within(getIssueBox()).getByRole('button', { name: '+ 이슈' }));
+    const dialog = await screen.findByRole('dialog', { name: '새 이슈' });
+    await user.type(within(dialog).getByRole('textbox', { name: '제목' }), '표지 비율 통일');
+
+    // When
+    await user.keyboard('{Meta>}{Enter}{/Meta}');
+
+    // Then
+    expect(await screen.findByText('#41 이슈를 만들었습니다.')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: '메모' })).toHaveValue('회고');
+    expect(milestoneRequests).toEqual([]);
   });
 });

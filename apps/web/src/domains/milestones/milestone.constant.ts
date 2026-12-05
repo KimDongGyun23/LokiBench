@@ -10,3 +10,6 @@ export const DEFAULT_MILESTONE_FORM_VALUES: MilestoneFormValues = {
   expectedEffect: '',
   memo: '',
 };
+
+// 마일스톤 메뉴에서 "미지정"의 값 (드롭다운 값은 빈 글자를 쓸 수 없음)
+export const NO_MILESTONE_VALUE = 'none';

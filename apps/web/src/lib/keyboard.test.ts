@@ -1,0 +1,72 @@
+import { isSaveKey } from './keyboard';
+
+// 키 입력을 만들 때 정하는 값
+interface BuildKeyEventParams {
+  key: string;
+  metaKey?: boolean;
+  ctrlKey?: boolean;
+  isComposing?: boolean;
+  target?: EventTarget;
+}
+
+/**
+ * 테스트용 키 입력을 만든다.
+ *
+ * - 정하지 않으면 이름 없는 입력칸에서 눌린 것이다
+ */
+function buildKeyEvent({
+  key,
+  metaKey = false,
+  ctrlKey = false,
+  isComposing = false,
+  target = document.createElement('input'),
+}: BuildKeyEventParams) {
+  return { key, metaKey, ctrlKey, target, nativeEvent: { isComposing } };
+}
+
+/**
+ * 이름이 붙은 입력칸을 만든다.
+ */
+function buildInput(name: string) {
+  const input = document.createElement('input');
+  input.name = name;
+  return input;
+}
+
+describe('저장 키', () => {
+  test.each([
+    ['⌘↵', { key: 'Enter', metaKey: true }],
+    ['윈도우의 Ctrl+Enter', { key: 'Enter', ctrlKey: true }],
+  ])('폼 어디서나 저장할 수 있도록 %s는 어느 칸에서든 저장 키다', (_label, fields) => {
+    const event = buildKeyEvent({ ...fields, target: document.createElement('textarea') });
+    expect(isSaveKey({ event, enterFieldName: 'title' })).toBe(true);
+  });
+
+  test('한 줄 칸에서 바로 저장할 수 있도록 Enter만 눌러도 정한 칸이면 저장 키다', () => {
+    const event = buildKeyEvent({ key: 'Enter', target: buildInput('title') });
+    expect(isSaveKey({ event, enterFieldName: 'title' })).toBe(true);
+  });
+
+  test('여러 줄 칸의 줄바꿈과 헷갈리지 않도록 Enter만 누른 곳이 정한 칸이 아니면 저장 키가 아니다', () => {
+    const textarea = document.createElement('textarea');
+    textarea.name = 'memo';
+    const event = buildKeyEvent({ key: 'Enter', target: textarea });
+    expect(isSaveKey({ event, enterFieldName: 'title' })).toBe(false);
+  });
+
+  test.each([
+    ['⌘↵', { key: 'Enter', metaKey: true }],
+    ['제목 칸 Enter', { key: 'Enter' }],
+  ])(
+    '한글을 고르는 중 누른 Enter로 저장하지 않도록 조합 중 %s는 저장 키가 아니다',
+    (_label, fields) => {
+      const event = buildKeyEvent({ ...fields, isComposing: true, target: buildInput('title') });
+      expect(isSaveKey({ event, enterFieldName: 'title' })).toBe(false);
+    },
+  );
+
+  test('다른 단축키와 헷갈리지 않도록 Enter가 아니면 저장 키가 아니다', () => {
+    const event = buildKeyEvent({ key: 's', metaKey: true, target: buildInput('title') });
+    expect(isSaveKey({ event, enterFieldName: 'title' })).toBe(false);
+  });
+});

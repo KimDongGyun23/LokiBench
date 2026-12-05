@@ -5,7 +5,7 @@ import { Link, Navigate, useSearchParams } from 'react-router';
 import { Button } from '@/components/Button';
 import { PageNotice } from '@/components/PageNotice';
 import { TopBar } from '@/components/TopBar';
-import { issueQueries } from '@/domains/issues/query-options';
+import { issueQueries } from '@/domains/issues/api/query-options';
 import { MilestoneList, MilestonesSkeleton } from '@/domains/milestones/components/MilestoneList';
 import { MilestoneToolbarActions } from '@/domains/milestones/components/MilestoneToolbarActions';
 import type { MilestoneFilter } from '@/domains/milestones/milestone.types';

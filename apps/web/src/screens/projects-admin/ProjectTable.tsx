@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { Skeleton, SkeletonBar } from '@/components/Skeleton';
-import { issueQueries } from '@/domains/issues/query-options';
+import { issueQueries } from '@/domains/issues/api/query-options';
 
 import { CreateProjectForm } from './CreateProjectForm';
 import { ProjectRow } from './ProjectRow';

@@ -156,6 +156,38 @@ describe('마일스톤 생성 검사', () => {
     expect(requests).toHaveLength(0);
   });
 
+  test('한 줄 칸에서 바로 만들 수 있도록 제목 칸에서 Enter만 눌러도 만든다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const requests = serveCreate();
+    renderApp({ route: '/milestones/new?project=2' });
+    await user.type(await screen.findByRole('textbox', { name: '제목' }), '12월 버그 수정');
+
+    // When
+    await user.keyboard('{Enter}');
+
+    // Then
+    expect(
+      await screen.findByText('"12월 버그 수정" 마일스톤을 만들었습니다.'),
+    ).toBeInTheDocument();
+    expect(requests).toHaveLength(1);
+  });
+
+  test('한글을 고르는 중 누른 Enter로 만들지 않도록 제목 칸의 조합 중 Enter는 무시한다', async () => {
+    // Given
+    const requests = serveCreate();
+    renderApp({ route: '/milestones/new?project=2' });
+    const title = await screen.findByRole('textbox', { name: '제목' });
+
+    // When
+    fireEvent.keyDown(title, { key: 'Enter', isComposing: true });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+
+    // Then: 검사도 돌지 않아 빈 제목 오류가 없음
+    expect(screen.queryByText('제목을 입력해 주세요.')).not.toBeInTheDocument();
+    expect(requests).toHaveLength(0);
+  });
+
   test('기간이 거꾸로 저장되지 않도록 시작이 마감보다 늦으면 시작 칸 아래에 알린다', async () => {
     // Given
     const user = userEvent.setup();

@@ -28,10 +28,23 @@ const NO_PARENT_RELATIVE = {
   message: '다른 폴더는 @/ 경로로 가져옴 (방향 규칙 검사용)',
 };
 
+/**
+ * web src 아래 한 층의 하위 폴더 이름을 읽는다.
+ *
+ * @param layer 층 폴더 이름
+ * @returns 하위 폴더 이름 목록
+ */
+function listWebSlices(layer) {
+  return readdirSync(new URL(`./apps/web/src/${layer}`, import.meta.url), {
+    withFileTypes: true,
+  }).flatMap((entry) => (entry.isDirectory() ? [entry.name] : []));
+}
+
 // 도메인 폴더 이름 (새 도메인을 만들면 규칙이 저절로 붙음)
-const WEB_DOMAINS = readdirSync(new URL('./apps/web/src/domains', import.meta.url), {
-  withFileTypes: true,
-}).flatMap((entry) => (entry.isDirectory() ? [entry.name] : []));
+const WEB_DOMAINS = listWebSlices('domains');
+
+// 기능 폴더 이름 (새 기능을 만들면 규칙이 저절로 붙음)
+const WEB_FEATURES = listWebSlices('features');
 
 export default defineConfig(
   {
@@ -124,19 +137,33 @@ export default defineConfig(
       'no-restricted-imports': webLayerRule([
         {
           regex: '^@/(app|screens)(/|$)',
-          message: '화면은 도메인과 공용만 가져옴. 두 화면이 함께 쓰면 domains나 components로 내림',
+          message:
+            '화면은 기능, 도메인, 공용만 가져옴. 두 화면이 함께 쓰면 features, domains, components로 내림',
         },
         NO_PARENT_RELATIVE,
       ]),
     },
   },
+  // 기능마다 다른 기능은 막고 자기 기능 경로만 열어 둠 (도메인 여럿을 합쳐 여러 화면이 함께 쓰는 동작)
+  WEB_FEATURES.map((feature) => ({
+    files: [`apps/web/src/features/${feature}/**/*.{ts,tsx}`],
+    rules: {
+      'no-restricted-imports': webLayerRule([
+        {
+          regex: `^@/(app|screens|features(/(?!${feature}/)|$))`,
+          message: '기능은 자기 기능, 도메인, 공용만 가져옴. 기능끼리 합치는 일은 화면에서 함',
+        },
+        NO_PARENT_RELATIVE,
+      ]),
+    },
+  })),
   {
     files: ['apps/web/src/domains/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': webLayerRule([
         {
-          regex: '^@/(app|screens|domains)(/|$)',
-          message: '도메인은 공용만 가져옴. 다른 도메인과 합치는 일은 화면에서 함',
+          regex: '^@/(app|screens|features|domains)(/|$)',
+          message: '도메인은 공용만 가져옴. 다른 도메인과 합치는 일은 화면이나 기능에서 함',
         },
         NO_PARENT_RELATIVE,
       ]),
@@ -148,8 +175,9 @@ export default defineConfig(
     rules: {
       'no-restricted-imports': webLayerRule([
         {
-          regex: `^@/(app|screens|domains(/(?!${domain}/)|$))`,
-          message: '도메인은 공용과 자기 도메인만 가져옴. 다른 도메인과 합치는 일은 화면에서 함',
+          regex: `^@/(app|screens|features|domains(/(?!${domain}/)|$))`,
+          message:
+            '도메인은 공용과 자기 도메인만 가져옴. 다른 도메인과 합치는 일은 화면이나 기능에서 함',
         },
         NO_PARENT_RELATIVE,
       ]),
@@ -160,8 +188,8 @@ export default defineConfig(
     rules: {
       'no-restricted-imports': webLayerRule([
         {
-          regex: '^(@/|(\\./)*(\\.\\./)+)(app|screens|domains)(/|$)',
-          message: '공용 코드는 도메인과 화면을 모름',
+          regex: '^(@/|(\\./)*(\\.\\./)+)(app|screens|features|domains)(/|$)',
+          message: '공용 코드는 도메인, 기능, 화면을 모름',
         },
       ]),
     },

@@ -3,6 +3,7 @@ import { replace, type RouteObject } from 'react-router';
 import { PageNotice } from '@/components/PageNotice';
 import { TopBar } from '@/components/TopBar';
 import { ErrorPage } from '@/screens/error/ErrorPage';
+import { MilestoneDetailPage } from '@/screens/milestones/MilestoneDetailPage';
 import { MilestonesPage } from '@/screens/milestones/MilestonesPage';
 import { NewMilestonePage } from '@/screens/milestones/NewMilestonePage';
 import { NotFoundPage } from '@/screens/not-found/NotFoundPage';
@@ -23,11 +24,6 @@ const PLACEHOLDER_PAGES: PlaceholderPageEntry[] = [
   { path: 'today', title: '오늘', featureNumber: 8 },
   { path: 'week', title: '주간', featureNumber: 8 },
   { path: 'month', title: '월간', featureNumber: 8 },
-];
-
-// 마일스톤 화면 자리. 화면을 하나씩 만들며 실제 화면으로 바꿈
-const MILESTONE_PAGES: PlaceholderPageEntry[] = [
-  { path: 'milestones/:milestoneId', title: '마일스톤', featureNumber: 3 },
 ];
 
 /**
@@ -70,7 +66,7 @@ export const routes: RouteObject[] = [
           { path: 'projects-admin', element: <ProjectsAdminPage /> },
           { path: 'milestones', element: <MilestonesPage /> },
           { path: 'milestones/new', element: <NewMilestonePage /> },
-          ...MILESTONE_PAGES.map(toPlaceholderRoute),
+          { path: 'milestones/:milestoneId', element: <MilestoneDetailPage /> },
           ...PLACEHOLDER_PAGES.map(toPlaceholderRoute),
           { path: '*', element: <NotFoundPage /> },
         ],

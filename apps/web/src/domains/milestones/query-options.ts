@@ -8,10 +8,13 @@ import { apiRequest } from '@/lib/api-client';
 export const milestoneQueries = {
   all: () => ['milestones'] as const,
 
-  // 프로젝트 하나의 지우지 않은 마일스톤 목록 (열림과 닫힘을 함께 줌)
+  // 프로젝트마다의 목록 전부 (목록만 다시 받을 때 씀)
+  lists: () => [...milestoneQueries.all(), 'list'] as const,
+
+  // 프로젝트 하나의 마일스톤 목록 (열림과 닫힘을 함께 줌)
   list: (projectId: number) =>
     queryOptions({
-      queryKey: [...milestoneQueries.all(), 'list', projectId],
+      queryKey: [...milestoneQueries.lists(), projectId],
       queryFn: () => apiRequest(`/milestones?projectId=${projectId}`, z.array(milestoneSchema)),
     }),
 

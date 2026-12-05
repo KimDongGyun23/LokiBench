@@ -10,7 +10,7 @@ function isDateOrderValid(fields: { startDate: string | null; due: string | null
 }
 
 // 기간이 거꾸로일 때 화면이 시작 칸에 오류를 붙이도록 알리는 경로
-const DATE_ORDER_ISSUE = { message: '시작은 마감보다 늦을 수 없음', path: ['startDate'] };
+const DATE_ORDER_ISSUE = { message: '시작은 마감보다 늦을 수 없습니다.', path: ['startDate'] };
 
 // 마일스톤 제목 입력 규칙 (앞뒤 공백을 지운 뒤 길이를 봄, 빈 제목 문구는 화면이 제목 칸 아래에 보임)
 export const milestoneTitleSchema = z

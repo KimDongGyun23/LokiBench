@@ -203,9 +203,9 @@ describe('마일스톤 생성 검사', () => {
     await user.click(screen.getByRole('button', { name: '만들기' }));
 
     // Then
-    expect(await screen.findByText('시작은 마감보다 늦을 수 없음')).toBeInTheDocument();
+    expect(await screen.findByText('시작은 마감보다 늦을 수 없습니다.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^시작/ })).toHaveAccessibleDescription(
-      '시작은 마감보다 늦을 수 없음',
+      '시작은 마감보다 늦을 수 없습니다.',
     );
     expect(requests).toHaveLength(0);
   });

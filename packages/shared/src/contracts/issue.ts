@@ -50,7 +50,7 @@ export const updateIssueRequestSchema = z
       body.due !== undefined ||
       body.status !== undefined ||
       body.milestoneId !== undefined,
-    { message: '제목, 마감, 상태, 마일스톤 중 하나는 있어야 함' },
+    { message: '제목, 마감, 상태, 마일스톤 중 하나는 있어야 합니다.' },
   );
 export type UpdateIssueRequest = z.infer<typeof updateIssueRequestSchema>;
 

@@ -85,7 +85,7 @@ function SidebarProjects() {
   if (isError) {
     return (
       <div className="flex items-center justify-between gap-2 px-2 py-1">
-        <p className="text-muted-fg">불러오지 못함</p>
+        <p className="text-muted-fg">불러오지 못했습니다</p>
         <Button
           size="sm"
           onClick={() => refetch()}

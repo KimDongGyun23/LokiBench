@@ -12,8 +12,12 @@ function isDateOrderValid(fields: { startDate: string | null; due: string | null
 // 기간이 거꾸로일 때 화면이 시작 칸에 오류를 붙이도록 알리는 경로
 const DATE_ORDER_ISSUE = { message: '시작은 마감보다 늦을 수 없음', path: ['startDate'] };
 
-// 마일스톤 제목 입력 규칙 (앞뒤 공백을 지운 뒤 길이를 봄)
-export const milestoneTitleSchema = z.string().trim().min(1).max(MILESTONE_TITLE_MAX_LENGTH);
+// 마일스톤 제목 입력 규칙 (앞뒤 공백을 지운 뒤 길이를 봄, 빈 제목 문구는 화면이 제목 칸 아래에 보임)
+export const milestoneTitleSchema = z
+  .string()
+  .trim()
+  .min(1, '제목을 입력해 주세요.')
+  .max(MILESTONE_TITLE_MAX_LENGTH);
 
 // 배경, 해결방안, 기대효과, 메모 한 칸의 입력 규칙 (비어 있어도 됨)
 export const milestoneTextSchema = z.string().max(MILESTONE_TEXT_MAX_LENGTH);

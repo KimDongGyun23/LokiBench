@@ -5,7 +5,7 @@ import { Link, useNavigate, useParams } from 'react-router';
 
 import { issueQueries } from '@/domains/issues/api/query-options';
 import { milestoneQueries } from '@/domains/milestones/query-options';
-import { projectQueries } from '@/domains/projects/query-options';
+import { projectQueries } from '@/entities/project/api/query-options';
 import { ApiError } from '@/shared/api/api-client';
 import { parseUrlId } from '@/shared/lib/parse-url-id';
 import { Button } from '@/shared/ui/Button';

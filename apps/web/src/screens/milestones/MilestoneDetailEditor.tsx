@@ -13,7 +13,7 @@ import { MilestoneDateBox } from '@/domains/milestones/components/MilestoneDateB
 import { MilestoneEditorFields } from '@/domains/milestones/components/MilestoneEditorFields';
 import type { MilestoneFormValues } from '@/domains/milestones/milestone.types';
 import { milestoneMutations } from '@/domains/milestones/mutation-options';
-import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
+import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { ApiError } from '@/shared/api/api-client';
 import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
 import { isSaveKey } from '@/shared/lib/keyboard';

@@ -4,11 +4,11 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 
+import type { ProjectColor } from '@/entities/project/model/colors.constant';
 import { createQueryClient } from '@/shared/api/query-client';
 import { createResponseGate, type ResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';
 
-import type { ProjectColor } from './colors.constant';
 import { projectMutations } from './mutation-options';
 import { projectQueries } from './query-options';
 

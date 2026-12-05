@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 
 import { useMilestonesLinkProjectId } from '@/domains/milestones/hooks/useMilestonesLinkProjectId';
-import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
-import { projectQueries } from '@/domains/projects/query-options';
+import { projectQueries } from '@/entities/project/api/query-options';
+import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { cn } from '@/shared/lib/cn';
 import { BrandMark } from '@/shared/ui/BrandMark';
 import { Button } from '@/shared/ui/Button';

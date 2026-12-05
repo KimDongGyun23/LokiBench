@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { projectMutations } from '@/domains/projects/mutation-options';
+import { projectMutations } from '@/entities/project/api/mutation-options';
 import { ApiError } from '@/shared/api/api-client';
 import { Button } from '@/shared/ui/Button';
 import { Field, FieldError } from '@/shared/ui/Field';

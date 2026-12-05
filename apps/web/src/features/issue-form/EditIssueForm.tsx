@@ -3,7 +3,7 @@ import { Dialog } from 'radix-ui';
 
 import { issueQueries } from '@/domains/issues/api/query-options';
 import { milestoneQueries } from '@/domains/milestones/query-options';
-import { projectQueries } from '@/domains/projects/query-options';
+import { projectQueries } from '@/entities/project/api/query-options';
 import { Button } from '@/shared/ui/Button';
 
 import { EditIssueFields } from './EditIssueFields';

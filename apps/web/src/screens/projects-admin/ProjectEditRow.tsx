@@ -4,9 +4,9 @@ import { useMutation } from '@tanstack/react-query';
 import { type KeyboardEvent, useId } from 'react';
 import { useForm } from 'react-hook-form';
 
-import type { ProjectColor } from '@/domains/projects/colors.constant';
-import { projectMutations } from '@/domains/projects/mutation-options';
-import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
+import { projectMutations } from '@/entities/project/api/mutation-options';
+import type { ProjectColor } from '@/entities/project/model/colors.constant';
+import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { ApiError } from '@/shared/api/api-client';
 import { Button } from '@/shared/ui/Button';
 import { Field, FieldError } from '@/shared/ui/Field';

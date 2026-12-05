@@ -1,7 +1,7 @@
 import type { Project } from '@lokibench/shared/contracts';
 
-import type { ProjectColor } from '@/domains/projects/colors.constant';
-import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
+import type { ProjectColor } from '@/entities/project/model/colors.constant';
+import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { Button } from '@/shared/ui/Button';
 
 import { ColorPicker } from './ColorPicker';

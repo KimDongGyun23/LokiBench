@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 
-import { projectQueries } from '@/domains/projects/query-options';
+import { projectQueries } from '@/entities/project/api/query-options';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { TopBar } from '@/shared/ui/TopBar';

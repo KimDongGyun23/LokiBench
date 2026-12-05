@@ -15,7 +15,7 @@ import { getIssueEditLock } from '@/domains/issues/utils/get-issue-edit-lock';
 import { getSelectableStatuses } from '@/domains/issues/utils/get-selectable-statuses';
 import { NO_MILESTONE_VALUE } from '@/domains/milestones/milestone.constant';
 import { buildMilestoneOptions } from '@/domains/milestones/utils/build-milestone-options';
-import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
+import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { ApiError } from '@/shared/api/api-client';
 import { isSaveKey } from '@/shared/lib/keyboard';
 import { Button } from '@/shared/ui/Button';

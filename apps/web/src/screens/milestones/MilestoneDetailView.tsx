@@ -5,7 +5,7 @@ import { useCloseMilestone } from '@/domains/milestones/hooks/useCloseMilestone'
 import { useDeleteMilestone } from '@/domains/milestones/hooks/useDeleteMilestone';
 import { useReopenMilestone } from '@/domains/milestones/hooks/useReopenMilestone';
 import { summarizeMilestoneIssues } from '@/domains/milestones/utils/summarize-milestone-issues';
-import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
+import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
 import { Button } from '@/shared/ui/Button';
 import { Tooltip } from '@/shared/ui/Tooltip';

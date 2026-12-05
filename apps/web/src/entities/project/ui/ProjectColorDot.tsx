@@ -1,6 +1,5 @@
+import { PROJECT_COLOR_HEX, type ProjectColor } from '@/entities/project/model/colors.constant';
 import { cn } from '@/shared/lib/cn';
-
-import { PROJECT_COLOR_HEX, type ProjectColor } from './colors.constant';
 
 interface ProjectColorDotProps {
   color: ProjectColor;

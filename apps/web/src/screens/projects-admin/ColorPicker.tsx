@@ -1,6 +1,6 @@
 import { projectColorSchema } from '@lokibench/shared/contracts';
 
-import { PROJECT_COLOR_HEX, type ProjectColor } from '@/domains/projects/colors.constant';
+import { PROJECT_COLOR_HEX, type ProjectColor } from '@/entities/project/model/colors.constant';
 import { cn } from '@/shared/lib/cn';
 
 interface ColorPickerProps {

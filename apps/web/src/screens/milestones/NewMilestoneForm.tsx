@@ -14,7 +14,7 @@ import { MilestoneEditorFields } from '@/domains/milestones/components/Milestone
 import { DEFAULT_MILESTONE_FORM_VALUES } from '@/domains/milestones/milestone.constant';
 import type { MilestoneFormValues } from '@/domains/milestones/milestone.types';
 import { milestoneMutations } from '@/domains/milestones/mutation-options';
-import { ProjectSelect } from '@/domains/projects/components/ProjectSelect';
+import { ProjectSelect } from '@/entities/project/ui/ProjectSelect';
 import { ApiError } from '@/shared/api/api-client';
 import { isSaveKey } from '@/shared/lib/keyboard';
 import { useLeaveGuard } from '@/shared/lib/useLeaveGuard';

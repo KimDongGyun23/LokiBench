@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 
-import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
-import { projectQueries } from '@/domains/projects/query-options';
-import { useProjectIdParam } from '@/domains/projects/useProjectIdParam';
+import { projectQueries } from '@/entities/project/api/query-options';
+import { useProjectIdParam } from '@/entities/project/lib/useProjectIdParam';
+import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { TopBar, TopBarSkeleton } from '@/shared/ui/TopBar';

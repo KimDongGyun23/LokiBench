@@ -1,3 +1,10 @@
+/**
+ * 날짜 문자열(YYYY-MM-DD)과 로컬 날짜를 오가는 함수 모음
+ *
+ * - to~: 코드가 다시 쓰는 값으로 바꾼다 (계약 형식 문자열, 나눈 숫자)
+ * - format~: 화면에 보일 표기를 만든다
+ */
+
 // 날짜 문자열(YYYY-MM-DD)을 연, 월, 일 숫자로 나눈 값
 interface DateParts {
   year: number;
@@ -19,6 +26,23 @@ interface DateParts {
 export function toDateParts(date: string): DateParts {
   const [year = 0, month = 0, day = 0] = date.split('-').map(Number);
   return { year, month, day };
+}
+
+/**
+ * 로컬 날짜를 날짜 문자열(YYYY-MM-DD)로 쓴다.
+ *
+ * - `toISOString()`은 UTC 날짜라 자정 근처에 하루가 밀리므로 로컬 연, 월, 일로 만든다
+ *
+ * @param date 바꿀 시각
+ * @returns 날짜 문자열 (YYYY-MM-DD)
+ * @example
+ * // 한국 시간 2026-01-05 00:30 (UTC로는 1월 4일)
+ * toDateOnly(new Date(2026, 0, 5, 0, 30)); // '2026-01-05'
+ */
+export function toDateOnly(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
 }
 
 // 날짜 표기를 만들 때 넘기는 값
@@ -44,21 +68,4 @@ export function formatMonthDay({ date, today }: FormatMonthDayParams): string {
   const { year, month, day } = toDateParts(date);
   if (year === today.getFullYear()) return `${month}/${day}`;
   return `${year}/${month}/${day}`;
-}
-
-/**
- * 로컬 날짜를 날짜 문자열(YYYY-MM-DD)로 쓴다.
- *
- * - `toISOString()`은 UTC 날짜라 자정 근처에 하루가 밀리므로 로컬 연, 월, 일로 만든다
- *
- * @param date 바꿀 시각
- * @returns 날짜 문자열 (YYYY-MM-DD)
- * @example
- * // 한국 시간 2026-01-05 00:30 (UTC로는 1월 4일)
- * toDateOnly(new Date(2026, 0, 5, 0, 30)); // '2026-01-05'
- */
-export function toDateOnly(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
 }

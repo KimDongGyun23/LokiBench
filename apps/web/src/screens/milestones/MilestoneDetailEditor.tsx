@@ -15,7 +15,7 @@ import type { MilestoneFormValues } from '@/domains/milestones/milestone.types';
 import { milestoneMutations } from '@/domains/milestones/mutation-options';
 import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
 import { ApiError } from '@/shared/api/api-client';
-import { formatMonthDay, toDateOnly } from '@/shared/lib/date-format';
+import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
 import { isSaveKey } from '@/shared/lib/keyboard';
 import { useLeaveGuard } from '@/shared/lib/useLeaveGuard';
 import { Button } from '@/shared/ui/Button';

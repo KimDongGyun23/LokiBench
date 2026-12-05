@@ -1,4 +1,4 @@
-import { formatMonthDay, toDateOnly } from './date-format';
+import { formatMonthDay, toDateOnly } from './date';
 
 // 테스트의 오늘 (로컬 2026-11-28)
 const TODAY = new Date(2026, 10, 28);

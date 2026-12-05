@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 
 import { summarizeMilestoneIssues } from '@/domains/milestones/utils/summarize-milestone-issues';
 import { cn } from '@/shared/lib/cn';
-import { formatMonthDay } from '@/shared/lib/date-format';
+import { formatMonthDay } from '@/shared/lib/date';
 
 import { MilestoneRowActions } from './MilestoneRowActions';
 

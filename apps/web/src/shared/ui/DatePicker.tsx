@@ -4,7 +4,7 @@ import { type KeyboardEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { cn } from '@/shared/lib/cn';
-import { formatMonthDay, toDateOnly, toDateParts } from '@/shared/lib/date-format';
+import { formatMonthDay, toDateOnly, toDateParts } from '@/shared/lib/date';
 
 import { type ControlSize, controlVariants } from './control-variants';
 

@@ -1,10 +1,10 @@
 import { type Project, updateProjectRequestSchema } from '@lokibench/shared/contracts';
+import type { ProjectColor } from '@lokibench/shared/values';
 import { QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 
-import type { ProjectColor } from '@/entities/project/model/colors.constant';
 import { createQueryClient } from '@/shared/api/query-client';
 import { createResponseGate, type ResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';

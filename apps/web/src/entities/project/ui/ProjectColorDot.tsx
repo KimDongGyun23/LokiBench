@@ -1,4 +1,5 @@
-import { PROJECT_COLOR_HEX, type ProjectColor } from '@/entities/project/model/colors.constant';
+import { PROJECT_COLORS, type ProjectColor } from '@lokibench/shared/values';
+
 import { cn } from '@/shared/lib/cn';
 
 interface ProjectColorDotProps {
@@ -20,7 +21,7 @@ export function ProjectColorDot({ color, className }: ProjectColorDotProps) {
     <span
       aria-hidden
       className={cn('inline-block size-2 shrink-0 rounded-full', className)}
-      style={{ backgroundColor: PROJECT_COLOR_HEX[color] }}
+      style={{ backgroundColor: PROJECT_COLORS[color] }}
     />
   );
 }

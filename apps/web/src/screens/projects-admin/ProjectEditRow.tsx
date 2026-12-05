@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type Project, projectNameSchema } from '@lokibench/shared/contracts';
+import type { ProjectColor } from '@lokibench/shared/values';
 import { useMutation } from '@tanstack/react-query';
 import { type KeyboardEvent, useId } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { projectMutations } from '@/entities/project/api/mutation-options';
-import type { ProjectColor } from '@/entities/project/model/colors.constant';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { ApiError } from '@/shared/api/api-client';
 import { Button } from '@/shared/ui/Button';

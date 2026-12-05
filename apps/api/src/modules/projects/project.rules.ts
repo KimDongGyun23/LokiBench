@@ -1,4 +1,4 @@
-import { PROJECT_COLORS, type ProjectColor } from '@lokibench/shared/values';
+import { PROJECT_COLOR_NAMES, type ProjectColor } from '@lokibench/shared/values';
 
 import type { Project } from './project.model';
 
@@ -14,15 +14,15 @@ type ExistingProject = Pick<Project, 'color'>;
  * @returns 새 프로젝트에 줄 색
  */
 export function pickProjectColor(projects: ReadonlyArray<ExistingProject>): ProjectColor {
-  const zeroCounts = PROJECT_COLORS.map((color) => [color, 0] as const);
+  const zeroCounts = PROJECT_COLOR_NAMES.map((color) => [color, 0] as const);
   const counts = new Map<ProjectColor, number>(zeroCounts);
 
   for (const project of projects) {
     counts.set(project.color, (counts.get(project.color) ?? 0) + 1);
   }
 
-  let picked: ProjectColor = PROJECT_COLORS[0];
-  for (const color of PROJECT_COLORS) {
+  let picked: ProjectColor = PROJECT_COLOR_NAMES[0];
+  for (const color of PROJECT_COLOR_NAMES) {
     const colorCount = counts.get(color) ?? 0;
     const pickedCount = counts.get(picked) ?? 0;
 

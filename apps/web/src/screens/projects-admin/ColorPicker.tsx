@@ -1,6 +1,6 @@
 import { projectColorSchema } from '@lokibench/shared/contracts';
+import { PROJECT_COLORS, type ProjectColor } from '@lokibench/shared/values';
 
-import { PROJECT_COLOR_HEX, type ProjectColor } from '@/entities/project/model/colors.constant';
 import { cn } from '@/shared/lib/cn';
 
 interface ColorPickerProps {
@@ -41,7 +41,7 @@ export function ColorPicker({ value, onChange }: ColorPickerProps) {
                 ? 'ring-fg ring-offset-surface ring-2 ring-offset-2'
                 : 'cursor-pointer hover:scale-115',
             )}
-            style={{ backgroundColor: PROJECT_COLOR_HEX[color] }}
+            style={{ backgroundColor: PROJECT_COLORS[color] }}
             onClick={() => handleColorClick(color)}
           />
         );

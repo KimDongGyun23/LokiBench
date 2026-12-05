@@ -3,9 +3,9 @@ import {
   projectSchema,
   type UpdateProjectRequest,
 } from '@lokibench/shared/contracts';
+import type { ProjectColor } from '@lokibench/shared/values';
 import { mutationOptions } from '@tanstack/react-query';
 
-import type { ProjectColor } from '@/entities/project/model/colors.constant';
 import { apiRequest } from '@/shared/api/api-client';
 
 import { projectQueries } from './query-options';

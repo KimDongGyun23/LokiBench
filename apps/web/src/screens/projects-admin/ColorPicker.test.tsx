@@ -1,8 +1,7 @@
+import type { ProjectColor } from '@lokibench/shared/values';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
-
-import type { ProjectColor } from '@/entities/project/model/colors.constant';
 
 import { ColorPicker } from './ColorPicker';
 

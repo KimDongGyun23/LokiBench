@@ -38,7 +38,8 @@ function isMilestoneNotFound(error: Error | null): boolean {
  * - 편집 중 주소의 마일스톤이 바뀌면 새 마일스톤은 보기로 연다 (이전 값이 다른 마일스톤에 저장되지 않게)
  */
 export function MilestoneDetailPage() {
-  const milestoneId = parseUrlId(useParams().milestoneId);
+  const { milestoneId: milestoneIdParam } = useParams();
+  const milestoneId = parseUrlId(milestoneIdParam);
   const navigate = useNavigate();
   const hasLeftRef = useRef(false);
 

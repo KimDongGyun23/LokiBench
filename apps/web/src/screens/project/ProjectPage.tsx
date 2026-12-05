@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router';
+import { Link, useParams } from 'react-router';
 
 import { projectQueries } from '@/entities/project/api/query-options';
-import { useProjectIdParam } from '@/entities/project/lib/useProjectIdParam';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
+import { parseUrlId } from '@/shared/lib/parse-url-id';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { TopBar, TopBarSkeleton } from '@/shared/ui/TopBar';
@@ -15,7 +15,8 @@ import { TopBar, TopBarSkeleton } from '@/shared/ui/TopBar';
  * - 목록을 받는 동안은 제목 자리에 깜빡이는 줄을 보이고, 받지 못하면 실패 문구를 보인다
  */
 export function ProjectPage() {
-  const projectId = useProjectIdParam();
+  const { projectId: projectIdParam } = useParams();
+  const projectId = parseUrlId(projectIdParam);
   const { data: projects, isPending, isError } = useQuery(projectQueries.list());
 
   if (isPending) return <TopBarSkeleton label="프로젝트 불러오는 중" />;

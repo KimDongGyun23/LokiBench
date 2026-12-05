@@ -322,6 +322,29 @@ describe('마일스톤 상세 동작', () => {
     expect(router.state.location.search).toBe('?project=1');
     expect(screen.queryByText(/마일스톤을 찾을 수 없습니다/)).not.toBeInTheDocument();
   });
+
+  test('지운 마일스톤이 다시 보였다가 찾을 수 없다고 알리지 않도록 삭제 뒤 뒤로 가도 지운 마일스톤으로 돌아가지 않는다', async () => {
+    // Given
+    const user = userEvent.setup();
+    server.use(
+      http.get('/api/milestones/:id', () => HttpResponse.json(buildMilestone())),
+      http.get('/api/milestones', () => HttpResponse.json([])),
+      http.get('/api/issues', () => HttpResponse.json([])),
+      http.delete('/api/milestones/:id', () => new HttpResponse(null, { status: 204 })),
+    );
+    const { router } = renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '삭제' }));
+    await screen.findByText('"책 상세 개편" 마일스톤을 삭제했습니다.');
+
+    // When
+    await act(() => router.navigate(-1));
+
+    // Then
+    expect(router.state.location.pathname).toBe('/milestones');
+    expect(
+      screen.queryByRole('heading', { level: 1, name: /책 상세 개편/ }),
+    ).not.toBeInTheDocument();
+  });
 });
 
 describe('없는 마일스톤', () => {

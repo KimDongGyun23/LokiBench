@@ -25,6 +25,7 @@ interface ProjectMilestonesProps {
  *
  * - 툴바는 왼쪽에 프로젝트 선택, 오른쪽에 필터와 "새 마일스톤"이다
  * - 진행을 셀 이슈 목록은 여기서 받아 목록에 넘긴다 (프로젝트가 정해진 뒤에 받으려고 따로 둠)
+ * - 프로젝트를 바꾸는 동안 남아 있는 이전 프로젝트의 이슈는 넘기지 않는다
  */
 function ProjectMilestones({
   projects,
@@ -33,7 +34,11 @@ function ProjectMilestones({
   onProjectChange,
   onFilterChange,
 }: ProjectMilestonesProps) {
-  const { data: issues, refetch: refetchIssues } = useQuery({
+  const {
+    data: issues,
+    isPlaceholderData,
+    refetch: refetchIssues,
+  } = useQuery({
     ...issueQueries.list(project.id),
     placeholderData: keepPreviousData,
   });
@@ -57,7 +62,7 @@ function ProjectMilestones({
       <MilestoneList
         project={project}
         filter={filter}
-        issues={issues}
+        issues={isPlaceholderData ? undefined : issues}
         onIssuesStale={() => refetchIssues()}
       />
     </div>

@@ -103,9 +103,9 @@ export function MilestoneDetailPage() {
   const project = projects?.find(({ id }) => id === projectId);
   const milestonesPath = `/milestones?project=${projectId}`;
 
-  // 지운 마일스톤의 화면을 떠나 그 프로젝트의 마일스톤 관리로 감
+  // 지운 마일스톤의 화면을 떠나 그 프로젝트의 마일스톤 관리로 감 (뒤로 가도 돌아오지 않게 기록을 바꿈)
   const handleDeleted = () => {
-    void navigate(milestonesPath);
+    void navigate(milestonesPath, { replace: true });
   };
 
   return (

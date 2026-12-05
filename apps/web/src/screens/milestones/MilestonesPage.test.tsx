@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import { toast } from 'sonner';
 
 import { renderApp } from '@/test/render';
+import { createResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';
 
 const PROJECTS: Project[] = [
@@ -225,6 +226,78 @@ describe('마일스톤 관리 화면 목록', () => {
 
     // Then: 이슈가 오면 진행을 셈
     releaseIssues();
+    expect(await within(getRow('가계부 정리')).findByText('1 / 1')).toBeInTheDocument();
+  });
+
+  test('잘못된 진행을 보이지 않도록 바꾼 프로젝트의 빈 이슈 목록이 먼저 와도 보던 마일스톤의 진행 칸을 비운다', async () => {
+    // Given: 가계부 마일스톤은 응답을 붙잡아 두고, 가계부 이슈는 0개로 바로 옴
+    const user = userEvent.setup();
+    const milestonesGate = createResponseGate();
+    server.use(
+      http.get('/api/milestones', async ({ request }) => {
+        const projectId = new URL(request.url).searchParams.get('projectId');
+        if (projectId !== '2') return HttpResponse.json(MILESTONES);
+        await milestonesGate.wait();
+        return HttpResponse.json([buildMilestone({ id: 20, projectId: 2, title: '가계부 정리' })]);
+      }),
+      http.get('/api/issues', ({ request }) => {
+        const projectId = new URL(request.url).searchParams.get('projectId');
+        if (projectId === '2') return HttpResponse.json([]);
+        return HttpResponse.json([buildIssue({ id: 1, number: 1, milestoneId: 7 })]);
+      }),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findByText('0 / 1');
+
+    // When
+    await user.click(screen.getByRole('combobox', { name: '프로젝트' }));
+    await user.click(await screen.findByRole('option', { name: '가계부' }));
+
+    // Then: 보던 마일스톤에 가계부의 빈 이슈 목록을 붙이지 않음
+    await waitFor(() =>
+      expect(within(getRow('책 상세 개편')).queryByText(/\d+ \/ \d+/)).not.toBeInTheDocument(),
+    );
+    expect(screen.queryByText('0 / 0')).not.toBeInTheDocument();
+    milestonesGate.release();
+    await screen.findByRole('link', { name: '가계부 정리' });
+    expect(within(getRow('가계부 정리')).getByText('0 / 0')).toBeInTheDocument();
+  });
+
+  test('잘못된 진행을 보이지 않도록 보던 프로젝트에 이슈가 없어도 바꾼 프로젝트의 이슈가 오기 전에는 진행 칸을 비운다', async () => {
+    // Given: 독서 기록은 이슈가 0개이고, 가계부 이슈는 응답을 붙잡아 둠
+    const user = userEvent.setup();
+    const issuesGate = createResponseGate();
+    server.use(
+      http.get('/api/milestones', ({ request }) => {
+        const projectId = new URL(request.url).searchParams.get('projectId');
+        if (projectId === '2') {
+          return HttpResponse.json([
+            buildMilestone({ id: 20, projectId: 2, title: '가계부 정리' }),
+          ]);
+        }
+        return HttpResponse.json(MILESTONES);
+      }),
+      http.get('/api/issues', async ({ request }) => {
+        const projectId = new URL(request.url).searchParams.get('projectId');
+        if (projectId !== '2') return HttpResponse.json([]);
+        await issuesGate.wait();
+        return HttpResponse.json([
+          buildIssue({ id: 2, number: 1, projectId: 2, milestoneId: 20, status: 'DONE' }),
+        ]);
+      }),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findByRole('link', { name: '책 상세 개편' });
+    await within(getRow('책 상세 개편')).findByText('0 / 0');
+
+    // When
+    await user.click(screen.getByRole('combobox', { name: '프로젝트' }));
+    await user.click(await screen.findByRole('option', { name: '가계부' }));
+
+    // Then: 독서 기록의 빈 이슈 목록으로 가계부 마일스톤을 세지 않음
+    await screen.findByRole('link', { name: '가계부 정리' });
+    expect(within(getRow('가계부 정리')).queryByText(/\d+ \/ \d+/)).not.toBeInTheDocument();
+    issuesGate.release();
     expect(await within(getRow('가계부 정리')).findByText('1 / 1')).toBeInTheDocument();
   });
 

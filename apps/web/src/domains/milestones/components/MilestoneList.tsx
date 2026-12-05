@@ -47,7 +47,7 @@ export function MilestonesSkeleton() {
  *
  * @param props.project 마일스톤을 볼 프로젝트
  * @param props.filter 지금 고른 필터
- * @param props.issues 진행을 셀 프로젝트의 이슈 (받지 못했으면 없음)
+ * @param props.issues 진행을 셀 이 프로젝트의 이슈 (받지 못했거나 아직 받는 중이면 없음)
  * @param props.onIssuesStale 서버가 거부해 화면의 이슈 목록이 낡았을 때 부름
  */
 export function MilestoneList({ project, filter, issues, onIssuesStale }: MilestoneListProps) {
@@ -102,15 +102,10 @@ export function MilestoneList({ project, filter, issues, onIssuesStale }: Milest
     return true;
   });
 
-  // 프로젝트를 바꾸는 중에는 마일스톤과 이슈 중 한쪽만 새 프로젝트 것일 수 있음
-  const shownProjectId = milestones[0].projectId;
-  const hasShownProjectIssues =
-    issues !== undefined && issues.every((issue) => issue.projectId === shownProjectId);
-
   return (
     <MilestoneTable
       milestones={filteredMilestones}
-      issues={hasShownProjectIssues ? issues : undefined}
+      issues={isPlaceholderData ? undefined : issues}
       emptyLabel={EMPTY_FILTER_LABEL[filter]}
       onIssuesStale={onIssuesStale}
     />

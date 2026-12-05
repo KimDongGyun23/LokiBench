@@ -69,6 +69,7 @@ export function MilestoneDetailEditor({
   });
   const {
     handleSubmit,
+    getFieldState,
     setError,
     setFocus,
     formState: { isDirty },
@@ -77,8 +78,11 @@ export function MilestoneDetailEditor({
   const { dialogProps } = useLeaveGuard({ isDirty });
 
   const handleValidSubmit = async (values: MilestoneFormValues) => {
-    // 바뀐 것이 없으면 요청 없이 보기로
-    if (!isDirty) {
+    // 바뀐 것이 없으면 요청 없이 보기로 (렌더 때 받은 isDirty는 같은 키 입력에서 달력이 고른 날짜를 놓쳐서 지금 상태를 읽음)
+    const hasChanges = updateMilestoneRequestSchema
+      .keyof()
+      .options.some((name) => getFieldState(name).isDirty);
+    if (!hasChanges) {
       onEditEnd();
       return;
     }
@@ -108,9 +112,7 @@ export function MilestoneDetailEditor({
   };
 
   const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    // 이슈 폼은 화면 밖 포털에 떠도 키가 이 폼까지 올라오므로, 이 폼 안에서 눌린 키만 봄
-    const isInThisForm = event.target instanceof Node && event.currentTarget.contains(event.target);
-    if (!isInThisForm || !isSaveKey({ event, enterFieldName: 'title' })) return;
+    if (!isSaveKey({ event, enterFieldName: 'title' })) return;
 
     event.preventDefault();
     handleSave();

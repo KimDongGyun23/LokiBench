@@ -483,6 +483,23 @@ describe('마일스톤 상세 수정', () => {
     expect(requests).toHaveLength(1);
   });
 
+  test('만들기 화면과 같게 날짜 달력을 연 채 ⌘↵를 눌러도 저장한다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const requests = serveEditable();
+    renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+    await user.click(screen.getByRole('button', { name: /^마감/ }));
+    expect(await screen.findByRole('dialog', { name: '마감' })).toBeInTheDocument();
+
+    // When
+    await user.keyboard('{Meta>}{Enter}{/Meta}');
+
+    // Then
+    expect(await screen.findByText('"책 상세 개편" 마일스톤을 저장했습니다.')).toBeInTheDocument();
+    expect(requests).toHaveLength(1);
+  });
+
   test('직접 누른 취소라 묻지 않고 고친 내용을 버리고 보기로 돌아간다', async () => {
     // Given
     const user = userEvent.setup();

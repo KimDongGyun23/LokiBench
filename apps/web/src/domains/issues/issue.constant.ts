@@ -9,7 +9,7 @@ export const ISSUE_STATUS_LABEL: Record<IssueStatus, string> = {
   DONE: 'Done',
 };
 
-// 이슈 저장과 되돌리기가 거부됐을 때 코드별로 보일 문구
+// 이슈 만들기와 저장이 거부됐을 때 코드별로 보일 문구
 export const ISSUE_ERROR_MESSAGES: Partial<Record<ErrorCode, string>> = {
   ISSUE_NOT_FOUND: '이슈를 찾을 수 없습니다.',
   ISSUE_CLOSED: '끝난 이슈는 상태만 바꿀 수 있습니다.',

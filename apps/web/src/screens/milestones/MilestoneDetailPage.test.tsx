@@ -695,6 +695,27 @@ describe('마일스톤 상세의 이슈 상자', () => {
     expect(screen.getByRole('textbox', { name: '메모' })).toHaveValue('회고');
   });
 
+  test('키보드로 이어서 저장하도록 이슈 폼을 닫으면 포커스가 연 버튼으로 돌아가 ⌘↵로 마일스톤을 저장한다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const { milestoneRequests } = serveIssueBox();
+    renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+    await user.type(screen.getByRole('textbox', { name: '메모' }), '회고');
+    await user.click(within(getIssueBox()).getByRole('button', { name: '+ 이슈' }));
+    await screen.findByRole('dialog', { name: '새 이슈' });
+
+    // When
+    await user.keyboard('{Escape}');
+    await waitFor(() =>
+      expect(within(getIssueBox()).getByRole('button', { name: '+ 이슈' })).toHaveFocus(),
+    );
+    await user.keyboard('{Meta>}{Enter}{/Meta}');
+
+    // Then
+    await waitFor(() => expect(milestoneRequests).toHaveLength(1));
+  });
+
   test('눌린 폼만 저장하도록 편집 중 이슈 폼에서 ⌘↵를 누르면 이슈만 만들고 마일스톤은 저장하지 않는다', async () => {
     // Given
     const user = userEvent.setup();

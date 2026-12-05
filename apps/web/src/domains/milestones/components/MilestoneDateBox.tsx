@@ -8,6 +8,7 @@ import { formatMonthDay, toDateOnly } from '@/lib/date-format';
 
 interface MilestoneDateBoxProps {
   createdAt: Date;
+  closedAt?: Date;
 }
 
 /**
@@ -16,10 +17,12 @@ interface MilestoneDateBoxProps {
  * - 생성은 고칠 수 없는 회색 글자이고, 오늘이면 "(오늘)"을 붙인다
  * - 날짜 순서 오류는 시작 칸 아래에 보인다
  * - 시작과 마감은 감싼 FormProvider의 폼에 이어진다
+ * - 닫힌 마일스톤은 고칠 수 없는 "닫음" 줄이 하나 더 있다
  *
  * @param props.createdAt 만든 날 (새로 만들면 오늘)
+ * @param props.closedAt 닫은 날 (열린 마일스톤이면 없음)
  */
-export function MilestoneDateBox({ createdAt }: MilestoneDateBoxProps) {
+export function MilestoneDateBox({ createdAt, closedAt }: MilestoneDateBoxProps) {
   const startErrorId = useId();
   const today = new Date();
 
@@ -91,6 +94,16 @@ export function MilestoneDateBox({ createdAt }: MilestoneDateBoxProps) {
           />
         </div>
       </div>
+
+      {/* 닫음, 닫힌 마일스톤만 있고 고칠 수 없음 */}
+      {closedAt && (
+        <div className="flex min-h-6 items-center justify-between">
+          <span className="text-muted-fg">닫음</span>
+          <span className="text-faint tabular-nums">
+            {formatMonthDay({ date: toDateOnly(closedAt), today })}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,7 +1,5 @@
 import { replace, type RouteObject } from 'react-router';
 
-import { PageNotice } from '@/components/PageNotice';
-import { TopBar } from '@/components/TopBar';
 import { ErrorPage } from '@/screens/error/ErrorPage';
 import { MilestoneDetailPage } from '@/screens/milestones/MilestoneDetailPage';
 import { MilestonesPage } from '@/screens/milestones/MilestonesPage';
@@ -9,6 +7,8 @@ import { NewMilestonePage } from '@/screens/milestones/NewMilestonePage';
 import { NotFoundPage } from '@/screens/not-found/NotFoundPage';
 import { ProjectPage } from '@/screens/project/ProjectPage';
 import { ProjectsAdminPage } from '@/screens/projects-admin/ProjectsAdminPage';
+import { PageNotice } from '@/shared/ui/PageNotice';
+import { TopBar } from '@/shared/ui/TopBar';
 
 import { AppLayout } from './AppLayout';
 

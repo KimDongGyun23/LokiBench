@@ -9,18 +9,18 @@ import { type KeyboardEvent, useEffect } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 
-import { Button } from '@/components/Button';
-import { LeaveConfirmDialog } from '@/components/LeaveConfirmDialog';
-import { notify } from '@/components/toast/notify';
 import { MilestoneDateBox } from '@/domains/milestones/components/MilestoneDateBox';
 import { MilestoneEditorFields } from '@/domains/milestones/components/MilestoneEditorFields';
 import { DEFAULT_MILESTONE_FORM_VALUES } from '@/domains/milestones/milestone.constant';
 import type { MilestoneFormValues } from '@/domains/milestones/milestone.types';
 import { milestoneMutations } from '@/domains/milestones/mutation-options';
 import { ProjectSelect } from '@/domains/projects/components/ProjectSelect';
-import { useLeaveGuard } from '@/hooks/useLeaveGuard';
-import { ApiError } from '@/lib/api-client';
-import { isSaveKey } from '@/lib/keyboard';
+import { ApiError } from '@/shared/api/api-client';
+import { isSaveKey } from '@/shared/lib/keyboard';
+import { useLeaveGuard } from '@/shared/lib/useLeaveGuard';
+import { Button } from '@/shared/ui/Button';
+import { LeaveConfirmDialog } from '@/shared/ui/LeaveConfirmDialog';
+import { notify } from '@/shared/ui/toast/notify';
 
 interface NewMilestoneFormProps {
   projects: Project[];

@@ -2,7 +2,7 @@ import { cva, type VariantProps } from 'class-variance-authority';
 import { Slot } from 'radix-ui';
 import type { ComponentProps } from 'react';
 
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 
 const buttonVariants = cva(
   'focus-visible:border-sky focus-visible:ring-ring inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 border whitespace-nowrap transition-colors outline-none select-none focus-visible:ring-3 disabled:pointer-events-none disabled:opacity-50',

@@ -2,7 +2,7 @@ import { Check, ChevronDown } from 'lucide-react';
 import { Select as SelectPrimitive } from 'radix-ui';
 import { Fragment, type KeyboardEvent, type ReactNode } from 'react';
 
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 
 import { type ControlSize, controlVariants } from './control-variants';
 

@@ -3,15 +3,15 @@ import { ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 
-import { Button } from '@/components/Button';
-import { PageNotice } from '@/components/PageNotice';
-import { notify } from '@/components/toast/notify';
-import { TopBar, TopBarSkeleton } from '@/components/TopBar';
 import { issueQueries } from '@/domains/issues/api/query-options';
 import { milestoneQueries } from '@/domains/milestones/query-options';
 import { projectQueries } from '@/domains/projects/query-options';
-import { ApiError } from '@/lib/api-client';
-import { parseUrlId } from '@/lib/parse-url-id';
+import { ApiError } from '@/shared/api/api-client';
+import { parseUrlId } from '@/shared/lib/parse-url-id';
+import { Button } from '@/shared/ui/Button';
+import { PageNotice } from '@/shared/ui/PageNotice';
+import { notify } from '@/shared/ui/toast/notify';
+import { TopBar, TopBarSkeleton } from '@/shared/ui/TopBar';
 
 import { MilestoneDetailEditor } from './MilestoneDetailEditor';
 import { MilestoneDetailView } from './MilestoneDetailView';

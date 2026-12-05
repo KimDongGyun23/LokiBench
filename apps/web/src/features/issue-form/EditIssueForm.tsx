@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { Dialog } from 'radix-ui';
 
-import { Button } from '@/components/Button';
 import { issueQueries } from '@/domains/issues/api/query-options';
 import { milestoneQueries } from '@/domains/milestones/query-options';
 import { projectQueries } from '@/domains/projects/query-options';
+import { Button } from '@/shared/ui/Button';
 
 import { EditIssueFields } from './EditIssueFields';
 

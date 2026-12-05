@@ -2,15 +2,15 @@ import type { Project } from '@lokibench/shared/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useSearchParams } from 'react-router';
 
-import { Button } from '@/components/Button';
-import { PageNotice } from '@/components/PageNotice';
-import { TopBar } from '@/components/TopBar';
 import { issueQueries } from '@/domains/issues/api/query-options';
 import { MilestoneList, MilestonesSkeleton } from '@/domains/milestones/components/MilestoneList';
 import { MilestoneToolbarActions } from '@/domains/milestones/components/MilestoneToolbarActions';
 import type { MilestoneFilter } from '@/domains/milestones/milestone.types';
 import { ProjectSelect } from '@/domains/projects/components/ProjectSelect';
 import { projectQueries } from '@/domains/projects/query-options';
+import { Button } from '@/shared/ui/Button';
+import { PageNotice } from '@/shared/ui/PageNotice';
+import { TopBar } from '@/shared/ui/TopBar';
 
 interface ProjectMilestonesProps {
   projects: Project[];

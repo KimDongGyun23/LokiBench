@@ -1,8 +1,8 @@
 import type { Milestone } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 
-import { notify } from '@/components/toast/notify';
 import { milestoneMutations } from '@/domains/milestones/mutation-options';
+import { notify } from '@/shared/ui/toast/notify';
 
 // 재오픈에 넘기는 값
 interface UseReopenMilestoneParams {

@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 
-import { Button } from '@/components/Button';
-import { PageNotice } from '@/components/PageNotice';
-import { TopBar } from '@/components/TopBar';
 import { projectQueries } from '@/domains/projects/query-options';
+import { Button } from '@/shared/ui/Button';
+import { PageNotice } from '@/shared/ui/PageNotice';
+import { TopBar } from '@/shared/ui/TopBar';
 
 import { ProjectTable, ProjectTableSkeleton } from './ProjectTable';
 

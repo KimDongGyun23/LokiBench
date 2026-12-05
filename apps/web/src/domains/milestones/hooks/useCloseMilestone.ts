@@ -1,9 +1,9 @@
 import { type Milestone, milestoneHasOpenIssuesDetailsSchema } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 
-import { notify } from '@/components/toast/notify';
 import { milestoneMutations } from '@/domains/milestones/mutation-options';
-import { ApiError } from '@/lib/api-client';
+import { ApiError } from '@/shared/api/api-client';
+import { notify } from '@/shared/ui/toast/notify';
 
 // 닫기 거부 토스트에 보일 열린 이슈 번호 수
 const SHOWN_ISSUE_NUMBER_COUNT = 3;

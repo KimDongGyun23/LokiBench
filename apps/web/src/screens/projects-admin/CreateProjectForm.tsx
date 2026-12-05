@@ -4,12 +4,12 @@ import { useMutation } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 
-import { Button } from '@/components/Button';
-import { Field, FieldError } from '@/components/Field';
-import { Input } from '@/components/Input';
-import { notify } from '@/components/toast/notify';
 import { projectMutations } from '@/domains/projects/mutation-options';
-import { ApiError } from '@/lib/api-client';
+import { ApiError } from '@/shared/api/api-client';
+import { Button } from '@/shared/ui/Button';
+import { Field, FieldError } from '@/shared/ui/Field';
+import { Input } from '@/shared/ui/Input';
+import { notify } from '@/shared/ui/toast/notify';
 
 import {
   NAME_TAKEN_MESSAGE,

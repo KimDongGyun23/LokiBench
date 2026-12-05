@@ -2,7 +2,7 @@ import { projectSchema } from '@lokibench/shared/contracts';
 import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 
-import { apiRequest } from '@/lib/api-client';
+import { apiRequest } from '@/shared/api/api-client';
 
 // 프로젝트 조회 설정 모음
 export const projectQueries = {

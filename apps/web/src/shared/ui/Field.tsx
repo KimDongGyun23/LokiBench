@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 
 /**
  * 입력칸 하나와 그 아래의 오류 문구를 세로로 묶는다.

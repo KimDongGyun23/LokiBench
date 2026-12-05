@@ -2,8 +2,8 @@ import type { Project } from '@lokibench/shared/contracts';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
-import { Skeleton, SkeletonBar } from '@/components/Skeleton';
 import { issueQueries } from '@/domains/issues/api/query-options';
+import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
 
 import { CreateProjectForm } from './CreateProjectForm';
 import { ProjectRow } from './ProjectRow';

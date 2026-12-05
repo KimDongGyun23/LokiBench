@@ -1,7 +1,7 @@
 import type { Project } from '@lokibench/shared/contracts';
 
-import { Select } from '@/components/Select';
 import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
+import { Select } from '@/shared/ui/Select';
 
 interface ProjectSelectProps {
   projects: Project[];

@@ -9,18 +9,18 @@ import { useMutation } from '@tanstack/react-query';
 import { type KeyboardEvent, useEffect } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 
-import { Button } from '@/components/Button';
-import { LeaveConfirmDialog } from '@/components/LeaveConfirmDialog';
-import { notify } from '@/components/toast/notify';
 import { MilestoneDateBox } from '@/domains/milestones/components/MilestoneDateBox';
 import { MilestoneEditorFields } from '@/domains/milestones/components/MilestoneEditorFields';
 import type { MilestoneFormValues } from '@/domains/milestones/milestone.types';
 import { milestoneMutations } from '@/domains/milestones/mutation-options';
 import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
-import { useLeaveGuard } from '@/hooks/useLeaveGuard';
-import { ApiError } from '@/lib/api-client';
-import { formatMonthDay, toDateOnly } from '@/lib/date-format';
-import { isSaveKey } from '@/lib/keyboard';
+import { ApiError } from '@/shared/api/api-client';
+import { formatMonthDay, toDateOnly } from '@/shared/lib/date-format';
+import { isSaveKey } from '@/shared/lib/keyboard';
+import { useLeaveGuard } from '@/shared/lib/useLeaveGuard';
+import { Button } from '@/shared/ui/Button';
+import { LeaveConfirmDialog } from '@/shared/ui/LeaveConfirmDialog';
+import { notify } from '@/shared/ui/toast/notify';
 
 import { MilestoneIssueBox } from './MilestoneIssueBox';
 

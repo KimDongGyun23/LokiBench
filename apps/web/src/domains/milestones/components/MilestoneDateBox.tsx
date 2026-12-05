@@ -1,10 +1,10 @@
 import { useId } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 
-import { DatePicker } from '@/components/DatePicker';
-import { FieldError } from '@/components/Field';
 import type { MilestoneFormValues } from '@/domains/milestones/milestone.types';
-import { formatMonthDay, toDateOnly } from '@/lib/date-format';
+import { formatMonthDay, toDateOnly } from '@/shared/lib/date-format';
+import { DatePicker } from '@/shared/ui/DatePicker';
+import { FieldError } from '@/shared/ui/Field';
 
 interface MilestoneDateBoxProps {
   createdAt: Date;

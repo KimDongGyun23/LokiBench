@@ -7,12 +7,6 @@ import { type KeyboardEvent, useEffect, useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 
-import { Button } from '@/components/Button';
-import { DatePicker } from '@/components/DatePicker';
-import { FieldError } from '@/components/Field';
-import { Input } from '@/components/Input';
-import { Select } from '@/components/Select';
-import { notify } from '@/components/toast/notify';
 import { issueMutations } from '@/domains/issues/api/mutation-options';
 import { ISSUE_ERROR_MESSAGES, ISSUE_STATUS_LABEL } from '@/domains/issues/issue.constant';
 import { editIssueFormSchema } from '@/domains/issues/issue.schema';
@@ -22,8 +16,14 @@ import { getSelectableStatuses } from '@/domains/issues/utils/get-selectable-sta
 import { NO_MILESTONE_VALUE } from '@/domains/milestones/milestone.constant';
 import { buildMilestoneOptions } from '@/domains/milestones/utils/build-milestone-options';
 import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
-import { ApiError } from '@/lib/api-client';
-import { isSaveKey } from '@/lib/keyboard';
+import { ApiError } from '@/shared/api/api-client';
+import { isSaveKey } from '@/shared/lib/keyboard';
+import { Button } from '@/shared/ui/Button';
+import { DatePicker } from '@/shared/ui/DatePicker';
+import { FieldError } from '@/shared/ui/Field';
+import { Input } from '@/shared/ui/Input';
+import { Select } from '@/shared/ui/Select';
+import { notify } from '@/shared/ui/toast/notify';
 
 interface EditIssueFieldsProps {
   issue: Issue;

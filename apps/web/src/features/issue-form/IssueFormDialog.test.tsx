@@ -7,8 +7,8 @@ import { useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { toast } from 'sonner';
 
-import { Toaster } from '@/components/toast/Toaster';
-import { createQueryClient } from '@/lib/query-client';
+import { createQueryClient } from '@/shared/api/query-client';
+import { Toaster } from '@/shared/ui/toast/Toaster';
 import { createResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';
 

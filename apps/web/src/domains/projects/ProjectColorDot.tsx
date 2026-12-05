@@ -1,4 +1,4 @@
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
 
 import { PROJECT_COLOR_HEX, type ProjectColor } from './colors.constant';
 

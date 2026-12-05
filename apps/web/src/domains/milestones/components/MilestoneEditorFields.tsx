@@ -2,10 +2,10 @@ import { MILESTONE_TEXT_MAX_LENGTH, MILESTONE_TITLE_MAX_LENGTH } from '@lokibenc
 import { type ComponentProps, useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 
-import { FieldError } from '@/components/Field';
-import { Input } from '@/components/Input';
 import type { MilestoneFormValues } from '@/domains/milestones/milestone.types';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
+import { FieldError } from '@/shared/ui/Field';
+import { Input } from '@/shared/ui/Input';
 
 // 칸마다 비어 있을 때 보일 회색 안내
 interface FieldPlaceholders {

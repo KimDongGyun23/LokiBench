@@ -1,10 +1,10 @@
 import type { Milestone } from '@lokibench/shared/contracts';
 
-import { Button } from '@/components/Button';
-import { Tooltip } from '@/components/Tooltip';
 import { useCloseMilestone } from '@/domains/milestones/hooks/useCloseMilestone';
 import { useDeleteMilestone } from '@/domains/milestones/hooks/useDeleteMilestone';
 import { useReopenMilestone } from '@/domains/milestones/hooks/useReopenMilestone';
+import { Button } from '@/shared/ui/Button';
+import { Tooltip } from '@/shared/ui/Tooltip';
 
 interface MilestoneRowActionsProps {
   milestone: Milestone;

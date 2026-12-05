@@ -2,10 +2,10 @@ import type { Issue, Milestone } from '@lokibench/shared/contracts';
 import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
 import { useId, useState } from 'react';
 
-import { Button } from '@/components/Button';
 import { summarizeMilestoneIssues } from '@/domains/milestones/utils/summarize-milestone-issues';
 import { IssueFormDialog, type IssueFormTarget } from '@/features/issue-form/IssueFormDialog';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
+import { Button } from '@/shared/ui/Button';
 
 interface MilestoneIssueBoxProps {
   milestone: Milestone;

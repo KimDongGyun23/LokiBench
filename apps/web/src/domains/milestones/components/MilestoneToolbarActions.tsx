@@ -2,10 +2,10 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { Button } from '@/components/Button';
 import type { MilestoneFilter } from '@/domains/milestones/milestone.types';
 import { milestoneQueries } from '@/domains/milestones/query-options';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
+import { Button } from '@/shared/ui/Button';
 
 // 세그먼트에 놓는 필터 순서와 이름
 const FILTER_OPTIONS: { value: MilestoneFilter; label: string }[] = [

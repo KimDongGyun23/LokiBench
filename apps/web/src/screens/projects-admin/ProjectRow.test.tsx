@@ -6,9 +6,9 @@ import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
 import { toast } from 'sonner';
 
-import { Toaster } from '@/components/toast/Toaster';
 import { projectQueries } from '@/domains/projects/query-options';
-import { createQueryClient } from '@/lib/query-client';
+import { createQueryClient } from '@/shared/api/query-client';
+import { Toaster } from '@/shared/ui/toast/Toaster';
 import { createResponseGate, type ResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';
 

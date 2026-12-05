@@ -5,7 +5,7 @@ import {
 } from '@lokibench/shared/contracts';
 import { mutationOptions } from '@tanstack/react-query';
 
-import { apiRequest } from '@/lib/api-client';
+import { apiRequest } from '@/shared/api/api-client';
 
 import { issueQueries } from './query-options';
 

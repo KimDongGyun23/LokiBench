@@ -1,9 +1,9 @@
 import type { Project } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 
-import { notify } from '@/components/toast/notify';
 import type { ProjectColor } from '@/domains/projects/colors.constant';
 import { projectMutations } from '@/domains/projects/mutation-options';
+import { notify } from '@/shared/ui/toast/notify';
 
 import { ProjectEditRow } from './ProjectEditRow';
 import { ProjectViewRow } from './ProjectViewRow';

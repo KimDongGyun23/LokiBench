@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 
-import { Button } from '@/components/Button';
-import { PageNotice } from '@/components/PageNotice';
+import { Button } from '@/shared/ui/Button';
+import { PageNotice } from '@/shared/ui/PageNotice';
 
 /**
  * 어느 화면에도 해당하지 않는 주소에서 안내와 대시보드로 가는 버튼을 그린다.

@@ -3,7 +3,7 @@ import { render, type RenderResult } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 
 import { routes } from '@/app/routes';
-import { createQueryClient } from '@/lib/query-client';
+import { createQueryClient } from '@/shared/api/query-client';
 
 interface RenderAppOptions {
   route?: string;

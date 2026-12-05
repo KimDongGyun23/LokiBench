@@ -4,7 +4,7 @@ import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
-import { createQueryClient } from '@/lib/query-client';
+import { createQueryClient } from '@/shared/api/query-client';
 import { server } from '@/test/server';
 
 import { ProjectTable } from './ProjectTable';

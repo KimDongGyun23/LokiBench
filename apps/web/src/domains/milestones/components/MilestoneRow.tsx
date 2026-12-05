@@ -3,8 +3,8 @@ import { Link2 } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { summarizeMilestoneIssues } from '@/domains/milestones/utils/summarize-milestone-issues';
-import { cn } from '@/lib/cn';
-import { formatMonthDay } from '@/lib/date-format';
+import { cn } from '@/shared/lib/cn';
+import { formatMonthDay } from '@/shared/lib/date-format';
 
 import { MilestoneRowActions } from './MilestoneRowActions';
 

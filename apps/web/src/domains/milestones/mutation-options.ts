@@ -6,7 +6,7 @@ import {
 import { mutationOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 
-import { apiRequest } from '@/lib/api-client';
+import { apiRequest } from '@/shared/api/api-client';
 
 import { milestoneQueries } from './query-options';
 

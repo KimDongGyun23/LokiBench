@@ -1,7 +1,7 @@
 import type { Milestone } from '@lokibench/shared/contracts';
 
-import type { SelectOption } from '@/components/Select';
 import { NO_MILESTONE_VALUE } from '@/domains/milestones/milestone.constant';
+import type { SelectOption } from '@/shared/ui/Select';
 
 // 마일스톤 메뉴를 만들 때 넘기는 값
 interface BuildMilestoneOptionsParams {

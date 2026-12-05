@@ -3,13 +3,13 @@ import { Columns3, Flag, Grid3x3, LayoutGrid, Settings2, Sun } from 'lucide-reac
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 
-import { BrandMark } from '@/components/BrandMark';
-import { Button } from '@/components/Button';
-import { Skeleton, SkeletonBar } from '@/components/Skeleton';
 import { useMilestonesLinkProjectId } from '@/domains/milestones/hooks/useMilestonesLinkProjectId';
 import { ProjectColorDot } from '@/domains/projects/ProjectColorDot';
 import { projectQueries } from '@/domains/projects/query-options';
-import { cn } from '@/lib/cn';
+import { cn } from '@/shared/lib/cn';
+import { BrandMark } from '@/shared/ui/BrandMark';
+import { Button } from '@/shared/ui/Button';
+import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
 
 interface SidebarLinkProps {
   to: string;

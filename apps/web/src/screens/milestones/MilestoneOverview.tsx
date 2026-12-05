@@ -1,6 +1,6 @@
 import type { Milestone } from '@lokibench/shared/contracts';
 
-import { Markdown } from '@/components/Markdown';
+import { Markdown } from '@/shared/ui/Markdown';
 
 // 개요의 세 칸 (순서와 이름은 고정)
 const OVERVIEW_FIELDS = [

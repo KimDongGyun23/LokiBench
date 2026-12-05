@@ -1,7 +1,7 @@
 import type { Milestone } from '@lokibench/shared/contracts';
 import { useId } from 'react';
 
-import { formatMonthDay, toDateOnly } from '@/lib/date-format';
+import { formatMonthDay, toDateOnly } from '@/shared/lib/date-format';
 
 interface DateRowProps {
   label: string;

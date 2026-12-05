@@ -1,9 +1,9 @@
 import { type Milestone, milestoneHasIssuesDetailsSchema } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 
-import { notify } from '@/components/toast/notify';
 import { milestoneMutations } from '@/domains/milestones/mutation-options';
-import { ApiError } from '@/lib/api-client';
+import { ApiError } from '@/shared/api/api-client';
+import { notify } from '@/shared/ui/toast/notify';
 
 // 삭제 거부 문구에 넣을 값
 interface BuildDeleteRejectedMessageParams {

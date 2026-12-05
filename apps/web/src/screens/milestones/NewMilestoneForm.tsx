@@ -22,14 +22,6 @@ import { useLeaveGuard } from '@/hooks/useLeaveGuard';
 import { ApiError } from '@/lib/api-client';
 import { isSaveKey } from '@/lib/keyboard';
 
-// 제목이 비었을 때 제목 칸 아래에 보일 문구
-const EMPTY_TITLE_MESSAGE = '제목을 입력해 주세요.';
-
-// 폼 검사 (제목은 길이 제한이 입력칸에 걸려 있어 비었을 때만 짧은 글자 오류가 남)
-const resolver = zodResolver(updateMilestoneRequestSchema, {
-  error: (issue) => (issue.code === 'too_small' ? EMPTY_TITLE_MESSAGE : undefined),
-});
-
 interface NewMilestoneFormProps {
   projects: Project[];
   project: Project;
@@ -53,7 +45,7 @@ export function NewMilestoneForm({ projects, project, onProjectChange }: NewMile
   const { mutate: createMilestone, isPending } = useMutation(milestoneMutations.create());
 
   const form = useForm<MilestoneFormValues>({
-    resolver,
+    resolver: zodResolver(updateMilestoneRequestSchema),
     defaultValues: DEFAULT_MILESTONE_FORM_VALUES,
   });
   const {

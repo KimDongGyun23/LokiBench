@@ -110,7 +110,7 @@ describe('사이드바', () => {
     renderApp({ route: '/dashboard' });
 
     // Then
-    expect(await screen.findByText('불러오지 못함')).toBeInTheDocument();
+    expect(await screen.findByText('불러오지 못했습니다')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '다시 시도' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '대시보드' })).toBeInTheDocument();
   });
@@ -156,7 +156,7 @@ describe('사이드바', () => {
     expect(screen.getByRole('status', { name: '프로젝트 목록 불러오는 중' })).toBeInTheDocument();
     gate.release();
     expect(await screen.findByRole('link', { name: '가계부' })).toBeInTheDocument();
-    expect(screen.queryByText('불러오지 못함')).toBeNull();
+    expect(screen.queryByText('불러오지 못했습니다')).toBeNull();
   });
 });
 

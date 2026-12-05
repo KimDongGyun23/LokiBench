@@ -26,6 +26,6 @@ export const updateProjectRequestSchema = z
   .object({ name: projectNameSchema, color: projectColorSchema })
   .partial()
   .refine((body) => body.name !== undefined || body.color !== undefined, {
-    message: '이름과 색 중 하나는 있어야 함',
+    message: '이름과 색 중 하나는 있어야 합니다.',
   });
 export type UpdateProjectRequest = z.infer<typeof updateProjectRequestSchema>;

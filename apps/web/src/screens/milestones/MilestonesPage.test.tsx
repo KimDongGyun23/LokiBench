@@ -540,6 +540,25 @@ describe('마일스톤 관리 화면 행 동작 누르기', () => {
     ).toBeInTheDocument();
   });
 
+  test('다시 시도할 수 있도록 재오픈 요청이 실패하면 다시 열지 못했다고 알린다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveMilestones();
+    server.use(
+      http.post('/api/milestones/:id/reopen', () => new HttpResponse(null, { status: 500 })),
+    );
+    renderApp({ route: '/milestones?project=1' });
+    await screen.findAllByText('0 / 0');
+
+    // When
+    await user.click(within(getRow('저자 검색 고도화')).getByRole('button', { name: '재오픈' }));
+
+    // Then
+    expect(
+      await screen.findByText('마일스톤을 다시 열지 못했습니다. 다시 시도해 주세요.'),
+    ).toBeInTheDocument();
+  });
+
   test('서버에 보내도 거절될 요청을 보내지 않도록 흐린 삭제를 누르면 요청 없이 이슈를 먼저 옮기라고 알린다', async () => {
     // Given
     const user = userEvent.setup();

@@ -56,13 +56,13 @@ describe('날짜 선택: 닫힌 모양', () => {
           invalid
           describedBy="start-error"
         />
-        <p id="start-error">시작은 마감보다 늦을 수 없음</p>
+        <p id="start-error">시작은 마감보다 늦을 수 없습니다.</p>
       </>,
     );
 
     // Then
     expect(screen.getByRole('button', { name: /^시작/ })).toHaveAccessibleDescription(
-      '시작은 마감보다 늦을 수 없음',
+      '시작은 마감보다 늦을 수 없습니다.',
     );
   });
 });

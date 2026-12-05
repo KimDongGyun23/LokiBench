@@ -3,7 +3,7 @@ import {
   milestoneSchema,
   type UpdateMilestoneRequest,
 } from '@lokibench/shared/contracts';
-import { mutationOptions, type QueryClient } from '@tanstack/react-query';
+import { mutationOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 
 import { apiRequest } from '@/lib/api-client';
@@ -14,13 +14,6 @@ import { milestoneQueries } from './query-options';
 interface UpdateMilestoneVariables {
   milestoneId: number;
   request: UpdateMilestoneRequest;
-}
-
-/**
- * 마일스톤 조회를 다시 받게 한다.
- */
-function invalidateMilestones(client: QueryClient) {
-  return client.invalidateQueries({ queryKey: milestoneQueries.all() });
 }
 
 // 마일스톤 상태를 바꾸는 요청에 넘길 값
@@ -43,8 +36,8 @@ function postMilestoneAction({ milestoneId, action }: PostMilestoneActionParams)
 /**
  * 마일스톤 변경 설정 모음
  *
- * - 변경에 성공하면 마일스톤 조회를 다시 받아 서버와 맞춘다
- * - 이슈가 있으면 지울 수 없어서 삭제와 복원으로 이슈가 바뀌지 않는다 (이슈 조회는 다시 받지 않음)
+ * - 변경에 성공하면 바뀐 마일스톤 조회만 다시 받아 서버와 맞춘다 (만들기와 삭제는 목록만)
+ * - 이슈가 있으면 지울 수 없어서 삭제로 이슈가 바뀌지 않는다 (이슈 조회는 다시 받지 않음)
  * - 결과를 어떻게 알릴지는 부르는 화면이 정한다
  */
 export const milestoneMutations = {
@@ -56,8 +49,9 @@ export const milestoneMutations = {
           method: 'POST',
           body: JSON.stringify(request),
         }),
+      // 새 마일스톤은 아직 상세가 없어 목록만 바뀜
       onSuccess: (_milestone, _request, _onMutateResult, { client }) =>
-        invalidateMilestones(client),
+        client.invalidateQueries({ queryKey: milestoneQueries.lists() }),
     }),
 
   // 마일스톤의 제목, 기간, 글을 한꺼번에 바꿈
@@ -69,7 +63,7 @@ export const milestoneMutations = {
           body: JSON.stringify(request),
         }),
       onSuccess: (_milestone, _variables, _onMutateResult, { client }) =>
-        invalidateMilestones(client),
+        client.invalidateQueries({ queryKey: milestoneQueries.all() }),
     }),
 
   // 마일스톤을 닫음 (열린 이슈가 있으면 서버가 거절함)
@@ -77,7 +71,7 @@ export const milestoneMutations = {
     mutationOptions({
       mutationFn: (milestoneId: number) => postMilestoneAction({ milestoneId, action: 'close' }),
       onSuccess: (_milestone, _milestoneId, _onMutateResult, { client }) =>
-        invalidateMilestones(client),
+        client.invalidateQueries({ queryKey: milestoneQueries.all() }),
     }),
 
   // 닫힌 마일스톤을 다시 엶
@@ -85,7 +79,7 @@ export const milestoneMutations = {
     mutationOptions({
       mutationFn: (milestoneId: number) => postMilestoneAction({ milestoneId, action: 'reopen' }),
       onSuccess: (_milestone, _milestoneId, _onMutateResult, { client }) =>
-        invalidateMilestones(client),
+        client.invalidateQueries({ queryKey: milestoneQueries.all() }),
     }),
 
   // 마일스톤을 지움 (이슈가 있으면 서버가 거절함)
@@ -93,7 +87,8 @@ export const milestoneMutations = {
     mutationOptions({
       mutationFn: (milestoneId: number) =>
         apiRequest(`/milestones/${milestoneId}`, z.undefined(), { method: 'DELETE' }),
+      // 지우면 바뀌는 것은 목록뿐 (지운 마일스톤의 상세를 다시 받으면 404로 실패함)
       onSuccess: (_result, _milestoneId, _onMutateResult, { client }) =>
-        invalidateMilestones(client),
+        client.invalidateQueries({ queryKey: milestoneQueries.lists() }),
     }),
 };

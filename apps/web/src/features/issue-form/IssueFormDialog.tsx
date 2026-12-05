@@ -1,4 +1,5 @@
 import { Dialog } from 'radix-ui';
+import { useRef } from 'react';
 
 import { EditIssueForm } from './EditIssueForm';
 import { NewIssueForm } from './NewIssueForm';
@@ -19,11 +20,15 @@ interface IssueFormDialogProps {
  * - 닫기는 [취소], ESC, 바깥 클릭이고 바꾼 값은 확인 없이 버린다
  * - 펼친 드롭다운이나 달력이 있으면 ESC는 그것만 닫는다
  * - 처음 커서는 폼이 제목 칸에 둔다 (Dialog가 첫 칸으로 옮기지 않게 함)
+ * - 닫으면 열기 전에 포커스가 있던 곳(연 버튼)으로 돌려놓는다
  *
  * @param props.target 새 이슈면 프로젝트와 마일스톤, 수정이면 이슈 id (null이면 닫힘)
  * @param props.onClose 폼을 닫을 때 부를 함수
  */
 export function IssueFormDialog({ target, onClose }: IssueFormDialogProps) {
+  // Dialog는 닫을 때 Dialog.Trigger로만 포커스를 돌려서, 트리거 없이 여는 이 폼은 연 곳을 따로 기억함
+  const returnFocusRef = useRef<HTMLElement | null>(null);
+
   // 닫히는 경우는 모두 버리고 닫기 ([취소], ESC, 바깥 클릭)
   const handleOpenChange = (open: boolean) => {
     if (!open) onClose();
@@ -38,7 +43,15 @@ export function IssueFormDialog({ target, onClose }: IssueFormDialogProps) {
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55" />
         <Dialog.Content
           aria-describedby={undefined}
-          onOpenAutoFocus={(event) => event.preventDefault()}
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            returnFocusRef.current =
+              document.activeElement instanceof HTMLElement ? document.activeElement : null;
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            returnFocusRef.current?.focus();
+          }}
           className="bg-bg border-border fixed top-[12vh] left-1/2 z-50 w-120 max-w-[calc(100%-32px)] -translate-x-1/2 rounded-xl border p-5 shadow-[0_20px_60px_rgba(0,0,0,0.5)]"
         >
           {/* 새 이슈 */}

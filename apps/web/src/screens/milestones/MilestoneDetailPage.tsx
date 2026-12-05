@@ -35,13 +35,15 @@ function isMilestoneNotFound(error: Error | null): boolean {
  * - 없는 마일스톤이면 기록 없이 마일스톤 관리로 보내고 빨간 토스트로 알린다
  * - 지우면 그 프로젝트의 마일스톤 관리로 간다
  * - [수정]을 누르면 본문이 수정으로 바뀌고, 저장하거나 취소하면 보기로 돌아온다 (수정 중이던 값은 버림)
+ * - 편집 중 주소의 마일스톤이 바뀌면 새 마일스톤은 보기로 연다 (이전 값이 다른 마일스톤에 저장되지 않게)
  */
 export function MilestoneDetailPage() {
   const milestoneId = parseUrlId(useParams().milestoneId);
   const navigate = useNavigate();
   const hasLeftRef = useRef(false);
 
-  const [isEditing, setIsEditing] = useState(false);
+  // 고치는 중인 마일스톤 id (주소의 마일스톤이 바뀌면 그 마일스톤은 보기로 염)
+  const [editingId, setEditingId] = useState<number>();
 
   const {
     data: milestone,
@@ -96,7 +98,8 @@ export function MilestoneDetailPage() {
 
   if (milestone === undefined) return <TopBarSkeleton label="마일스톤 불러오는 중" />;
 
-  const { projectId, title } = milestone;
+  const { id, projectId, title } = milestone;
+  const isEditing = editingId === id;
   const project = projects?.find(({ id }) => id === projectId);
   const milestonesPath = `/milestones?project=${projectId}`;
 
@@ -127,14 +130,14 @@ export function MilestoneDetailPage() {
           milestone={milestone}
           project={project}
           issues={issues}
-          onEditEnd={() => setIsEditing(false)}
+          onEditEnd={() => setEditingId(undefined)}
         />
       ) : (
         <MilestoneDetailView
           milestone={milestone}
           project={project}
           issues={issues}
-          onEdit={() => setIsEditing(true)}
+          onEdit={() => setEditingId(id)}
           onIssuesStale={() => refetchIssues()}
           onDeleted={handleDeleted}
         />

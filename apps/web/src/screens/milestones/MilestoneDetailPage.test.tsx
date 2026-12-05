@@ -552,6 +552,29 @@ describe('마일스톤 상세 수정', () => {
     expect(screen.getByRole('textbox', { name: '메모' })).toHaveValue('회고');
   });
 
+  test('다른 마일스톤에 이전 값이 저장되지 않도록 편집 중 주소의 마일스톤이 바뀌면 새 마일스톤을 보기로 연다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const milestones = [buildMilestone(), buildMilestone({ id: 8, title: '서재 정리' })];
+    server.use(
+      http.get('/api/milestones/:id', ({ params }) =>
+        HttpResponse.json(milestones.find(({ id }) => String(id) === params.id)),
+      ),
+      http.get('/api/milestones', () => HttpResponse.json(milestones)),
+      http.get('/api/issues', () => HttpResponse.json([])),
+    );
+    const { router } = renderApp({ route: '/milestones/7' });
+    await user.click(await screen.findByRole('button', { name: '수정' }));
+
+    // When
+    await act(() => router.navigate('/milestones/8'));
+
+    // Then
+    expect(await screen.findByRole('heading', { level: 1, name: /서재 정리/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '수정' })).toBeInTheDocument();
+    expect(screen.queryByRole('textbox', { name: '제목' })).not.toBeInTheDocument();
+  });
+
   test('끝난 뒤에도 회고를 적도록 닫힌 마일스톤도 수정할 수 있고, 편집 중에도 닫은 날을 보인다', async () => {
     // Given
     const user = userEvent.setup();

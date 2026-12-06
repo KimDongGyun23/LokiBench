@@ -1,4 +1,4 @@
-import './styles/index.css';
+import './app/styles/index.css';
 
 import { QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';

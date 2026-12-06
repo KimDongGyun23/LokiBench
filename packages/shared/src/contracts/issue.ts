@@ -54,6 +54,13 @@ export const updateIssueRequestSchema = z
   );
 export type UpdateIssueRequest = z.infer<typeof updateIssueRequestSchema>;
 
+// 보드 이동 요청 (옮긴 뒤의 상태와 마일스톤을 함께 받음)
+export const moveIssueRequestSchema = z.object({
+  status: issueStatusSchema,
+  milestoneId: issueMilestoneIdSchema,
+});
+export type MoveIssueRequest = z.infer<typeof moveIssueRequestSchema>;
+
 // 이슈 목록 조회 쿼리 (쿼리는 글자로 오므로 숫자 글자만 받아 숫자로 바꿈)
 export const listIssuesQuerySchema = z.object({
   projectId: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive()),

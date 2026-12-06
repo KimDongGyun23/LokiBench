@@ -793,6 +793,57 @@ describe('보드 이동', () => {
     expect(errorResponseSchema.parse(response.body).code).toBe('MILESTONE_CLOSED');
   });
 
+  test('닫힌 마일스톤에 열린 이슈가 생기지 않도록 그 마일스톤의 닫힌 이슈를 TODO로 끌어 다시 열면 MILESTONE_CLOSED를 주고 그대로 둔다', async () => {
+    // Given: 이슈를 닫은 뒤 마일스톤도 닫음
+    const project = await addProject('독서 기록');
+    const milestone = await addMilestone(project.id);
+    const created = issueSchema.parse(
+      (
+        await request(server)
+          .post('/api/issues')
+          .send({ projectId: project.id, title: '서평 초안', milestoneId: milestone.id })
+      ).body,
+    );
+    await changeIssue(created.id, { status: 'DONE' });
+    await closeMilestone(milestone.id);
+
+    // When
+    const response = await postMove(created.id, { status: 'TODO', milestoneId: milestone.id });
+
+    // Then
+    expect(response.status).toBe(409);
+    expect(errorResponseSchema.parse(response.body).code).toBe('MILESTONE_CLOSED');
+    expect(await readEventKinds(created.id)).toEqual(['CREATED', 'STATUS']);
+  });
+
+  test('프로젝트 경계가 섞이지 않도록 다른 프로젝트의 마일스톤으로 옮기면 MILESTONE_PROJECT_MISMATCH를 준다', async () => {
+    // Given
+    const project = await addProject('독서 기록');
+    const other = await addProject('가계부');
+    const issue = await addIssue(project.id, '읽은 책 별점 입력');
+    const otherMilestone = await addMilestone(other.id);
+
+    // When
+    const response = await postMove(issue.id, { status: 'TODO', milestoneId: otherMilestone.id });
+
+    // Then
+    expect(response.status).toBe(409);
+    expect(errorResponseSchema.parse(response.body).code).toBe('MILESTONE_PROJECT_MISMATCH');
+  });
+
+  test('없는 마일스톤에 들어가지 않도록 없는 마일스톤으로 옮기면 MILESTONE_NOT_FOUND를 준다', async () => {
+    // Given
+    const project = await addProject('독서 기록');
+    const issue = await addIssue(project.id, '읽은 책 별점 입력');
+
+    // When
+    const response = await postMove(issue.id, { status: 'TODO', milestoneId: 999 });
+
+    // Then
+    expect(response.status).toBe(404);
+    expect(errorResponseSchema.parse(response.body).code).toBe('MILESTONE_NOT_FOUND');
+  });
+
   test('없는 이슈를 화면이 구분하도록 없는 id를 옮기면 ISSUE_NOT_FOUND를 준다', async () => {
     // When
     const response = await postMove(999, { status: 'TODO', milestoneId: null });

@@ -5,7 +5,7 @@ import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
 
 // 없는 경로 화면이 그리는 도중 오류를 던지게 바꿈
-vi.mock('@/screens/not-found/NotFoundPage', () => ({
+vi.mock('@/pages/not-found/NotFoundPage', () => ({
   NotFoundPage: () => {
     throw new Error('화면을 그리다 난 오류');
   },

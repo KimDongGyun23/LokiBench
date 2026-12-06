@@ -1,14 +1,14 @@
 import { replace, type RouteObject } from 'react-router';
 
-import { PageNotice } from '@/components/PageNotice';
-import { TopBar } from '@/components/TopBar';
-import { ErrorPage } from '@/screens/error/ErrorPage';
-import { MilestoneDetailPage } from '@/screens/milestones/MilestoneDetailPage';
-import { MilestonesPage } from '@/screens/milestones/MilestonesPage';
-import { NewMilestonePage } from '@/screens/milestones/NewMilestonePage';
-import { NotFoundPage } from '@/screens/not-found/NotFoundPage';
-import { ProjectPage } from '@/screens/project/ProjectPage';
-import { ProjectsAdminPage } from '@/screens/projects-admin/ProjectsAdminPage';
+import { ErrorPage } from '@/pages/error/ErrorPage';
+import { MilestoneDetailPage } from '@/pages/milestone-detail/MilestoneDetailPage';
+import { MilestonesPage } from '@/pages/milestones/MilestonesPage';
+import { NewMilestonePage } from '@/pages/new-milestone/NewMilestonePage';
+import { NotFoundPage } from '@/pages/not-found/NotFoundPage';
+import { ProjectPage } from '@/pages/project-board/ProjectPage';
+import { ProjectsAdminPage } from '@/pages/projects-admin/ProjectsAdminPage';
+import { PageNotice } from '@/shared/ui/PageNotice';
+import { TopBar } from '@/shared/ui/TopBar';
 
 import { AppLayout } from './AppLayout';
 

@@ -5,7 +5,11 @@ import { createDataSourceOptions } from '@/database/data-source-options';
 // 도메인의 팔레트에 새 색이 더해진 미래 상황을 흉내 냄
 vi.mock('@lokibench/shared/values', async (importOriginal) => {
   const original = await importOriginal<typeof import('@lokibench/shared/values')>();
-  return { ...original, PROJECT_COLORS: [...original.PROJECT_COLORS, 'lime'] };
+  return {
+    ...original,
+    PROJECT_COLORS: { ...original.PROJECT_COLORS, lime: '#d9f99d' },
+    PROJECT_COLOR_NAMES: [...original.PROJECT_COLOR_NAMES, 'lime'],
+  };
 });
 
 let dataSource: DataSource | undefined;

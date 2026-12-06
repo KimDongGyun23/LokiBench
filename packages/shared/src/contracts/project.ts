@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
-import { PROJECT_COLORS, PROJECT_NAME_MAX_LENGTH } from '../values';
+import { PROJECT_COLOR_NAMES, PROJECT_NAME_MAX_LENGTH } from '../values';
 
 // 프로젝트 색 규칙
-export const projectColorSchema = z.enum(PROJECT_COLORS);
+export const projectColorSchema = z.enum(PROJECT_COLOR_NAMES);
 
 // 프로젝트 이름 입력 규칙 (앞뒤 공백을 지운 뒤 길이를 봄)
 export const projectNameSchema = z.string().trim().min(1).max(PROJECT_NAME_MAX_LENGTH);

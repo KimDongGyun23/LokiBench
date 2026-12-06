@@ -6,15 +6,14 @@ import { Link, useNavigate, useParams } from 'react-router';
 import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { projectQueries } from '@/entities/project/api/query-options';
+import { MilestoneDetailEditor } from '@/pages/milestone-detail/ui/MilestoneDetailEditor';
+import { MilestoneDetailView } from '@/pages/milestone-detail/ui/MilestoneDetailView';
 import { ApiError } from '@/shared/api/api-client';
 import { parseUrlId } from '@/shared/lib/parse-url-id';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { notify } from '@/shared/ui/toast/notify';
 import { TopBar, TopBarSkeleton } from '@/shared/ui/TopBar';
-
-import { MilestoneDetailEditor } from './MilestoneDetailEditor';
-import { MilestoneDetailView } from './MilestoneDetailView';
 
 // 상세 조회가 실패했을 때 다시 시도하는 최대 횟수 (없는 마일스톤은 다시 시도하지 않음)
 const DETAIL_MAX_RETRY_COUNT = 3;

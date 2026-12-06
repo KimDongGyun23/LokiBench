@@ -1,6 +1,6 @@
 import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { useState } from 'react';
@@ -8,11 +8,12 @@ import { MemoryRouter } from 'react-router';
 import { toast } from 'sonner';
 
 import { createQueryClient } from '@/shared/api/query-client';
+import { FormDialog } from '@/shared/ui/FormDialog';
 import { Toaster } from '@/shared/ui/toast/Toaster';
 import { createResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';
 
-import { IssueFormDialog, type IssueFormTarget } from './IssueFormDialog';
+import { EditIssueForm } from './EditIssueForm';
 
 const PROJECTS: Project[] = [
   { id: 1, name: '독서 기록', color: 'indigo', createdAt: '2026-10-01T00:00:00.000Z' },
@@ -70,37 +71,38 @@ function serveIssue(issue: Issue) {
   server.use(http.get('/api/issues/:id', () => HttpResponse.json(issue)));
 }
 
-interface DialogHarnessProps {
-  initialTarget: IssueFormTarget;
-  onClose: () => void;
-}
-
 /**
- * 여는 쪽처럼 닫으면 폼을 내린다.
+ * 여는 쪽처럼 창에 수정 폼을 띄우고, 닫으면 폼을 내린다.
  */
-function DialogHarness({ initialTarget, onClose }: DialogHarnessProps) {
-  const [target, setTarget] = useState<IssueFormTarget | null>(initialTarget);
+function DialogHarness({ issueId, onClose }: { issueId: number; onClose: () => void }) {
+  const [open, setOpen] = useState(true);
+  const handleClose = () => {
+    setOpen(false);
+    onClose();
+  };
   return (
-    <IssueFormDialog
-      target={target}
-      onClose={() => {
-        setTarget(null);
-        onClose();
-      }}
-    />
+    <FormDialog
+      open={open}
+      onClose={handleClose}
+    >
+      <EditIssueForm
+        issueId={issueId}
+        onClose={handleClose}
+      />
+    </FormDialog>
   );
 }
 
 /**
- * 이슈 폼을 앱과 같은 조회 캐시, 라우터, 토스트와 함께 연다.
+ * 수정 폼을 앱과 같은 조회 캐시, 라우터, 토스트와 함께 연다.
  */
-function renderDialog(target: IssueFormTarget) {
+function renderDialog(issueId: number) {
   const onClose = vi.fn();
   render(
     <QueryClientProvider client={createQueryClient()}>
       <MemoryRouter>
         <DialogHarness
-          initialTarget={target}
+          issueId={issueId}
           onClose={onClose}
         />
         <Toaster />
@@ -128,153 +130,13 @@ afterEach(() => {
   });
 });
 
-describe('새 이슈', () => {
-  test('마일스톤 상세에서 연 이슈가 그 마일스톤에 들어가도록 프로젝트와 마일스톤이 골라져 있고, 새 이슈는 늘 To do라 상태 칸이 없다', async () => {
-    // When
-    renderDialog({ kind: 'new', projectId: 1, milestoneId: 7 });
-
-    // Then
-    expect(await screen.findByRole('dialog', { name: '새 이슈' })).toBeInTheDocument();
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: '프로젝트' })).toHaveTextContent('독서 기록'),
-    );
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: '마일스톤' })).toHaveTextContent('책 상세 개편'),
-    );
-    expect(screen.queryByRole('combobox', { name: '상태' })).not.toBeInTheDocument();
-    expect(screen.getByRole('textbox', { name: '제목' })).toHaveFocus();
-  });
-
-  test('다른 프로젝트의 마일스톤에 넣지 않도록 프로젝트를 바꾸면 마일스톤이 미지정으로 돌아간다', async () => {
-    // Given
-    const user = userEvent.setup();
-    renderDialog({ kind: 'new', projectId: 1, milestoneId: 7 });
-    await waitFor(() =>
-      expect(screen.getByRole('combobox', { name: '마일스톤' })).toHaveTextContent('책 상세 개편'),
-    );
-
-    // When
-    await user.click(screen.getByRole('combobox', { name: '프로젝트' }));
-    await user.click(await screen.findByRole('option', { name: '가계부' }));
-
-    // Then
-    expect(screen.getByRole('combobox', { name: '마일스톤' })).toHaveTextContent('미지정');
-  });
-
-  test('빈 이슈가 생기지 않도록 제목이 비면 요청 없이 제목 칸 아래에 알린다', async () => {
-    // Given
-    const user = userEvent.setup();
-    const requests: unknown[] = [];
-    server.use(
-      http.post('/api/issues', async ({ request }) => {
-        requests.push(await request.json());
-        return HttpResponse.json(buildIssue(), { status: 201 });
-      }),
-    );
-    renderDialog({ kind: 'new', projectId: 1, milestoneId: null });
-    await screen.findByRole('textbox', { name: '제목' });
-
-    // When
-    await user.click(screen.getByRole('button', { name: '만들기' }));
-
-    // Then
-    expect(await screen.findByText('제목을 입력해 주세요.')).toBeInTheDocument();
-    expect(requests).toHaveLength(0);
-  });
-
-  test('만들면 고른 칸으로 요청하고, 폼을 닫고 번호를 알린다', async () => {
-    // Given
-    const user = userEvent.setup();
-    const requests: unknown[] = [];
-    server.use(
-      http.post('/api/issues', async ({ request }) => {
-        requests.push(await request.json());
-        return HttpResponse.json(buildIssue({ id: 41, number: 41 }), { status: 201 });
-      }),
-    );
-    const { onClose } = renderDialog({ kind: 'new', projectId: 1, milestoneId: 7 });
-    await user.type(await screen.findByRole('textbox', { name: '제목' }), ' 표지 비율 통일 ');
-
-    // When: 제목 칸에서 Enter
-    await user.keyboard('{Enter}');
-
-    // Then
-    expect(await screen.findByText('#41 이슈를 만들었습니다.')).toBeInTheDocument();
-    expect(onClose).toHaveBeenCalled();
-    expect(requests).toEqual([
-      { projectId: 1, title: '표지 비율 통일', due: null, milestoneId: 7 },
-    ]);
-  });
-
-  test('한글을 고르는 중 누른 Enter로 저장하지 않도록 제목 칸의 조합 중 Enter는 무시한다', async () => {
-    // Given
-    const requests: unknown[] = [];
-    server.use(
-      http.post('/api/issues', async ({ request }) => {
-        requests.push(await request.json());
-        return HttpResponse.json(buildIssue(), { status: 201 });
-      }),
-    );
-    renderDialog({ kind: 'new', projectId: 1, milestoneId: null });
-    const title = await screen.findByRole('textbox', { name: '제목' });
-    fireEvent.change(title, { target: { value: '표지' } });
-
-    // When
-    fireEvent.keyDown(title, { key: 'Enter', isComposing: true });
-    await new Promise((resolve) => setTimeout(resolve, 100));
-
-    // Then
-    expect(requests).toHaveLength(0);
-    expect(screen.getByRole('dialog', { name: '새 이슈' })).toBeInTheDocument();
-  });
-
-  test('달력만 닫으려던 것이므로 달력이 펼쳐진 채 ESC를 누르면 달력만 닫히고 폼은 그대로다', async () => {
-    // Given
-    const user = userEvent.setup();
-    const { onClose } = renderDialog({ kind: 'new', projectId: 1, milestoneId: null });
-    await user.click(await screen.findByRole('button', { name: /^마감/ }));
-    expect(screen.getByRole('dialog', { name: '마감' })).toBeInTheDocument();
-
-    // When
-    await user.keyboard('{Escape}');
-
-    // Then
-    await waitFor(() =>
-      expect(screen.queryByRole('dialog', { name: '마감' })).not.toBeInTheDocument(),
-    );
-    expect(screen.getByRole('dialog', { name: '새 이슈' })).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
-  test('다른 탭이 사이에 마일스톤을 닫았으면 폼을 연 채 코드에 맞는 문구로 알린다', async () => {
-    // Given
-    const user = userEvent.setup();
-    server.use(
-      http.post('/api/issues', () =>
-        HttpResponse.json({ code: 'MILESTONE_CLOSED', message: 'closed' }, { status: 409 }),
-      ),
-    );
-    const { onClose } = renderDialog({ kind: 'new', projectId: 1, milestoneId: 7 });
-    await user.type(await screen.findByRole('textbox', { name: '제목' }), '표지 비율 통일');
-
-    // When
-    await user.keyboard('{Meta>}{Enter}{/Meta}');
-
-    // Then
-    expect(
-      await screen.findByText('닫힌 마일스톤에는 이슈를 넣을 수 없습니다.'),
-    ).toBeInTheDocument();
-    expect(onClose).not.toHaveBeenCalled();
-  });
-});
-
 describe('이슈 수정', () => {
   test('어느 이슈인지 알 수 있도록 머리줄에 프로젝트와 번호를 보이고 열 때 이슈를 새로 받는다', async () => {
     // Given
     serveIssue(buildIssue());
 
     // When
-    renderDialog({ kind: 'edit', issueId: 18 });
+    renderDialog(18);
 
     // Then
     const dialog = await screen.findByRole('dialog', { name: '독서 기록 #18' });
@@ -288,7 +150,7 @@ describe('이슈 수정', () => {
     // Given
     const user = userEvent.setup();
     serveIssue(buildIssue({ status: 'DONE', closedAt: '2026-10-21T00:00:00.000Z' }));
-    renderDialog({ kind: 'edit', issueId: 18 });
+    renderDialog(18);
 
     expect(await screen.findByRole('textbox', { name: '제목' })).toBeDisabled();
     expect(screen.getByRole('combobox', { name: '마일스톤' })).toBeDisabled();
@@ -306,7 +168,7 @@ describe('이슈 수정', () => {
     serveIssue(buildIssue({ status: 'DONE', milestoneId: 9 }));
 
     // When
-    renderDialog({ kind: 'edit', issueId: 18 });
+    renderDialog(18);
 
     // Then
     expect(await screen.findByRole('combobox', { name: '상태' })).toBeDisabled();
@@ -333,7 +195,7 @@ describe('이슈 수정', () => {
         return HttpResponse.json(buildIssue());
       }),
     );
-    const { onClose } = renderDialog({ kind: 'edit', issueId: 18 });
+    const { onClose } = renderDialog(18);
     await screen.findByRole('textbox', { name: '제목' });
 
     // When
@@ -348,7 +210,7 @@ describe('이슈 수정', () => {
     // Given
     const user = userEvent.setup();
     serveIssue(buildIssue({ status: 'IN_REVIEW' }));
-    renderDialog({ kind: 'edit', issueId: 18 });
+    renderDialog(18);
 
     // When
     await user.click(await screen.findByRole('combobox', { name: '상태' }));
@@ -369,7 +231,7 @@ describe('이슈 수정', () => {
         return HttpResponse.json(buildIssue({ milestoneId: 8 }));
       }),
     );
-    const { onClose } = renderDialog({ kind: 'edit', issueId: 18 });
+    const { onClose } = renderDialog(18);
     await user.click(await screen.findByRole('combobox', { name: '마일스톤' }));
     await user.click(await screen.findByRole('option', { name: '10월 버그 수정' }));
 
@@ -391,7 +253,7 @@ describe('이슈 수정', () => {
     server.use(
       http.patch('/api/issues/:id', () => HttpResponse.json(buildIssue({ status: 'DONE' }))),
     );
-    renderDialog({ kind: 'edit', issueId: 18 });
+    renderDialog(18);
     await user.click(await screen.findByRole('combobox', { name: '상태' }));
     await user.click(await screen.findByRole('option', { name: 'Done' }));
 
@@ -412,7 +274,7 @@ describe('이슈 수정', () => {
         HttpResponse.json({ code: 'INTERNAL', message: 'internal' }, { status: 500 }),
       ),
     );
-    const { onClose } = renderDialog({ kind: 'edit', issueId: 18 });
+    const { onClose } = renderDialog(18);
     await user.type(await screen.findByRole('textbox', { name: '제목' }), ' 더함');
 
     // When
@@ -429,7 +291,7 @@ describe('이슈 수정', () => {
     // Given
     const user = userEvent.setup();
     serveIssue(buildIssue());
-    const { onClose } = renderDialog({ kind: 'edit', issueId: 18 });
+    const { onClose } = renderDialog(18);
     await user.type(await screen.findByRole('textbox', { name: '제목' }), ' 더함');
 
     // When
@@ -440,40 +302,42 @@ describe('이슈 수정', () => {
   });
 });
 
-interface OpenerHarnessProps {
-  target: IssueFormTarget;
-}
-
 /**
- * 이슈 상자의 행처럼 버튼을 눌러 폼을 연다 (연 버튼에 포커스가 있는 채로 창이 뜸).
+ * 이슈 상자의 행처럼 버튼을 눌러 수정 폼을 연다 (연 버튼에 포커스가 있는 채로 창이 뜸).
  */
-function OpenerHarness({ target }: OpenerHarnessProps) {
-  const [openTarget, setOpenTarget] = useState<IssueFormTarget | null>(null);
+function OpenerHarness({ issueId }: { issueId: number }) {
+  const [open, setOpen] = useState(false);
+  const handleClose = () => setOpen(false);
   return (
     <>
       <button
         type="button"
-        onClick={() => setOpenTarget(target)}
+        onClick={() => setOpen(true)}
       >
         이슈 열기
       </button>
-      <IssueFormDialog
-        target={openTarget}
-        onClose={() => setOpenTarget(null)}
-      />
+      <FormDialog
+        open={open}
+        onClose={handleClose}
+      >
+        <EditIssueForm
+          issueId={issueId}
+          onClose={handleClose}
+        />
+      </FormDialog>
     </>
   );
 }
 
 /**
- * 버튼을 눌러 이슈 폼을 연다.
+ * 버튼을 눌러 수정 폼을 연다.
  */
-async function openFromButton(target: IssueFormTarget) {
+async function openFromButton(issueId: number) {
   const user = userEvent.setup();
   render(
     <QueryClientProvider client={createQueryClient()}>
       <MemoryRouter>
-        <OpenerHarness target={target} />
+        <OpenerHarness issueId={issueId} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -495,7 +359,7 @@ describe('열 때 포커스', () => {
     serveIssue(buildIssue({ status: 'DONE', closedAt: '2026-10-21T00:00:00.000Z' }));
 
     // When
-    await openFromButton({ kind: 'edit', issueId: 18 });
+    await openFromButton(18);
 
     // Then
     expect(await screen.findByRole('textbox', { name: '제목' })).toBeDisabled();
@@ -507,7 +371,7 @@ describe('열 때 포커스', () => {
     serveIssue(buildIssue({ status: 'DONE', milestoneId: 9 }));
 
     // When
-    await openFromButton({ kind: 'edit', issueId: 18 });
+    await openFromButton(18);
 
     // Then
     expect(await screen.findByRole('combobox', { name: '상태' })).toBeDisabled();
@@ -525,7 +389,7 @@ describe('열 때 포커스', () => {
     );
 
     // When
-    await openFromButton({ kind: 'edit', issueId: 18 });
+    await openFromButton(18);
 
     // Then
     expect(await screen.findByText('이슈를 불러오는 중')).toBeInTheDocument();
@@ -538,7 +402,7 @@ describe('열 때 포커스', () => {
     serveIssue(buildIssue());
 
     // When
-    await openFromButton({ kind: 'edit', issueId: 18 });
+    await openFromButton(18);
 
     // Then
     const title = await screen.findByRole('textbox', { name: '제목' });

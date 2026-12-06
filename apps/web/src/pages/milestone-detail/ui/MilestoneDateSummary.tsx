@@ -1,9 +1,8 @@
 import type { Milestone } from '@lokibench/shared/contracts';
 import { useId } from 'react';
 
+import { MilestoneDateText } from '@/entities/milestone/ui/MilestoneDateText';
 import { toDateOnly } from '@/shared/lib/date';
-
-import { MilestoneDateText } from './MilestoneDateText';
 
 interface DateRowProps {
   label: string;

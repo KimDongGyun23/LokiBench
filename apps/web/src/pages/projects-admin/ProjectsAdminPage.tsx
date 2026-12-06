@@ -1,11 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 
 import { projectQueries } from '@/entities/project/api/query-options';
+import { ProjectTable, ProjectTableSkeleton } from '@/pages/projects-admin/ui/ProjectTable';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { TopBar } from '@/shared/ui/TopBar';
-
-import { ProjectTable, ProjectTableSkeleton } from './ProjectTable';
 
 /**
  * 프로젝트를 한 줄씩 보여 주고 색을 바꾸는 프로젝트 관리 화면을 그린다.

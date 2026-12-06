@@ -15,9 +15,9 @@ const NO_FC_IMPORT = {
   message: 'Props interface를 인자에 직접 붙임 (code-convention)',
 };
 
-// web 폴더 방향: app -> screens -> features -> entities -> shared. 같은 층끼리는 가져오지 않음
+// web 폴더 방향: app -> pages -> features -> entities -> shared. 같은 층끼리는 가져오지 않음
 // 한 폴더 안은 ./ 로만 가져오고, 다른 폴더는 @/ 경로로 가져와야 규칙이 걸림
-// 엔티티 안에서 다른 하위 폴더(ui, api, model, lib)는 @/entities/<엔티티>/ 경로로 가져옴
+// 한 조각 안에서 다른 하위 폴더(ui, api, model, lib)는 @/<층>/<조각>/ 경로로 가져옴
 // import()는 이 규칙이 검사하지 않으므로 지연 로딩은 맨 위 층인 app/에서만 함
 function webLayerRule(patterns) {
   return ['error', { paths: [NO_FC_IMPORT], patterns }];
@@ -45,6 +45,9 @@ const WEB_ENTITIES = listWebSlices('entities');
 
 // 기능 폴더 이름 (새 기능을 만들면 규칙이 저절로 붙음)
 const WEB_FEATURES = listWebSlices('features');
+
+// 페이지 폴더 이름 (새 페이지를 만들면 규칙이 저절로 붙음)
+const WEB_PAGES = listWebSlices('pages');
 
 export default defineConfig(
   {
@@ -131,27 +134,28 @@ export default defineConfig(
       ],
     },
   },
-  {
-    files: ['apps/web/src/screens/**/*.{ts,tsx}'],
+  // 페이지마다 다른 페이지는 막고 자기 페이지 경로만 열어 둠
+  WEB_PAGES.map((page) => ({
+    files: [`apps/web/src/pages/${page}/**/*.{ts,tsx}`],
     rules: {
       'no-restricted-imports': webLayerRule([
         {
-          regex: '^@/(app|screens)(/|$)',
+          regex: `^@/(app|pages(/(?!${page}/)|$))`,
           message:
-            '화면은 기능, 엔티티, 공용만 가져옴. 두 화면이 함께 쓰면 features, entities, shared로 내림',
+            '페이지는 자기 페이지, 기능, 엔티티, 공용만 가져옴. 두 페이지가 함께 쓰면 features, entities, shared로 내림',
         },
         NO_PARENT_RELATIVE,
       ]),
     },
-  },
-  // 기능마다 다른 기능은 막고 자기 기능 경로만 열어 둠 (엔티티 여럿을 합쳐 여러 화면이 함께 쓰는 동작)
+  })),
+  // 기능마다 다른 기능은 막고 자기 기능 경로만 열어 둠 (여러 화면이 함께 쓰는 사용자 행동 하나)
   WEB_FEATURES.map((feature) => ({
     files: [`apps/web/src/features/${feature}/**/*.{ts,tsx}`],
     rules: {
       'no-restricted-imports': webLayerRule([
         {
-          regex: `^@/(app|screens|features(/(?!${feature}/)|$))`,
-          message: '기능은 자기 기능, 엔티티, 공용만 가져옴. 기능끼리 합치는 일은 화면에서 함',
+          regex: `^@/(app|pages|features(/(?!${feature}/)|$))`,
+          message: '기능은 자기 기능, 엔티티, 공용만 가져옴. 기능끼리 합치는 일은 페이지에서 함',
         },
         NO_PARENT_RELATIVE,
       ]),
@@ -163,9 +167,9 @@ export default defineConfig(
     rules: {
       'no-restricted-imports': webLayerRule([
         {
-          regex: `^@/(app|screens|features|entities(/(?!${entity}/)|$))`,
+          regex: `^@/(app|pages|features|entities(/(?!${entity}/)|$))`,
           message:
-            '엔티티는 공용과 자기 엔티티만 가져옴. 다른 엔티티와 합치는 일은 화면이나 기능에서 함',
+            '엔티티는 공용과 자기 엔티티만 가져옴. 다른 엔티티와 합치는 일은 페이지나 기능에서 함',
         },
         NO_PARENT_RELATIVE,
       ]),
@@ -176,7 +180,7 @@ export default defineConfig(
     rules: {
       'no-restricted-imports': webLayerRule([
         {
-          regex: '^(@/|(\\./)*(\\.\\./)+)(app|screens|features|entities)(/|$)',
+          regex: '^(@/|(\\./)*(\\.\\./)+)(app|pages|features|entities)(/|$)',
           message: '공용 코드는 엔티티, 기능, 화면을 모름',
         },
       ]),

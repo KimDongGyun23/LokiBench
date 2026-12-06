@@ -4,10 +4,10 @@ import { Link, Navigate, useSearchParams } from 'react-router';
 
 import { issueQueries } from '@/entities/issue/api/query-options';
 import type { MilestoneFilter } from '@/entities/milestone/model/types';
-import { MilestoneList, MilestonesSkeleton } from '@/entities/milestone/ui/MilestoneList';
-import { MilestoneToolbarActions } from '@/entities/milestone/ui/MilestoneToolbarActions';
 import { projectQueries } from '@/entities/project/api/query-options';
 import { ProjectSelect } from '@/entities/project/ui/ProjectSelect';
+import { MilestoneList, MilestonesSkeleton } from '@/pages/milestones/ui/MilestoneList';
+import { MilestoneToolbarActions } from '@/pages/milestones/ui/MilestoneToolbarActions';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { TopBar } from '@/shared/ui/TopBar';

@@ -3,11 +3,10 @@ import { ChevronRight } from 'lucide-react';
 import { Link, Navigate, useSearchParams } from 'react-router';
 
 import { projectQueries } from '@/entities/project/api/query-options';
+import { NewMilestoneForm } from '@/pages/new-milestone/ui/NewMilestoneForm';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { TopBar } from '@/shared/ui/TopBar';
-
-import { NewMilestoneForm } from './NewMilestoneForm';
 
 /**
  * 고른 프로젝트에 새 마일스톤을 만드는 마일스톤 생성 화면을 그린다.

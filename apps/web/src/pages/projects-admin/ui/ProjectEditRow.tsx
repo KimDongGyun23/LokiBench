@@ -7,6 +7,11 @@ import { useForm } from 'react-hook-form';
 
 import { projectMutations } from '@/entities/project/api/mutation-options';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
+import {
+  NAME_TAKEN_MESSAGE,
+  projectNameFormSchema,
+  type ProjectNameFormValues,
+} from '@/pages/projects-admin/model/project-name';
 import { ApiError } from '@/shared/api/api-client';
 import { Button } from '@/shared/ui/Button';
 import { Field, FieldError } from '@/shared/ui/Field';
@@ -14,11 +19,6 @@ import { Input } from '@/shared/ui/Input';
 import { notify } from '@/shared/ui/toast/notify';
 
 import { ColorPicker } from './ColorPicker';
-import {
-  NAME_TAKEN_MESSAGE,
-  projectNameFormSchema,
-  type ProjectNameFormValues,
-} from './project-name';
 
 interface ProjectEditRowProps {
   project: Project;

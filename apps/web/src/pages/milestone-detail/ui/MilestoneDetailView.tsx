@@ -1,14 +1,14 @@
 import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
 
 import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
-import { MilestoneCloseButton } from '@/entities/milestone/ui/MilestoneCloseButton';
-import { MilestoneDateSummary } from '@/entities/milestone/ui/MilestoneDateSummary';
-import { MilestoneDeleteButton } from '@/entities/milestone/ui/MilestoneDeleteButton';
-import { MilestoneReopenButton } from '@/entities/milestone/ui/MilestoneReopenButton';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
+import { MilestoneCloseButton } from '@/features/close-milestone/ui/MilestoneCloseButton';
+import { MilestoneDeleteButton } from '@/features/delete-milestone/ui/MilestoneDeleteButton';
+import { MilestoneReopenButton } from '@/features/reopen-milestone/ui/MilestoneReopenButton';
 import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
 import { Button } from '@/shared/ui/Button';
 
+import { MilestoneDateSummary } from './MilestoneDateSummary';
 import { MilestoneIssueBox } from './MilestoneIssueBox';
 import { MilestoneOverview } from './MilestoneOverview';
 

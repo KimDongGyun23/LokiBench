@@ -5,17 +5,16 @@ import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { projectMutations } from '@/entities/project/api/mutation-options';
+import {
+  NAME_TAKEN_MESSAGE,
+  projectNameFormSchema,
+  type ProjectNameFormValues,
+} from '@/pages/projects-admin/model/project-name';
 import { ApiError } from '@/shared/api/api-client';
 import { Button } from '@/shared/ui/Button';
 import { Field, FieldError } from '@/shared/ui/Field';
 import { Input } from '@/shared/ui/Input';
 import { notify } from '@/shared/ui/toast/notify';
-
-import {
-  NAME_TAKEN_MESSAGE,
-  projectNameFormSchema,
-  type ProjectNameFormValues,
-} from './project-name';
 
 /**
  * 프로젝트 이름을 입력받아 새 프로젝트를 추가한다.

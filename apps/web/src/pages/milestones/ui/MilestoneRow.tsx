@@ -6,12 +6,11 @@ import {
   type MilestoneIssueSummary,
   summarizeMilestoneIssues,
 } from '@/entities/milestone/lib/summarize-milestone-issues';
+import { MilestoneDateText } from '@/entities/milestone/ui/MilestoneDateText';
+import { MilestoneCloseButton } from '@/features/close-milestone/ui/MilestoneCloseButton';
+import { MilestoneDeleteButton } from '@/features/delete-milestone/ui/MilestoneDeleteButton';
+import { MilestoneReopenButton } from '@/features/reopen-milestone/ui/MilestoneReopenButton';
 import { cn } from '@/shared/lib/cn';
-
-import { MilestoneCloseButton } from './MilestoneCloseButton';
-import { MilestoneDateText } from './MilestoneDateText';
-import { MilestoneDeleteButton } from './MilestoneDeleteButton';
-import { MilestoneReopenButton } from './MilestoneReopenButton';
 
 interface MilestoneProgressProps {
   summary: MilestoneIssueSummary | undefined;

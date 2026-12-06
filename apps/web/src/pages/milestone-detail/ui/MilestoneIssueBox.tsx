@@ -3,9 +3,16 @@ import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
 import { useId, useState } from 'react';
 
 import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
-import { IssueFormDialog, type IssueFormTarget } from '@/features/issue-form/IssueFormDialog';
+import { NewIssueForm } from '@/features/create-issue/ui/NewIssueForm';
+import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
+import { FormDialog } from '@/shared/ui/FormDialog';
+
+// 이슈 폼에 넘길 값 (새 이슈면 프로젝트와 마일스톤, 수정이면 이슈 id)
+type IssueFormTarget =
+  | { kind: 'new'; projectId: number; milestoneId: number | null }
+  | { kind: 'edit'; issueId: number };
 
 interface MilestoneIssueBoxProps {
   milestone: Milestone;
@@ -29,6 +36,7 @@ export function MilestoneIssueBox({ milestone, issues }: MilestoneIssueBoxProps)
   const headingId = useId();
   const [issueFormTarget, setIssueFormTarget] = useState<IssueFormTarget | null>(null);
   const summary = issues && summarizeMilestoneIssues({ issues, milestoneId });
+  const closeIssueForm = () => setIssueFormTarget(null);
 
   // 이슈가 없으면 빈 바
   const percent =
@@ -102,10 +110,24 @@ export function MilestoneIssueBox({ milestone, issues }: MilestoneIssueBoxProps)
         </div>
       )}
 
-      <IssueFormDialog
-        target={issueFormTarget}
-        onClose={() => setIssueFormTarget(null)}
-      />
+      <FormDialog
+        open={issueFormTarget !== null}
+        onClose={closeIssueForm}
+      >
+        {issueFormTarget?.kind === 'new' && (
+          <NewIssueForm
+            projectId={issueFormTarget.projectId}
+            milestoneId={issueFormTarget.milestoneId}
+            onClose={closeIssueForm}
+          />
+        )}
+        {issueFormTarget?.kind === 'edit' && (
+          <EditIssueForm
+            issueId={issueFormTarget.issueId}
+            onClose={closeIssueForm}
+          />
+        )}
+      </FormDialog>
     </section>
   );
 }

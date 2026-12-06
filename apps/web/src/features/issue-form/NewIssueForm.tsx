@@ -6,10 +6,9 @@ import { Dialog } from 'radix-ui';
 import { type KeyboardEvent, useEffect, useId } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
-import { issueMutations } from '@/domains/issues/api/mutation-options';
-import { ISSUE_ERROR_MESSAGES } from '@/domains/issues/issue.constant';
-import { newIssueFormSchema } from '@/domains/issues/issue.schema';
-import type { NewIssueFormValues } from '@/domains/issues/issue.types';
+import { issueMutations } from '@/entities/issue/api/mutation-options';
+import { ISSUE_ERROR_MESSAGES } from '@/entities/issue/model/constant';
+import { newIssueFormSchema, type NewIssueFormValues } from '@/entities/issue/model/schema';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { buildMilestoneOptions } from '@/entities/milestone/lib/build-milestone-options';
 import { NO_MILESTONE_VALUE } from '@/entities/milestone/model/constant';
@@ -53,7 +52,7 @@ export function NewIssueForm({ projectId, milestoneId, onClose }: NewIssueFormPr
     setFocus,
     setValue,
     formState: { errors },
-  } = useForm<NewIssueFormValues>({
+  } = useForm({
     resolver: zodResolver(newIssueFormSchema),
     defaultValues: { projectId, milestoneId, title: '', due: null },
   });

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { Dialog } from 'radix-ui';
 
-import { issueQueries } from '@/domains/issues/api/query-options';
+import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { projectQueries } from '@/entities/project/api/query-options';
 import { Button } from '@/shared/ui/Button';

@@ -1,18 +1,20 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
-import { ISSUE_TITLE_MAX_LENGTH } from '@lokibench/shared/values';
+import {
+  CLOSED_ISSUE_STATUS,
+  ISSUE_STATUSES,
+  ISSUE_TITLE_MAX_LENGTH,
+  REOPEN_ISSUE_STATUS,
+} from '@lokibench/shared/values';
 import { useMutation } from '@tanstack/react-query';
 import { Dialog } from 'radix-ui';
 import { type KeyboardEvent, useEffect, useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 
-import { issueMutations } from '@/domains/issues/api/mutation-options';
-import { ISSUE_ERROR_MESSAGES, ISSUE_STATUS_LABEL } from '@/domains/issues/issue.constant';
-import { editIssueFormSchema } from '@/domains/issues/issue.schema';
-import type { EditIssueFormValues } from '@/domains/issues/issue.types';
-import { getIssueEditLock } from '@/domains/issues/utils/get-issue-edit-lock';
-import { getSelectableStatuses } from '@/domains/issues/utils/get-selectable-statuses';
+import { issueMutations } from '@/entities/issue/api/mutation-options';
+import { ISSUE_ERROR_MESSAGES, ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
+import { editIssueFormSchema, type EditIssueFormValues } from '@/entities/issue/model/schema';
 import { buildMilestoneOptions } from '@/entities/milestone/lib/build-milestone-options';
 import { NO_MILESTONE_VALUE } from '@/entities/milestone/model/constant';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
@@ -56,14 +58,21 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
     handleSubmit,
     setFocus,
     formState: { errors, isDirty },
-  } = useForm<EditIssueFormValues>({
+  } = useForm({
     resolver: zodResolver(editIssueFormSchema),
     defaultValues: { title, due, status, milestoneId },
   });
   const { mutateAsync: updateIssue, isPending } = useMutation(issueMutations.update());
 
-  const { isDone, closedMilestone } = getIssueEditLock({ issue, milestones });
-  const isMilestoneClosed = closedMilestone !== undefined;
+  // 끝난 이슈는 상태만 고칠 수 있고, 닫힌 마일스톤의 이슈는 상태까지 잠김
+  const isDone = status === CLOSED_ISSUE_STATUS;
+  const milestone = milestones.find(({ id }) => id === milestoneId);
+  const isMilestoneClosed = milestone !== undefined && milestone.closedAt !== null;
+
+  // 끝난 이슈는 다시 열기만 할 수 있어 To do와 지금 상태만 고를 수 있음
+  const selectableStatuses = isDone
+    ? ISSUE_STATUSES.filter((item) => item === status || item === REOPEN_ISSUE_STATUS)
+    : ISSUE_STATUSES;
 
   const titleError = errors.title?.message;
   const hasTitleError = titleError !== undefined;
@@ -164,7 +173,7 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
               <Select
                 label="상태"
                 value={value}
-                options={getSelectableStatuses(status).map((item) => ({
+                options={selectableStatuses.map((item) => ({
                   value: item,
                   label: ISSUE_STATUS_LABEL[item],
                 }))}
@@ -195,7 +204,7 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
       {/* 닫힌 마일스톤의 이슈는 다시 열 수 없음 */}
       {isMilestoneClosed && (
         <p className="text-muted-fg text-xs leading-[1.6]">
-          닫힌 마일스톤 "{closedMilestone.title}"의 이슈라 다시 열 수 없습니다.{' '}
+          닫힌 마일스톤 "{milestone.title}"의 이슈라 다시 열 수 없습니다.{' '}
           <Link
             to={`/milestones?project=${projectId}`}
             onClick={onClose}

@@ -15,10 +15,8 @@ const NO_FC_IMPORT = {
   message: 'Props interface를 인자에 직접 붙임 (code-convention)',
 };
 
-// web 폴더 방향: app -> screens -> features -> entities(domains) -> shared. 같은 층끼리는 가져오지 않음
-// domains는 entities로 옮기는 중이라 같은 층으로 봄
+// web 폴더 방향: app -> screens -> features -> entities -> shared. 같은 층끼리는 가져오지 않음
 // 한 폴더 안은 ./ 로만 가져오고, 다른 폴더는 @/ 경로로 가져와야 규칙이 걸림
-// 도메인 안의 하위 폴더(hooks/ 등)만 자기 도메인을 @/domains/<도메인>/ 경로로 가져옴 (루트 파일끼리는 ./ 로 가져옴)
 // 엔티티 안에서 다른 하위 폴더(ui, api, model, lib)는 @/entities/<엔티티>/ 경로로 가져옴
 // import()는 이 규칙이 검사하지 않으므로 지연 로딩은 맨 위 층인 app/에서만 함
 function webLayerRule(patterns) {
@@ -41,9 +39,6 @@ function listWebSlices(layer) {
     withFileTypes: true,
   }).flatMap((entry) => (entry.isDirectory() ? [entry.name] : []));
 }
-
-// 도메인 폴더 이름 (새 도메인을 만들면 규칙이 저절로 붙음)
-const WEB_DOMAINS = listWebSlices('domains');
 
 // 엔티티 폴더 이름 (새 엔티티를 만들면 규칙이 저절로 붙음)
 const WEB_ENTITIES = listWebSlices('entities');
@@ -143,47 +138,20 @@ export default defineConfig(
         {
           regex: '^@/(app|screens)(/|$)',
           message:
-            '화면은 기능, 엔티티, 도메인, 공용만 가져옴. 두 화면이 함께 쓰면 features, entities, shared로 내림',
+            '화면은 기능, 엔티티, 공용만 가져옴. 두 화면이 함께 쓰면 features, entities, shared로 내림',
         },
         NO_PARENT_RELATIVE,
       ]),
     },
   },
-  // 기능마다 다른 기능은 막고 자기 기능 경로만 열어 둠 (도메인 여럿을 합쳐 여러 화면이 함께 쓰는 동작)
+  // 기능마다 다른 기능은 막고 자기 기능 경로만 열어 둠 (엔티티 여럿을 합쳐 여러 화면이 함께 쓰는 동작)
   WEB_FEATURES.map((feature) => ({
     files: [`apps/web/src/features/${feature}/**/*.{ts,tsx}`],
     rules: {
       'no-restricted-imports': webLayerRule([
         {
           regex: `^@/(app|screens|features(/(?!${feature}/)|$))`,
-          message:
-            '기능은 자기 기능, 엔티티, 도메인, 공용만 가져옴. 기능끼리 합치는 일은 화면에서 함',
-        },
-        NO_PARENT_RELATIVE,
-      ]),
-    },
-  })),
-  {
-    files: ['apps/web/src/domains/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': webLayerRule([
-        {
-          regex: '^@/(app|screens|features|domains|entities)(/|$)',
-          message: '도메인은 공용만 가져옴. 다른 도메인과 합치는 일은 화면이나 기능에서 함',
-        },
-        NO_PARENT_RELATIVE,
-      ]),
-    },
-  },
-  // 도메인마다 자기 도메인 경로만 열어 둠 (하위 폴더가 @/domains/<자기 도메인>/ 으로 루트 파일을 가져옴)
-  WEB_DOMAINS.map((domain) => ({
-    files: [`apps/web/src/domains/${domain}/**/*.{ts,tsx}`],
-    rules: {
-      'no-restricted-imports': webLayerRule([
-        {
-          regex: `^@/(app|screens|features|entities|domains(/(?!${domain}/)|$))`,
-          message:
-            '도메인은 공용과 자기 도메인만 가져옴. 다른 도메인과 합치는 일은 화면이나 기능에서 함',
+          message: '기능은 자기 기능, 엔티티, 공용만 가져옴. 기능끼리 합치는 일은 화면에서 함',
         },
         NO_PARENT_RELATIVE,
       ]),
@@ -195,7 +163,7 @@ export default defineConfig(
     rules: {
       'no-restricted-imports': webLayerRule([
         {
-          regex: `^@/(app|screens|features|domains|entities(/(?!${entity}/)|$))`,
+          regex: `^@/(app|screens|features|entities(/(?!${entity}/)|$))`,
           message:
             '엔티티는 공용과 자기 엔티티만 가져옴. 다른 엔티티와 합치는 일은 화면이나 기능에서 함',
         },
@@ -208,8 +176,8 @@ export default defineConfig(
     rules: {
       'no-restricted-imports': webLayerRule([
         {
-          regex: '^(@/|(\\./)*(\\.\\./)+)(app|screens|features|entities|domains)(/|$)',
-          message: '공용 코드는 엔티티, 도메인, 기능, 화면을 모름',
+          regex: '^(@/|(\\./)*(\\.\\./)+)(app|screens|features|entities)(/|$)',
+          message: '공용 코드는 엔티티, 기능, 화면을 모름',
         },
       ]),
     },

@@ -15,6 +15,7 @@ export const newIssueFormSchema = z.object({
   title: formTitleSchema,
   due: dateOnlySchema.nullable(),
 });
+export type NewIssueFormValues = z.infer<typeof newIssueFormSchema>;
 
 // 수정 폼의 검사
 export const editIssueFormSchema = z.object({
@@ -23,3 +24,4 @@ export const editIssueFormSchema = z.object({
   status: issueStatusSchema,
   milestoneId: z.number().nullable(),
 });
+export type EditIssueFormValues = z.infer<typeof editIssueFormSchema>;

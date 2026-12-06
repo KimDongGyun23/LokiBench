@@ -125,23 +125,6 @@ describe('마일스톤 상세 보기', () => {
     );
   });
 
-  test('돌아가도 같은 프로젝트를 보도록 사이드바 마일스톤 관리 링크에 이 마일스톤의 프로젝트를 싣는다', async () => {
-    // Given
-    serveDetail({ milestone: buildMilestone({ projectId: 2 }) });
-
-    // When
-    renderApp({ route: '/milestones/7' });
-
-    // Then
-    const sidebar = await screen.findByRole('navigation');
-    await waitFor(() =>
-      expect(within(sidebar).getByRole('link', { name: '마일스톤 관리' })).toHaveAttribute(
-        'href',
-        '/milestones?project=2',
-      ),
-    );
-  });
-
   test('무엇부터 적을지 알도록 네 칸이 모두 비면 개요 대신 점선 안내 상자 하나만 보인다', async () => {
     // Given
     serveDetail();

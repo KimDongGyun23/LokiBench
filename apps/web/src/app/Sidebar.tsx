@@ -3,7 +3,6 @@ import { Columns3, Flag, Grid3x3, LayoutGrid, Settings2, Sun } from 'lucide-reac
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 
-import { useMilestonesLinkProjectId } from '@/entities/milestone/lib/useMilestonesLinkProjectId';
 import { projectQueries } from '@/entities/project/api/query-options';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { cn } from '@/shared/lib/cn';
@@ -76,7 +75,7 @@ function SidebarProjectsSkeleton() {
  * 사이드바의 프로젝트 묶음을 만든 순서대로 그린다.
  *
  * - 목록을 받는 동안과 다시 시도하는 동안은 자리 표시 줄을 보인다
- * - 받지 못하면 실패 문구와 다시 시도 버튼을 보인다
+ * - 받지 못하면 폭을 채운 다시 시도 버튼만 보인다 (Projects 제목 아래라 무엇을 다시 받는지 알 수 있음)
  */
 function SidebarProjects() {
   const { data: projects, isPending, isError, refetch } = useQuery(projectQueries.list());
@@ -84,15 +83,13 @@ function SidebarProjects() {
   if (isPending) return <SidebarProjectsSkeleton />;
   if (isError) {
     return (
-      <div className="flex items-center justify-between gap-2 px-2 py-1">
-        <p className="text-muted-fg">불러오지 못했습니다</p>
-        <Button
-          size="sm"
-          onClick={() => refetch()}
-        >
-          다시 시도
-        </Button>
-      </div>
+      <Button
+        size="sm"
+        onClick={() => refetch()}
+        className="w-full"
+      >
+        다시 시도
+      </Button>
     );
   }
 
@@ -108,16 +105,10 @@ function SidebarProjects() {
 
 /**
  * 모든 화면 왼쪽에 고정되는 주 메뉴를 그린다.
+ *
+ * - "마일스톤 관리"는 어디서 눌러도 첫 프로젝트로 열린다 (프로젝트는 그 화면에서 고름)
  */
 export function Sidebar() {
-  const milestonesProjectId = useMilestonesLinkProjectId();
-
-  // 보던 프로젝트가 있으면 그 프로젝트의 마일스톤으로 감
-  const milestonesLink =
-    milestonesProjectId === undefined
-      ? '/milestones'
-      : `/milestones?project=${milestonesProjectId}`;
-
   return (
     <nav
       aria-label="주 메뉴"
@@ -155,7 +146,7 @@ export function Sidebar() {
 
       <div className="mt-auto flex flex-col gap-0.5 pt-7">
         <SidebarLink
-          to={milestonesLink}
+          to="/milestones"
           label="마일스톤 관리"
           icon={<Flag />}
         />

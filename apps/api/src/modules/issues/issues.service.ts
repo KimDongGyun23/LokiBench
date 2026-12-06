@@ -70,7 +70,7 @@ export class IssuesService {
   }
 
   /**
-   * 프로젝트의 이슈를 번호순으로 준다.
+   * 프로젝트의 이슈를 보드 열 안 순서(상태를 바꾼 시각, id)대로 준다.
    *
    * @param projectId 프로젝트 id (없는 프로젝트면 빈 배열)
    * @returns 그 프로젝트의 이슈 목록

@@ -22,7 +22,7 @@ export abstract class IssueRepository {
 
   abstract findById(id: number): Promise<Issue | null>;
 
-  // 번호 오름차순으로 줌 (없는 프로젝트면 빈 배열)
+  // 보드 열 안 순서대로 줌: 상태를 바꾼 시각 오름차순, 같으면 id순 (없는 프로젝트면 빈 배열)
   abstract findByProject(projectId: number): Promise<Issue[]>;
 
   abstract findLastEvents(issueId: number, limit: number): Promise<IssueEvent[]>;

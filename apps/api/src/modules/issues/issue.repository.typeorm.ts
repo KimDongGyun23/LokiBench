@@ -119,7 +119,10 @@ export class TypeOrmIssueRepository extends IssueRepository {
 
   async findByProject(projectId: number): Promise<Issue[]> {
     const entities = await this.read((manager) =>
-      manager.find(IssueEntity, { where: { projectId }, order: { number: 'ASC' } }),
+      manager.find(IssueEntity, {
+        where: { projectId },
+        order: { statusChangedAt: 'ASC', id: 'ASC' },
+      }),
     );
     return entities.map(toIssueModel);
   }

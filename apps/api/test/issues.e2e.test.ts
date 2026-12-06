@@ -225,7 +225,7 @@ describe('이슈 만들기', () => {
 });
 
 describe('이슈 조회', () => {
-  test('프로젝트 화면이 자기 이슈만 보도록 그 프로젝트의 이슈만 번호순으로 준다', async () => {
+  test('프로젝트 화면이 자기 이슈만 보도록 그 프로젝트의 이슈만 준다', async () => {
     // Given: 두 프로젝트에 이슈가 번갈아 생김
     const books = await addProject('독서 기록');
     const budget = await addProject('가계부');
@@ -679,5 +679,45 @@ describe('이슈의 마일스톤', () => {
     // Then
     expect(response.status).toBe(200);
     expect(issueSchema.parse(response.body)).toEqual(done);
+  });
+});
+
+describe('보드 열 안 순서', () => {
+  // 프로젝트의 이슈 id를 목록 순서대로 읽음
+  async function listIssueIds(projectId: number): Promise<number[]> {
+    const response = await request(server).get(`/api/issues?projectId=${projectId}`);
+    expect(response.status).toBe(200);
+    return z
+      .array(issueSchema)
+      .parse(response.body)
+      .map((issue) => issue.id);
+  }
+
+  test('새 이슈가 할 일 끝에 쌓이도록 목록은 만든 순서대로 준다', async () => {
+    // Given
+    const project = await addProject('독서 기록');
+    const first = await addIssue(project.id, '읽은 책 별점 입력');
+    const second = await addIssue(project.id, '서평 초안');
+
+    // When
+    const ids = await listIssueIds(project.id);
+
+    // Then
+    expect(ids).toEqual([first.id, second.id]);
+  });
+
+  test('다른 열로 갔다 온 이슈가 그 열 끝에 오도록 목록은 번호가 아닌 상태를 바꾼 시각순으로 준다', async () => {
+    // Given: 먼저 만든 이슈가 다른 열에 갔다 TODO로 돌아옴
+    const project = await addProject('독서 기록');
+    const first = await addIssue(project.id, '읽은 책 별점 입력');
+    const second = await addIssue(project.id, '서평 초안');
+    await changeIssue(first.id, { status: 'IN_PROGRESS' });
+    await changeIssue(first.id, { status: 'TODO' });
+
+    // When
+    const ids = await listIssueIds(project.id);
+
+    // Then
+    expect(ids).toEqual([second.id, first.id]);
   });
 });

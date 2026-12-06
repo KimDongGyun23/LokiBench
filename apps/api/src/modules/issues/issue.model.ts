@@ -56,6 +56,12 @@ export interface IssueChanges {
   status?: IssueStatus;
 }
 
+// 보드에서 옮긴 뒤의 상태와 마일스톤 (마일스톤이 null이면 미지정 레인)
+export interface IssueMove {
+  status: IssueStatus;
+  milestoneId: number | null;
+}
+
 // service가 repository에 새 이슈를 만들 때 넘기는 값
 export interface CreateIssueInput {
   projectId: number;

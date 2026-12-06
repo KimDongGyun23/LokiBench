@@ -2,11 +2,45 @@ import type { Issue, Milestone } from '@lokibench/shared/contracts';
 import { Link2 } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
+import {
+  type MilestoneIssueSummary,
+  summarizeMilestoneIssues,
+} from '@/entities/milestone/lib/summarize-milestone-issues';
 import { cn } from '@/shared/lib/cn';
-import { formatMonthDay } from '@/shared/lib/date';
 
-import { MilestoneRowActions } from './MilestoneRowActions';
+import { MilestoneCloseButton } from './MilestoneCloseButton';
+import { MilestoneDateText } from './MilestoneDateText';
+import { MilestoneDeleteButton } from './MilestoneDeleteButton';
+import { MilestoneReopenButton } from './MilestoneReopenButton';
+
+interface MilestoneProgressProps {
+  summary: MilestoneIssueSummary | undefined;
+}
+
+// 진행 바와 "완료 / 전체", 이슈를 모르면 그리지 않고 든 이슈가 없으면 빈 바
+function MilestoneProgress({ summary }: MilestoneProgressProps) {
+  if (summary === undefined) return null;
+
+  const { doneCount, totalCount } = summary;
+  const percent = totalCount === 0 ? 0 : (doneCount / totalCount) * 100;
+
+  return (
+    <div className="flex items-center justify-center gap-2">
+      <div
+        aria-hidden
+        className="bg-muted h-1.5 w-25 overflow-hidden rounded-full"
+      >
+        <div
+          className="bg-mint h-full"
+          style={{ width: `${percent}%` }}
+        />
+      </div>
+      <span className="text-muted-fg w-9.5 text-[11.5px] tabular-nums">
+        {doneCount} / {totalCount}
+      </span>
+    </div>
+  );
+}
 
 interface MilestoneRowProps {
   milestone: Milestone;
@@ -19,6 +53,7 @@ interface MilestoneRowProps {
  *
  * - 제목만 상세로 가는 링크이고, 마우스를 올리면 밑줄과 링크 아이콘이 보인다
  * - 닫힌 마일스톤은 제목, 진행, 날짜를 흐리게 보인다
+ * - 동작은 열린 행이면 닫기와 삭제, 닫힌 행이면 재오픈과 삭제다
  *
  * @param props.milestone 그릴 마일스톤
  * @param props.issues 마일스톤과 같은 프로젝트의 이슈 (모르면 없음)
@@ -27,14 +62,9 @@ interface MilestoneRowProps {
 export function MilestoneRow({ milestone, issues, onIssuesStale }: MilestoneRowProps) {
   const { id, title, startDate, due, closedAt } = milestone;
   const isClosed = closedAt !== null;
-  const today = new Date();
 
   // 이 마일스톤에 든 이슈의 완료 수, 전체 수, 열린 이슈 번호 (이슈를 모르면 없음)
   const issueSummary = issues && summarizeMilestoneIssues({ issues, milestoneId: id });
-
-  // 진행을 모르거나 이슈가 없으면 빈 바
-  const isEmptyBar = issueSummary === undefined || issueSummary.totalCount === 0;
-  const percent = isEmptyBar ? 0 : (issueSummary.doneCount / issueSummary.totalCount) * 100;
 
   return (
     <tr
@@ -54,52 +84,40 @@ export function MilestoneRow({ milestone, issues, onIssuesStale }: MilestoneRowP
         </Link>
       </td>
 
-      {/* 진행 바와 "완료 / 전체", 이슈를 모르면 빈 칸 */}
       <td className="px-2.5">
-        {issueSummary && (
-          <div className="flex items-center justify-center gap-2">
-            <div
-              aria-hidden
-              className="bg-muted h-1.5 w-25 overflow-hidden rounded-full"
-            >
-              <div
-                className="bg-mint h-full"
-                style={{ width: `${percent}%` }}
-              />
-            </div>
-            <span className="text-muted-fg w-9.5 text-[11.5px] tabular-nums">
-              {issueSummary.doneCount} / {issueSummary.totalCount}
-            </span>
-          </div>
-        )}
+        <MilestoneProgress summary={issueSummary} />
       </td>
 
-      {/* 시작 날짜, 없으면 회색 "없음" */}
-      <td className="px-2.5 text-center tabular-nums">
-        {startDate === null ? (
-          <span className="text-faint">없음</span>
-        ) : (
-          formatMonthDay({ date: startDate, today })
-        )}
+      <td className="px-2.5 text-center">
+        <MilestoneDateText date={startDate} />
       </td>
 
-      {/* 마감 날짜, 없으면 회색 "없음" */}
-      <td className="px-2.5 text-center tabular-nums">
-        {due === null ? (
-          <span className="text-faint">없음</span>
-        ) : (
-          formatMonthDay({ date: due, today })
-        )}
+      <td className="px-2.5 text-center">
+        <MilestoneDateText date={due} />
       </td>
 
-      {/* 동작 */}
+      {/* 동작, 이슈를 모르면 버튼을 흐리지 않고 서버의 거부에 맡김 */}
       <td className="px-2.5">
-        <MilestoneRowActions
-          milestone={milestone}
-          openIssueNumbers={issueSummary?.openIssueNumbers ?? []}
-          issueCount={issueSummary?.totalCount ?? 0}
-          onIssuesStale={onIssuesStale}
-        />
+        <div className="flex justify-center gap-1">
+          {isClosed ? (
+            <MilestoneReopenButton
+              milestone={milestone}
+              className="w-14"
+            />
+          ) : (
+            <MilestoneCloseButton
+              milestone={milestone}
+              openIssueNumbers={issueSummary?.openIssueNumbers ?? []}
+              onIssuesStale={onIssuesStale}
+              className="w-14"
+            />
+          )}
+          <MilestoneDeleteButton
+            milestone={milestone}
+            issueCount={issueSummary?.totalCount ?? 0}
+            onIssuesStale={onIssuesStale}
+          />
+        </div>
       </td>
     </tr>
   );

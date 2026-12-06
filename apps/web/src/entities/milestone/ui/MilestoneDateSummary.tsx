@@ -1,7 +1,9 @@
 import type { Milestone } from '@lokibench/shared/contracts';
 import { useId } from 'react';
 
-import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
+import { toDateOnly } from '@/shared/lib/date';
+
+import { MilestoneDateText } from './MilestoneDateText';
 
 interface DateRowProps {
   label: string;
@@ -13,11 +15,7 @@ function DateRow({ label, date }: DateRowProps) {
   return (
     <div className="flex min-h-6 items-center justify-between">
       <span className="text-muted-fg">{label}</span>
-      {date === null ? (
-        <span className="text-faint">없음</span>
-      ) : (
-        <span className="tabular-nums">{formatMonthDay({ date, today: new Date() })}</span>
-      )}
+      <MilestoneDateText date={date} />
     </div>
   );
 }

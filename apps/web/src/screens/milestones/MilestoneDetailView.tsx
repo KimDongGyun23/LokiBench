@@ -1,14 +1,13 @@
 import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
 
 import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
-import { useCloseMilestone } from '@/entities/milestone/model/useCloseMilestone';
-import { useDeleteMilestone } from '@/entities/milestone/model/useDeleteMilestone';
-import { useReopenMilestone } from '@/entities/milestone/model/useReopenMilestone';
+import { MilestoneCloseButton } from '@/entities/milestone/ui/MilestoneCloseButton';
 import { MilestoneDateSummary } from '@/entities/milestone/ui/MilestoneDateSummary';
+import { MilestoneDeleteButton } from '@/entities/milestone/ui/MilestoneDeleteButton';
+import { MilestoneReopenButton } from '@/entities/milestone/ui/MilestoneReopenButton';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
 import { Button } from '@/shared/ui/Button';
-import { Tooltip } from '@/shared/ui/Tooltip';
 
 import { MilestoneIssueBox } from './MilestoneIssueBox';
 import { MilestoneOverview } from './MilestoneOverview';
@@ -56,18 +55,6 @@ export function MilestoneDetailView({
   const issueCount = summary?.totalCount ?? 0;
   const isClosed = closedAt !== null;
 
-  const {
-    canClose,
-    close,
-    isPending: isClosePending,
-  } = useCloseMilestone({ milestone, openIssueNumbers, onIssuesStale });
-  const {
-    canDelete,
-    remove,
-    isPending: isRemovePending,
-  } = useDeleteMilestone({ milestone, issueCount, onIssuesStale, onDeleted });
-  const { reopen, isPending: isReopenPending } = useReopenMilestone({ milestone });
-
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_280px] items-start gap-8 px-7 pt-2.5 pb-10">
       <div className="flex flex-col gap-5">
@@ -105,45 +92,21 @@ export function MilestoneDetailView({
             수정
           </Button>
 
-          {isClosed && (
-            <Button
-              size="sm"
-              disabled={isReopenPending}
-              onClick={reopen}
-            >
-              재오픈
-            </Button>
+          {isClosed ? (
+            <MilestoneReopenButton milestone={milestone} />
+          ) : (
+            <MilestoneCloseButton
+              milestone={milestone}
+              openIssueNumbers={openIssueNumbers}
+              onIssuesStale={onIssuesStale}
+            />
           )}
-
-          {/* 열린 이슈가 있으면 흐리고 툴팁 */}
-          {!isClosed && (
-            <Tooltip content={canClose ? undefined : `열린 이슈 ${openIssueNumbers.length}개`}>
-              <Button
-                size="sm"
-                aria-disabled={canClose ? undefined : true}
-                disabled={isClosePending}
-                onClick={close}
-                className="aria-disabled:text-faint aria-disabled:border-muted"
-              >
-                닫기
-              </Button>
-            </Tooltip>
-          )}
-
-          {/* 빨간 글자, 이슈가 있으면 흐리고 툴팁 */}
-          <Tooltip
-            content={canDelete ? undefined : `이슈 ${issueCount}개가 있어 삭제할 수 없습니다`}
-          >
-            <Button
-              size="sm"
-              aria-disabled={canDelete ? undefined : true}
-              disabled={isRemovePending}
-              onClick={remove}
-              className="text-coral aria-disabled:border-muted aria-disabled:opacity-50"
-            >
-              삭제
-            </Button>
-          </Tooltip>
+          <MilestoneDeleteButton
+            milestone={milestone}
+            issueCount={issueCount}
+            onIssuesStale={onIssuesStale}
+            onDeleted={onDeleted}
+          />
         </div>
       </div>
     </div>

@@ -16,7 +16,7 @@ interface SummarizeMilestoneIssuesParams {
 }
 
 // 마일스톤 하나의 이슈 요약
-interface MilestoneIssueSummary {
+export interface MilestoneIssueSummary {
   doneCount: number;
   totalCount: number;
   openIssueNumbers: number[];
@@ -35,7 +35,6 @@ export function summarizeMilestoneIssues({
   milestoneId,
 }: SummarizeMilestoneIssuesParams): MilestoneIssueSummary {
   const ownIssues = issues.filter((issue) => issue.milestoneId === milestoneId);
-
   const orderedIssues = ownIssues.sort(
     (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.number - b.number,
   );

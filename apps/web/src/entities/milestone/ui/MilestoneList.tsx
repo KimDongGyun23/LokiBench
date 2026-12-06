@@ -2,6 +2,7 @@ import type { Issue, Project } from '@lokibench/shared/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
+import { filterMilestones } from '@/entities/milestone/lib/filter-milestones';
 import type { MilestoneFilter } from '@/entities/milestone/model/types';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
@@ -94,17 +95,9 @@ export function MilestoneList({ project, filter, issues, onIssuesStale }: Milest
     );
   }
 
-  // 필터에 맞는 마일스톤만 남김 (순서는 서버가 준 그대로)
-  const filteredMilestones = milestones.filter((milestone) => {
-    const isClosed = milestone.closedAt !== null;
-    if (filter === 'open') return !isClosed;
-    if (filter === 'closed') return isClosed;
-    return true;
-  });
-
   return (
     <MilestoneTable
-      milestones={filteredMilestones}
+      milestones={filterMilestones({ milestones, filter })}
       issues={isPlaceholderData ? undefined : issues}
       emptyLabel={EMPTY_FILTER_LABEL[filter]}
       onIssuesStale={onIssuesStale}

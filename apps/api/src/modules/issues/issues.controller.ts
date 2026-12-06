@@ -2,10 +2,22 @@ import {
   createIssueRequestSchema,
   type Issue as IssueResponse,
   listIssuesQuerySchema,
+  moveIssueRequestSchema,
   type OpenIssueCount as OpenIssueCountResponse,
   updateIssueRequestSchema,
 } from '@lokibench/shared/contracts';
-import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 
 import { toIssueResponse } from './issue.mapper';
@@ -15,9 +27,10 @@ import { IssuesService } from './issues.service';
 class CreateIssueDto extends createZodDto(createIssueRequestSchema) {}
 class ListIssuesQueryDto extends createZodDto(listIssuesQuerySchema) {}
 class UpdateIssueDto extends createZodDto(updateIssueRequestSchema) {}
+class MoveIssueDto extends createZodDto(moveIssueRequestSchema) {}
 
 /**
- * 이슈 만들기, 조회, 수정, 열린 이슈 수 경로를 연다. (/api/issues)
+ * 이슈 만들기, 조회, 수정, 보드 이동, 열린 이슈 수 경로를 연다. (/api/issues)
  */
 @Controller('issues')
 export class IssuesController {
@@ -53,6 +66,17 @@ export class IssuesController {
     @Body() body: UpdateIssueDto,
   ): Promise<IssueResponse> {
     const issue = await this.service.update(id, body);
+    return toIssueResponse(issue);
+  }
+
+  // 새 자원을 만들지 않는 동작이라 201이 아닌 200으로 답함
+  @Post(':id/move')
+  @HttpCode(HttpStatus.OK)
+  async move(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: MoveIssueDto,
+  ): Promise<IssueResponse> {
+    const issue = await this.service.move(id, body);
     return toIssueResponse(issue);
   }
 }

@@ -91,6 +91,28 @@ async function readOpenCounts() {
   return z.array(openIssueCountSchema).parse(response.body);
 }
 
+// 프로젝트에 빈 칸의 마일스톤을 만들고 계약 모양인지 확인한 마일스톤을 돌려줌
+async function addMilestone(projectId: number, title = '12월 정리') {
+  const response = await request(server).post('/api/milestones').send({
+    projectId,
+    title,
+    startDate: null,
+    due: null,
+    background: '',
+    solution: '',
+    expectedEffect: '',
+    memo: '',
+  });
+  expect(response.status).toBe(201);
+  return milestoneSchema.parse(response.body);
+}
+
+// 마일스톤을 닫음 (닫을 수 있는 상태여야 함)
+async function closeMilestone(milestoneId: number) {
+  const response = await request(server).post(`/api/milestones/${milestoneId}/close`);
+  expect(response.status).toBe(200);
+}
+
 describe('이슈 만들기', () => {
   test('입력 실수를 허용하기 위해 앞뒤 공백을 지운 제목으로 저장하고 번호 1의 TODO 이슈로 시작한다', async () => {
     // Given
@@ -501,28 +523,6 @@ describe('열린 이슈 수', () => {
 });
 
 describe('이슈의 마일스톤', () => {
-  // 프로젝트에 빈 칸의 마일스톤을 만들고 계약 모양인지 확인한 마일스톤을 돌려줌
-  async function addMilestone(projectId: number, title = '12월 정리') {
-    const response = await request(server).post('/api/milestones').send({
-      projectId,
-      title,
-      startDate: null,
-      due: null,
-      background: '',
-      solution: '',
-      expectedEffect: '',
-      memo: '',
-    });
-    expect(response.status).toBe(201);
-    return milestoneSchema.parse(response.body);
-  }
-
-  // 마일스톤을 닫음 (닫을 수 있는 상태여야 함)
-  async function closeMilestone(milestoneId: number) {
-    const response = await request(server).post(`/api/milestones/${milestoneId}/close`);
-    expect(response.status).toBe(200);
-  }
-
   // 마일스톤에 든 이슈를 만듦
   function postIssueInMilestone(projectId: number, milestoneId: number) {
     return request(server)
@@ -719,5 +719,86 @@ describe('보드 열 안 순서', () => {
 
     // Then
     expect(ids).toEqual([second.id, first.id]);
+  });
+});
+
+describe('보드 이동', () => {
+  // 이슈를 옮기는 요청을 보냄
+  function postMove(id: number, body: Record<string, unknown>) {
+    return request(server).post(`/api/issues/${id}/move`).send(body);
+  }
+
+  // 이슈를 옮기고 계약 모양인지 확인한 이슈를 돌려줌
+  async function moveIssue(id: number, body: Record<string, unknown>) {
+    const response = await postMove(id, body);
+    expect(response.status).toBe(200);
+    return issueSchema.parse(response.body);
+  }
+
+  test('드래그로 흐름을 따라 옮기도록 이웃한 IN_PROGRESS로 옮기면 상태를 바꾸고 이력을 한 줄 남긴다', async () => {
+    // Given
+    const project = await addProject('독서 기록');
+    const issue = await addIssue(project.id, '읽은 책 별점 입력');
+
+    // When
+    const moved = await moveIssue(issue.id, { status: 'IN_PROGRESS', milestoneId: null });
+
+    // Then
+    expect(moved.status).toBe('IN_PROGRESS');
+    expect(await readEventKinds(issue.id)).toEqual(['CREATED', 'STATUS']);
+    await expectStatusClockInSync(issue.id);
+  });
+
+  test('드래그로 단계를 건너뛰지 않도록 TODO에서 DONE으로 옮기면 ISSUE_TRANSITION_NOT_ALLOWED를 주고 그대로 둔다', async () => {
+    // Given
+    const project = await addProject('독서 기록');
+    const issue = await addIssue(project.id, '읽은 책 별점 입력');
+
+    // When
+    const response = await postMove(issue.id, { status: 'DONE', milestoneId: null });
+
+    // Then
+    expect(response.status).toBe(409);
+    expect(errorResponseSchema.parse(response.body).code).toBe('ISSUE_TRANSITION_NOT_ALLOWED');
+    expect(await readEventKinds(issue.id)).toEqual(['CREATED']);
+  });
+
+  test('다른 레인으로 끌어 마일스톤을 바꿀 수 있도록 열린 마일스톤으로 옮기면 넣고 이력과 상태 시각은 그대로 둔다', async () => {
+    // Given
+    const project = await addProject('독서 기록');
+    const issue = await addIssue(project.id, '읽은 책 별점 입력');
+    const milestone = await addMilestone(project.id);
+
+    // When
+    const moved = await moveIssue(issue.id, { status: 'TODO', milestoneId: milestone.id });
+
+    // Then
+    expect(moved.milestoneId).toBe(milestone.id);
+    expect(moved.statusChangedAt).toBe(issue.statusChangedAt);
+    expect(await readEventKinds(issue.id)).toEqual(['CREATED']);
+  });
+
+  test('닫힌 마일스톤에 할 일이 생기지 않도록 닫힌 마일스톤으로 옮기면 MILESTONE_CLOSED를 준다', async () => {
+    // Given
+    const project = await addProject('독서 기록');
+    const issue = await addIssue(project.id, '읽은 책 별점 입력');
+    const milestone = await addMilestone(project.id);
+    await closeMilestone(milestone.id);
+
+    // When
+    const response = await postMove(issue.id, { status: 'TODO', milestoneId: milestone.id });
+
+    // Then
+    expect(response.status).toBe(409);
+    expect(errorResponseSchema.parse(response.body).code).toBe('MILESTONE_CLOSED');
+  });
+
+  test('없는 이슈를 화면이 구분하도록 없는 id를 옮기면 ISSUE_NOT_FOUND를 준다', async () => {
+    // When
+    const response = await postMove(999, { status: 'TODO', milestoneId: null });
+
+    // Then
+    expect(response.status).toBe(404);
+    expect(errorResponseSchema.parse(response.body).code).toBe('ISSUE_NOT_FOUND');
   });
 });

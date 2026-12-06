@@ -78,6 +78,13 @@ export interface UpdateIssueInput {
   now: Date;
 }
 
+// service가 repository에 보드 이동을 맡길 때 넘기는 값
+export interface MoveIssueInput {
+  id: number;
+  move: IssueMove;
+  now: Date;
+}
+
 // controller가 service에 새 이슈를 요청할 때 넘기는 값 (마감과 마일스톤이 없으면 비워 둠)
 export interface CreateIssueCommand {
   projectId: number;

@@ -2,7 +2,7 @@ import type { Issue, Milestone } from '@lokibench/shared/contracts';
 import { Link2 } from 'lucide-react';
 import { Link } from 'react-router';
 
-import { summarizeMilestoneIssues } from '@/domains/milestones/utils/summarize-milestone-issues';
+import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
 import { cn } from '@/shared/lib/cn';
 import { formatMonthDay } from '@/shared/lib/date';
 

@@ -3,7 +3,7 @@ import { Columns3, Flag, Grid3x3, LayoutGrid, Settings2, Sun } from 'lucide-reac
 import type { ReactNode } from 'react';
 import { NavLink } from 'react-router';
 
-import { useMilestonesLinkProjectId } from '@/domains/milestones/hooks/useMilestonesLinkProjectId';
+import { useMilestonesLinkProjectId } from '@/entities/milestone/lib/useMilestonesLinkProjectId';
 import { projectQueries } from '@/entities/project/api/query-options';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { cn } from '@/shared/lib/cn';

@@ -2,8 +2,8 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
 
-import type { MilestoneFilter } from '@/domains/milestones/milestone.types';
-import { milestoneQueries } from '@/domains/milestones/query-options';
+import { milestoneQueries } from '@/entities/milestone/api/query-options';
+import type { MilestoneFilter } from '@/entities/milestone/model/types';
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
 

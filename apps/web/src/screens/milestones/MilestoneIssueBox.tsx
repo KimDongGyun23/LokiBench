@@ -2,7 +2,7 @@ import type { Issue, Milestone } from '@lokibench/shared/contracts';
 import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
 import { useId, useState } from 'react';
 
-import { summarizeMilestoneIssues } from '@/domains/milestones/utils/summarize-milestone-issues';
+import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
 import { IssueFormDialog, type IssueFormTarget } from '@/features/issue-form/IssueFormDialog';
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';

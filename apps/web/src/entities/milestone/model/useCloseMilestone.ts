@@ -1,7 +1,7 @@
 import { type Milestone, milestoneHasOpenIssuesDetailsSchema } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 
-import { milestoneMutations } from '@/domains/milestones/mutation-options';
+import { milestoneMutations } from '@/entities/milestone/api/mutation-options';
 import { ApiError } from '@/shared/api/api-client';
 import { notify } from '@/shared/ui/toast/notify';
 
@@ -56,34 +56,36 @@ export function useCloseMilestone({
   onIssuesStale,
 }: UseCloseMilestoneParams) {
   const { id, title } = milestone;
-  const canClose = openIssueNumbers.length === 0;
-
   const { mutateAsync: closeMilestone, isPending } = useMutation(milestoneMutations.close());
+
+  const canClose = openIssueNumbers.length === 0;
 
   const close = async () => {
     if (!canClose) {
-      notify.error(buildCloseRejectedMessage({ openIssueNumbers }), { duration: 'long' });
+      const rejectedMessage = buildCloseRejectedMessage({ openIssueNumbers });
+      notify.error(rejectedMessage, { duration: 'long' });
       return;
     }
 
     try {
       await closeMilestone(id);
     } catch (error) {
-      // 서버가 준 열린 이슈 번호로 거부를 알림
       const isOpenIssuesRejected =
         error instanceof ApiError && error.code === 'MILESTONE_HAS_OPEN_ISSUES';
       const { success, data } = milestoneHasOpenIssuesDetailsSchema.safeParse(
         isOpenIssuesRejected ? error.details : undefined,
       );
-      if (success) {
-        notify.error(buildCloseRejectedMessage({ openIssueNumbers: data.openIssueNumbers }), {
-          duration: 'long',
-        });
-        onIssuesStale();
+
+      if (!success) {
+        notify.error('마일스톤을 닫지 못했습니다. 다시 시도해 주세요.');
         return;
       }
 
-      notify.error('마일스톤을 닫지 못했습니다. 다시 시도해 주세요.');
+      // 서버가 준 열린 이슈 번호로 거부를 알림
+      const rejectedMessage = buildCloseRejectedMessage(data);
+      notify.error(rejectedMessage, { duration: 'long' });
+      onIssuesStale();
+
       return;
     }
 

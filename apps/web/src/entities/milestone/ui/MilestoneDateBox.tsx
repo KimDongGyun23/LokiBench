@@ -1,7 +1,7 @@
+import type { UpdateMilestoneRequest } from '@lokibench/shared/contracts';
 import { useId } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 
-import type { MilestoneFormValues } from '@/domains/milestones/milestone.types';
 import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { FieldError } from '@/shared/ui/Field';
@@ -29,7 +29,7 @@ export function MilestoneDateBox({ createdAt, closedAt }: MilestoneDateBoxProps)
   const {
     control,
     formState: { errors },
-  } = useFormContext<MilestoneFormValues>();
+  } = useFormContext<UpdateMilestoneRequest>();
   const startError = errors.startDate?.message;
   const hasStartError = startError !== undefined;
 

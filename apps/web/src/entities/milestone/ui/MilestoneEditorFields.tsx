@@ -1,8 +1,8 @@
+import type { UpdateMilestoneRequest } from '@lokibench/shared/contracts';
 import { MILESTONE_TEXT_MAX_LENGTH, MILESTONE_TITLE_MAX_LENGTH } from '@lokibench/shared/values';
 import { type ComponentProps, useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 
-import type { MilestoneFormValues } from '@/domains/milestones/milestone.types';
 import { cn } from '@/shared/lib/cn';
 import { FieldError } from '@/shared/ui/Field';
 import { Input } from '@/shared/ui/Input';
@@ -70,7 +70,7 @@ export function MilestoneEditorFields({ placeholders }: MilestoneEditorFieldsPro
   const {
     register,
     formState: { errors },
-  } = useFormContext<MilestoneFormValues>();
+  } = useFormContext<UpdateMilestoneRequest>();
   const titleError = errors.title?.message;
   const hasTitleError = titleError !== undefined;
   const placeholder = PLACEHOLDERS[placeholders];

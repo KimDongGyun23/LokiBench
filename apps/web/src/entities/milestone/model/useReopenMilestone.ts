@@ -1,7 +1,7 @@
 import type { Milestone } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 
-import { milestoneMutations } from '@/domains/milestones/mutation-options';
+import { milestoneMutations } from '@/entities/milestone/api/mutation-options';
 import { notify } from '@/shared/ui/toast/notify';
 
 // 재오픈에 넘기는 값

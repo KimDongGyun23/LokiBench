@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { matchPath, useLocation } from 'react-router';
 
-import { milestoneQueries } from '@/domains/milestones/query-options';
+import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { parseUrlId } from '@/shared/lib/parse-url-id';
 
 // 마일스톤 상세 주소 (new는 상세가 아니라 만들기 화면)

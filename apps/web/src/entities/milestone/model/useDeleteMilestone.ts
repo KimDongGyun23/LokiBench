@@ -1,7 +1,7 @@
 import { type Milestone, milestoneHasIssuesDetailsSchema } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 
-import { milestoneMutations } from '@/domains/milestones/mutation-options';
+import { milestoneMutations } from '@/entities/milestone/api/mutation-options';
 import { ApiError } from '@/shared/api/api-client';
 import { notify } from '@/shared/ui/toast/notify';
 
@@ -54,27 +54,29 @@ export function useDeleteMilestone({
 
   const remove = async () => {
     if (!canDelete) {
-      notify.error(buildDeleteRejectedMessage({ issueCount }), { duration: 'long' });
+      const rejectedMessage = buildDeleteRejectedMessage({ issueCount });
+      notify.error(rejectedMessage, { duration: 'long' });
       return;
     }
 
     try {
       await removeMilestone(id);
     } catch (error) {
-      // 서버가 준 이슈 수로 거부를 알림
       const isIssuesRejected = error instanceof ApiError && error.code === 'MILESTONE_HAS_ISSUES';
       const { success, data } = milestoneHasIssuesDetailsSchema.safeParse(
         isIssuesRejected ? error.details : undefined,
       );
-      if (success) {
-        notify.error(buildDeleteRejectedMessage({ issueCount: data.issueCount }), {
-          duration: 'long',
-        });
-        onIssuesStale();
+
+      if (!success) {
+        notify.error('마일스톤을 삭제하지 못했습니다. 다시 시도해 주세요.');
         return;
       }
 
-      notify.error('마일스톤을 삭제하지 못했습니다. 다시 시도해 주세요.');
+      // 서버가 준 이슈 수로 거부를 알림
+      const rejectedMessage = buildDeleteRejectedMessage(data);
+      notify.error(rejectedMessage, { duration: 'long' });
+      onIssuesStale();
+
       return;
     }
 

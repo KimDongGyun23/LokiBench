@@ -1,8 +1,8 @@
 import type { Issue, Project } from '@lokibench/shared/contracts';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 
-import type { MilestoneFilter } from '@/domains/milestones/milestone.types';
-import { milestoneQueries } from '@/domains/milestones/query-options';
+import { milestoneQueries } from '@/entities/milestone/api/query-options';
+import type { MilestoneFilter } from '@/entities/milestone/model/types';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';

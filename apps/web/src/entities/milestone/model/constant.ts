@@ -1,7 +1,7 @@
-import type { MilestoneFormValues } from './milestone.types';
+import type { UpdateMilestoneRequest } from '@lokibench/shared/contracts';
 
 // 새 마일스톤 폼의 처음 값
-export const DEFAULT_MILESTONE_FORM_VALUES: MilestoneFormValues = {
+export const DEFAULT_MILESTONE_FORM_VALUES: UpdateMilestoneRequest = {
   title: '',
   startDate: null,
   due: null,

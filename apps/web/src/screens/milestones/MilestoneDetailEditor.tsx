@@ -3,16 +3,16 @@ import {
   type Issue,
   type Milestone,
   type Project,
+  type UpdateMilestoneRequest,
   updateMilestoneRequestSchema,
 } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { type KeyboardEvent, useEffect } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 
-import { MilestoneDateBox } from '@/domains/milestones/components/MilestoneDateBox';
-import { MilestoneEditorFields } from '@/domains/milestones/components/MilestoneEditorFields';
-import type { MilestoneFormValues } from '@/domains/milestones/milestone.types';
-import { milestoneMutations } from '@/domains/milestones/mutation-options';
+import { milestoneMutations } from '@/entities/milestone/api/mutation-options';
+import { MilestoneDateBox } from '@/entities/milestone/ui/MilestoneDateBox';
+import { MilestoneEditorFields } from '@/entities/milestone/ui/MilestoneEditorFields';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { ApiError } from '@/shared/api/api-client';
 import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
@@ -63,7 +63,7 @@ export function MilestoneDetailEditor({
   );
 
   // 지금 값에서 편집을 시작함 (폼에 없는 칸은 검사가 보내기 전에 버림)
-  const form = useForm<MilestoneFormValues>({
+  const form = useForm<UpdateMilestoneRequest>({
     resolver: zodResolver(updateMilestoneRequestSchema),
     defaultValues: milestone,
   });
@@ -77,7 +77,7 @@ export function MilestoneDetailEditor({
 
   const { dialogProps } = useLeaveGuard({ isDirty });
 
-  const handleValidSubmit = async (values: MilestoneFormValues) => {
+  const handleValidSubmit = async (values: UpdateMilestoneRequest) => {
     // 바뀐 것이 없으면 요청 없이 보기로 (렌더 때 받은 isDirty는 같은 키 입력에서 달력이 고른 날짜를 놓쳐서 지금 상태를 읽음)
     const hasChanges = updateMilestoneRequestSchema
       .keyof()

@@ -3,9 +3,9 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useSearchParams } from 'react-router';
 
 import { issueQueries } from '@/domains/issues/api/query-options';
-import { MilestoneList, MilestonesSkeleton } from '@/domains/milestones/components/MilestoneList';
-import { MilestoneToolbarActions } from '@/domains/milestones/components/MilestoneToolbarActions';
-import type { MilestoneFilter } from '@/domains/milestones/milestone.types';
+import type { MilestoneFilter } from '@/entities/milestone/model/types';
+import { MilestoneList, MilestonesSkeleton } from '@/entities/milestone/ui/MilestoneList';
+import { MilestoneToolbarActions } from '@/entities/milestone/ui/MilestoneToolbarActions';
 import { projectQueries } from '@/entities/project/api/query-options';
 import { ProjectSelect } from '@/entities/project/ui/ProjectSelect';
 import { Button } from '@/shared/ui/Button';

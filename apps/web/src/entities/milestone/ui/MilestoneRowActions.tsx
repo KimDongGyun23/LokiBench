@@ -1,8 +1,8 @@
 import type { Milestone } from '@lokibench/shared/contracts';
 
-import { useCloseMilestone } from '@/domains/milestones/hooks/useCloseMilestone';
-import { useDeleteMilestone } from '@/domains/milestones/hooks/useDeleteMilestone';
-import { useReopenMilestone } from '@/domains/milestones/hooks/useReopenMilestone';
+import { useCloseMilestone } from '@/entities/milestone/model/useCloseMilestone';
+import { useDeleteMilestone } from '@/entities/milestone/model/useDeleteMilestone';
+import { useReopenMilestone } from '@/entities/milestone/model/useReopenMilestone';
 import { Button } from '@/shared/ui/Button';
 import { Tooltip } from '@/shared/ui/Tooltip';
 

@@ -2,6 +2,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import {
   type Milestone,
   type Project,
+  type UpdateMilestoneRequest,
   updateMilestoneRequestSchema,
 } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
@@ -9,11 +10,10 @@ import { type KeyboardEvent, useEffect } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 
-import { MilestoneDateBox } from '@/domains/milestones/components/MilestoneDateBox';
-import { MilestoneEditorFields } from '@/domains/milestones/components/MilestoneEditorFields';
-import { DEFAULT_MILESTONE_FORM_VALUES } from '@/domains/milestones/milestone.constant';
-import type { MilestoneFormValues } from '@/domains/milestones/milestone.types';
-import { milestoneMutations } from '@/domains/milestones/mutation-options';
+import { milestoneMutations } from '@/entities/milestone/api/mutation-options';
+import { DEFAULT_MILESTONE_FORM_VALUES } from '@/entities/milestone/model/constant';
+import { MilestoneDateBox } from '@/entities/milestone/ui/MilestoneDateBox';
+import { MilestoneEditorFields } from '@/entities/milestone/ui/MilestoneEditorFields';
 import { ProjectSelect } from '@/entities/project/ui/ProjectSelect';
 import { ApiError } from '@/shared/api/api-client';
 import { isSaveKey } from '@/shared/lib/keyboard';
@@ -44,7 +44,7 @@ export function NewMilestoneForm({ projects, project, onProjectChange }: NewMile
   const navigate = useNavigate();
   const { mutate: createMilestone, isPending } = useMutation(milestoneMutations.create());
 
-  const form = useForm<MilestoneFormValues>({
+  const form = useForm<UpdateMilestoneRequest>({
     resolver: zodResolver(updateMilestoneRequestSchema),
     defaultValues: DEFAULT_MILESTONE_FORM_VALUES,
   });
@@ -57,7 +57,7 @@ export function NewMilestoneForm({ projects, project, onProjectChange }: NewMile
 
   const { dialogProps, allowNextNavigation } = useLeaveGuard({ isDirty });
 
-  const handleValidSubmit = (values: MilestoneFormValues) => {
+  const handleValidSubmit = (values: UpdateMilestoneRequest) => {
     // 같은 이름 오류에 실을 프로젝트 (만드는 사이 바꿔도 보낸 프로젝트로 알림)
     const { id: projectId, name: projectName } = project;
 

@@ -1,6 +1,6 @@
 import type { Milestone } from '@lokibench/shared/contracts';
 
-import { NO_MILESTONE_VALUE } from '@/domains/milestones/milestone.constant';
+import { NO_MILESTONE_VALUE } from '@/entities/milestone/model/constant';
 import type { SelectOption } from '@/shared/ui/Select';
 
 // 마일스톤 메뉴를 만들 때 넘기는 값

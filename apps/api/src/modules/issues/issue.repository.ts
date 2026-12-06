@@ -2,6 +2,7 @@ import type {
   CreateIssueInput,
   Issue,
   IssueEvent,
+  MoveIssueInput,
   OpenIssueCount,
   UpdateIssueInput,
 } from './issue.model';
@@ -20,9 +21,13 @@ export abstract class IssueRepository {
   // 없는 이슈면 null, 바뀐 것이 없으면 지금 이슈, 규칙을 어기면 DomainError
   abstract update(input: UpdateIssueInput): Promise<Issue | null>;
 
+  // 이슈를 읽어 보드 이동 규칙을 적용하고 바뀐 이슈와 상태 변경 이력을 함께 저장함
+  // 없는 이슈면 null, 규칙을 어기면 DomainError
+  abstract move(input: MoveIssueInput): Promise<Issue | null>;
+
   abstract findById(id: number): Promise<Issue | null>;
 
-  // 번호 오름차순으로 줌 (없는 프로젝트면 빈 배열)
+  // 보드 열 안 순서대로 줌: 상태를 바꾼 시각 오름차순, 같으면 id순 (없는 프로젝트면 빈 배열)
   abstract findByProject(projectId: number): Promise<Issue[]>;
 
   abstract findLastEvents(issueId: number, limit: number): Promise<IssueEvent[]>;

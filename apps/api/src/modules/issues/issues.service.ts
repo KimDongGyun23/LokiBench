@@ -3,7 +3,13 @@ import { Injectable } from '@nestjs/common';
 import { DomainError } from '@/errors/domain-error';
 import { ProjectRepository } from '@/modules/projects/project.repository';
 
-import type { CreateIssueCommand, Issue, IssueChanges, OpenIssueCount } from './issue.model';
+import type {
+  CreateIssueCommand,
+  Issue,
+  IssueChanges,
+  IssueMove,
+  OpenIssueCount,
+} from './issue.model';
 import { IssueRepository } from './issue.repository';
 
 /**
@@ -70,7 +76,24 @@ export class IssuesService {
   }
 
   /**
-   * 프로젝트의 이슈를 번호순으로 준다.
+   * 보드에서 끌어 옮긴 자리로 이슈의 상태와 마일스톤을 바꾼다.
+   *
+   * - 이웃한 상태로만 옮길 수 있고, 닫힌 이슈는 다른 마일스톤으로 갈 수 없다
+   *
+   * @param id 옮길 이슈 id
+   * @param move 옮긴 뒤의 상태와 마일스톤
+   * @returns 옮긴 이슈
+   * @throws {DomainError} ISSUE_NOT_FOUND, ISSUE_CLOSED, ISSUE_TRANSITION_NOT_ALLOWED, MILESTONE_NOT_FOUND, MILESTONE_PROJECT_MISMATCH, MILESTONE_CLOSED
+   */
+  async move(id: number, move: IssueMove): Promise<Issue> {
+    const moved = await this.repository.move({ id, move, now: new Date() });
+    if (!moved) throw new DomainError('ISSUE_NOT_FOUND');
+
+    return moved;
+  }
+
+  /**
+   * 프로젝트의 이슈를 보드 열 안 순서(상태를 바꾼 시각, id)대로 준다.
    *
    * @param projectId 프로젝트 id (없는 프로젝트면 빈 배열)
    * @returns 그 프로젝트의 이슈 목록

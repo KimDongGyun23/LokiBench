@@ -310,24 +310,25 @@ describe('이슈 읽기', () => {
 });
 
 describe('프로젝트의 이슈 목록 읽기', () => {
-  test('목록이 번호 순서를 지키도록 그 프로젝트의 이슈만 번호 오름차순으로 준다', async () => {
-    // Given: 행을 넣은 순서와 번호 순서가 다르고, 다른 프로젝트의 이슈가 섞임
+  test('보드 열에 들어온 순서대로 쌓이도록 그 프로젝트의 이슈만 상태를 바꾼 시각순으로, 같으면 id순으로 준다', async () => {
+    // Given: 번호 순서와 상태 시각 순서가 다르고, 시각이 같은 두 행과 다른 프로젝트의 이슈가 섞임
     await dataSource.query(
       `INSERT INTO projects (name, color, created_at)
        VALUES ('가계부', 'teal', '2026-11-01T00:00:00.000Z')`,
     );
     await dataSource.query(
       `INSERT INTO issues (project_id, number, title, status, status_changed_at, created_at)
-       VALUES (1, 5, '독서 목표 설정', 'TODO', '${NOW.toISOString()}', '${NOW.toISOString()}'),
-              (2, 3, '이번 달 영수증 정리', 'TODO', '${NOW.toISOString()}', '${NOW.toISOString()}'),
-              (1, 2, '읽은 책 별점 입력', 'TODO', '${NOW.toISOString()}', '${NOW.toISOString()}')`,
+       VALUES (1, 2, '읽은 책 별점 입력', 'TODO', '2026-11-22T10:00:00.000Z', '${NOW.toISOString()}'),
+              (2, 3, '이번 달 영수증 정리', 'TODO', '2026-11-22T08:00:00.000Z', '${NOW.toISOString()}'),
+              (1, 5, '독서 목표 설정', 'TODO', '2026-11-22T09:00:00.000Z', '${NOW.toISOString()}'),
+              (1, 7, '서평 초안', 'TODO', '2026-11-22T09:00:00.000Z', '${NOW.toISOString()}')`,
     );
 
     // When
     const issues = await repository.findByProject(1);
 
     // Then
-    expect(issues.map((issue) => issue.number)).toEqual([2, 5]);
+    expect(issues.map((issue) => issue.number)).toEqual([5, 7, 2]);
   });
 
   test('없는 프로젝트를 오류 없이 다루도록 이슈가 없으면 빈 배열을 준다', async () => {

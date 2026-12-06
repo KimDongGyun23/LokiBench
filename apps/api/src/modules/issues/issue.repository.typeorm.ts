@@ -18,11 +18,12 @@ import type {
   CreateIssueInput,
   Issue,
   IssueEvent,
+  MoveIssueInput,
   OpenIssueCount,
   UpdateIssueInput,
 } from './issue.model';
 import { IssueRepository } from './issue.repository';
-import { applyIssueUpdate, assertIssueFitsMilestone } from './issue.rules';
+import { applyIssueMove, applyIssueUpdate, assertIssueFitsMilestone } from './issue.rules';
 import { IssueCounterEntity } from './issue-counter.entity';
 import { IssueEventEntity } from './issue-event.entity';
 
@@ -112,6 +113,26 @@ export class TypeOrmIssueRepository extends IssueRepository {
     return this.write(updateIssue);
   }
 
+  async move({ id, move, now }: MoveIssueInput): Promise<Issue | null> {
+    const moveIssue = async (manager: EntityManager): Promise<Issue | null> => {
+      const entity = await manager.findOneBy(IssueEntity, { id });
+      if (!entity) return null;
+
+      const { issue, event } = applyIssueMove(toIssueModel(entity), move, now);
+      await this.assertFitsMilestone({ manager, milestoneId: issue.milestoneId, issue });
+      await manager.update(IssueEntity, { id }, toIssueEntityUpdate(issue));
+
+      // 상태가 바뀌었을 때만 이력을 남김
+      if (event !== null) {
+        await manager.insert(IssueEventEntity, toStatusEventEntity({ issueId: id, event }));
+      }
+
+      return issue;
+    };
+
+    return this.write(moveIssue);
+  }
+
   async findById(id: number): Promise<Issue | null> {
     const entity = await this.read((manager) => manager.findOneBy(IssueEntity, { id }));
     return entity && toIssueModel(entity);
@@ -119,7 +140,10 @@ export class TypeOrmIssueRepository extends IssueRepository {
 
   async findByProject(projectId: number): Promise<Issue[]> {
     const entities = await this.read((manager) =>
-      manager.find(IssueEntity, { where: { projectId }, order: { number: 'ASC' } }),
+      manager.find(IssueEntity, {
+        where: { projectId },
+        order: { statusChangedAt: 'ASC', id: 'ASC' },
+      }),
     );
     return entities.map(toIssueModel);
   }

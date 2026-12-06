@@ -25,3 +25,11 @@ export type IssueErrorCode = (typeof ISSUE_ERROR_CODES)[number];
 
 // 이슈 제목 최대 길이
 export const ISSUE_TITLE_MAX_LENGTH = 200;
+
+// 보드에서 끌어 옮길 수 있는 다음 상태 (이웃한 상태만, 닫힌 이슈는 TODO로만 다시 엶)
+export const ISSUE_BOARD_NEXT_STATUSES: Record<IssueStatus, readonly IssueStatus[]> = {
+  TODO: ['IN_PROGRESS'],
+  IN_PROGRESS: ['TODO', 'IN_REVIEW'],
+  IN_REVIEW: ['IN_PROGRESS', 'DONE'],
+  DONE: ['TODO'],
+};

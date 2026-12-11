@@ -69,3 +69,47 @@ export function formatMonthDay({ date, today }: FormatMonthDayParams): string {
   if (year === today.getFullYear()) return `${month}/${day}`;
   return `${year}/${month}/${day}`;
 }
+
+// 마감 D-n 표기의 색 (남음, 오늘 마감, 지남)
+export type DdayTone = 'normal' | 'today' | 'overdue';
+
+// 마감 D-n 표기를 만들 때 넘기는 값
+interface FormatDdayParams {
+  due: string;
+  today: Date;
+}
+
+// 마감 D-n 표기와 그 색
+interface Dday {
+  label: string;
+  tone: DdayTone;
+}
+
+// 하루의 밀리초
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * 마감까지 남은 날을 D-n 표기로 쓴다.
+ *
+ * - n = 마감일 - 오늘 (둘 다 로컬 날짜, 오늘의 시각은 보지 않음)
+ * - 날 수는 UTC 자정끼리 빼서 세므로 서머타임으로 하루가 23시간이어도 어긋나지 않는다
+ *
+ * @param params.due 마감 날짜 문자열 (YYYY-MM-DD)
+ * @param params.today 오늘
+ * @returns 표기와 색
+ * @example
+ * // 오늘이 2026-11-28일 때
+ * formatDday({ due: '2026-11-29', today }); // { label: 'D-1', tone: 'normal' }
+ * formatDday({ due: '2026-11-28', today }); // { label: 'D-DAY', tone: 'today' }
+ * formatDday({ due: '2026-11-27', today }); // { label: 'D+1', tone: 'overdue' }
+ */
+export function formatDday({ due, today }: FormatDdayParams): Dday {
+  const { year, month, day } = toDateParts(due);
+  const dueTime = Date.UTC(year, month - 1, day);
+  const todayTime = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
+  const daysLeft = Math.round((dueTime - todayTime) / DAY_MS);
+
+  if (daysLeft > 0) return { label: `D-${daysLeft}`, tone: 'normal' };
+  if (daysLeft === 0) return { label: 'D-DAY', tone: 'today' };
+  return { label: `D+${-daysLeft}`, tone: 'overdue' };
+}

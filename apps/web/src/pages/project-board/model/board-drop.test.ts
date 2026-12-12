@@ -4,10 +4,10 @@ import { DROP_REJECT_MESSAGE, type DropVerdict, judgeDrop } from './board-drop';
 
 // 같은 레인에서 상태끼리 옮길 때의 판단 (행이 지금 상태, 열이 놓은 상태)
 const SAME_LANE_TABLE: Record<IssueStatus, Record<IssueStatus, DropVerdict>> = {
-  TODO: { TODO: 'same', IN_PROGRESS: 'allowed', IN_REVIEW: 'not-adjacent', DONE: 'not-adjacent' },
-  IN_PROGRESS: { TODO: 'allowed', IN_PROGRESS: 'same', IN_REVIEW: 'allowed', DONE: 'not-adjacent' },
-  IN_REVIEW: { TODO: 'not-adjacent', IN_PROGRESS: 'allowed', IN_REVIEW: 'same', DONE: 'allowed' },
-  DONE: { TODO: 'allowed', IN_PROGRESS: 'not-adjacent', IN_REVIEW: 'not-adjacent', DONE: 'same' },
+  TODO: { TODO: 'same', IN_PROGRESS: 'allowed', IN_REVIEW: 'allowed', DONE: 'allowed' },
+  IN_PROGRESS: { TODO: 'allowed', IN_PROGRESS: 'same', IN_REVIEW: 'allowed', DONE: 'allowed' },
+  IN_REVIEW: { TODO: 'allowed', IN_PROGRESS: 'allowed', IN_REVIEW: 'same', DONE: 'allowed' },
+  DONE: { TODO: 'allowed', IN_PROGRESS: 'allowed', IN_REVIEW: 'allowed', DONE: 'same' },
 };
 
 const SAME_LANE_CASES = ISSUE_STATUSES.flatMap((from) =>
@@ -35,13 +35,13 @@ describe('다른 레인에 놓기', () => {
     ).toBe('allowed');
   });
 
-  test('다른 레인이어도 상태 규칙은 같도록 이웃 아닌 열에 놓으면 거부한다', () => {
+  test('상태와 마일스톤을 한 번에 바꿀 수 있도록 열린 카드를 다른 레인의 다른 열에 놓으면 허용한다', () => {
     expect(
       judgeDrop({
         issue: { status: 'TODO', milestoneId: null },
         to: { status: 'DONE', milestoneId: 2 },
       }),
-    ).toBe('not-adjacent');
+    ).toBe('allowed');
   });
 
   test.each(ISSUE_STATUSES)(
@@ -58,14 +58,8 @@ describe('다른 레인에 놓기', () => {
 });
 
 describe('놓기 거부 문구', () => {
-  test('왜 막혔는지 알도록 이웃 아닌 열은 옮기려던 두 상태를 문구에 담는다', () => {
-    expect(DROP_REJECT_MESSAGE['not-adjacent']({ from: 'TODO', to: 'DONE' })).toBe(
-      'To do에서 Done 열로 바로 옮길 수 없습니다. 이웃한 상태로만 옮깁니다.',
-    );
-  });
-
   test('닫힌 이슈를 다른 레인에 놓으면 마일스톤을 바꿀 수 없다고 알린다', () => {
-    expect(DROP_REJECT_MESSAGE['closed-lane-change']({ from: 'DONE', to: 'DONE' })).toBe(
+    expect(DROP_REJECT_MESSAGE['closed-lane-change']).toBe(
       '닫힌 이슈는 다른 마일스톤으로 옮길 수 없습니다.',
     );
   });

@@ -7,7 +7,7 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { type Issue, issueSchema, moveIssueRequestSchema } from '@lokibench/shared/contracts';
+import { type Issue, issueSchema } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 
@@ -22,6 +22,9 @@ import { IssueCardGhost } from './IssueCard';
 // 카드의 화면 읽기 설명 (끌기는 마우스만 되므로 키보드로 집는 기본 안내를 바꿈)
 const CARD_SCREEN_READER_INSTRUCTIONS =
   '마우스로 끌어 다른 열이나 레인으로 옮깁니다. Enter를 누르면 이슈 수정 창이 열립니다.';
+
+// 열이 싣는 놓을 자리 (상태와 레인의 마일스톤)
+const dropTargetSchema = issueSchema.pick({ status: true, milestoneId: true });
 
 // 이만큼 넘게 움직여야 끌기로 봄 (그보다 짧은 누름은 카드 클릭)
 const DRAG_START_DISTANCE_PX = 4;
@@ -55,17 +58,13 @@ export function BoardDnd({ children }: BoardDndProps) {
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     setDraggingIssue(null);
     const issue = issueSchema.safeParse(active.data.current);
-    const target = moveIssueRequestSchema.safeParse(over?.data.current);
+    const target = dropTargetSchema.safeParse(over?.data.current);
     if (!issue.success || !target.success) return;
 
     const verdict = judgeDrop({ issue: issue.data, to: target.data });
     if (verdict === 'same') return;
     if (verdict !== 'allowed') {
-      const message = DROP_REJECT_MESSAGE[verdict]({
-        from: issue.data.status,
-        to: target.data.status,
-      });
-      notify.error(message, { duration: 'long' });
+      notify.error(DROP_REJECT_MESSAGE[verdict], { duration: 'long' });
       return;
     }
 

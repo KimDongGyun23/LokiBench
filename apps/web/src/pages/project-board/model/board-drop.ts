@@ -1,14 +1,8 @@
 import type { Issue } from '@lokibench/shared/contracts';
-import {
-  CLOSED_ISSUE_STATUS,
-  ISSUE_BOARD_NEXT_STATUSES,
-  type IssueStatus,
-} from '@lokibench/shared/values';
-
-import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
+import { CLOSED_ISSUE_STATUS, type IssueStatus } from '@lokibench/shared/values';
 
 // 카드를 열에 놓았을 때의 판단
-export type DropVerdict = 'same' | 'allowed' | 'not-adjacent' | 'closed-lane-change';
+export type DropVerdict = 'same' | 'allowed' | 'closed-lane-change';
 
 // 놓기를 거부하는 판단
 type RejectedDropVerdict = Exclude<DropVerdict, 'same' | 'allowed'>;
@@ -22,7 +16,7 @@ interface JudgeDropParams {
 /**
  * 카드를 놓은 자리로 옮길 수 있는지 판단한다.
  *
- * - 서버의 옮기기 규칙과 같은 순서로 본다 (닫힌 카드의 레인 바꾸기를 상태보다 먼저 막음)
+ * - 상태는 어느 열로든 옮기고, 닫힌 카드만 다른 레인으로 못 간다 (서버의 수정 규칙과 같음)
  * - 같은 레인 같은 열이면 아무것도 바꾸지 않으므로 요청을 보내지 않게 `same`을 준다
  *
  * @param params.issue 끌고 있는 카드의 상태와 마일스톤
@@ -32,24 +26,11 @@ interface JudgeDropParams {
 export function judgeDrop({ issue, to }: JudgeDropParams): DropVerdict {
   const isLaneChanged = issue.milestoneId !== to.milestoneId;
   if (issue.status === CLOSED_ISSUE_STATUS && isLaneChanged) return 'closed-lane-change';
-
-  if (issue.status === to.status) return isLaneChanged ? 'allowed' : 'same';
-  if (!ISSUE_BOARD_NEXT_STATUSES[issue.status].includes(to.status)) return 'not-adjacent';
+  if (issue.status === to.status && !isLaneChanged) return 'same';
   return 'allowed';
 }
 
-// 거부 문구에 넣을 옮기려던 상태
-interface DropRejectMessageParams {
-  from: IssueStatus;
-  to: IssueStatus;
-}
-
 // 놓기를 거부할 때 보일 문구
-export const DROP_REJECT_MESSAGE: Record<
-  RejectedDropVerdict,
-  (params: DropRejectMessageParams) => string
-> = {
-  'not-adjacent': ({ from, to }) =>
-    `${ISSUE_STATUS_LABEL[from]}에서 ${ISSUE_STATUS_LABEL[to]} 열로 바로 옮길 수 없습니다. 이웃한 상태로만 옮깁니다.`,
-  'closed-lane-change': () => '닫힌 이슈는 다른 마일스톤으로 옮길 수 없습니다.',
+export const DROP_REJECT_MESSAGE: Record<RejectedDropVerdict, string> = {
+  'closed-lane-change': '닫힌 이슈는 다른 마일스톤으로 옮길 수 없습니다.',
 };

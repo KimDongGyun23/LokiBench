@@ -12,7 +12,6 @@ import { IssueCard } from './IssueCard';
 const DROP_VERDICT_CLASS: Record<DropVerdict, string> = {
   same: '',
   allowed: 'bg-sky/10 outline outline-sky',
-  'not-adjacent': 'outline outline-dashed outline-coral',
   'closed-lane-change': 'outline outline-dashed outline-coral',
 };
 

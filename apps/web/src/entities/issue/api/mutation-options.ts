@@ -2,7 +2,6 @@ import {
   type CreateIssueRequest,
   type Issue,
   issueSchema,
-  type MoveIssueRequest,
   type UpdateIssueRequest,
 } from '@lokibench/shared/contracts';
 import { mutationOptions } from '@tanstack/react-query';
@@ -20,7 +19,7 @@ interface UpdateIssueVariables {
 // 보드에서 이슈를 옮길 때 넘길 값 (옮기기 전 이슈와 옮긴 뒤 자리)
 interface MoveIssueVariables {
   issue: Issue;
-  request: MoveIssueRequest;
+  request: Pick<Issue, 'status' | 'milestoneId'>;
 }
 
 // 이슈 변경 설정 모음
@@ -48,8 +47,8 @@ export const issueMutations = {
     mutationOptions({
       mutationKey: [...issueQueries.all(), 'move'],
       mutationFn: ({ issue, request }: MoveIssueVariables) =>
-        apiRequest(`/issues/${issue.id}/move`, issueSchema, {
-          method: 'POST',
+        apiRequest(`/issues/${issue.id}`, issueSchema, {
+          method: 'PATCH',
           body: JSON.stringify(request),
         }),
       // 옮긴 자리를 바로 그리고, 먼저 시작한 목록 받기가 예전 자리로 덮지 않게 멈춤

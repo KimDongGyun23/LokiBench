@@ -101,7 +101,7 @@ describe('보드 이동', () => {
   test('카드가 놓은 자리에 바로 보이도록 응답을 기다리는 동안 캐시의 이슈를 새 상태와 마일스톤으로 바꾼다', async () => {
     // Given
     server.use(
-      http.post('/api/issues/4/move', async () => {
+      http.patch('/api/issues/4', async () => {
         await moveGate.wait();
         return HttpResponse.json({ ...ISSUE, status: 'IN_PROGRESS', milestoneId: 7 });
       }),
@@ -131,7 +131,7 @@ describe('보드 이동', () => {
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date('2026-12-06T03:00:00.000Z'));
     server.use(
-      http.post('/api/issues/4/move', async () => {
+      http.patch('/api/issues/4', async () => {
         await moveGate.wait();
         return HttpResponse.json(ISSUE);
       }),
@@ -156,7 +156,7 @@ describe('보드 이동', () => {
   test('레인만 옮긴 카드가 열 안 제자리에 남도록 상태가 같으면 상태가 바뀐 시각을 그대로 둔다', async () => {
     // Given
     server.use(
-      http.post('/api/issues/4/move', async () => {
+      http.patch('/api/issues/4', async () => {
         await moveGate.wait();
         return HttpResponse.json(ISSUE);
       }),
@@ -182,9 +182,9 @@ describe('보드 이동', () => {
   test('저장되지 않은 이동이 남지 않도록 서버가 거부하면 목록을 다시 받아 서버 자리로 되돌린다', async () => {
     // Given
     server.use(
-      http.post('/api/issues/4/move', () =>
+      http.patch('/api/issues/4', () =>
         HttpResponse.json(
-          { code: 'ISSUE_TRANSITION_NOT_ALLOWED', message: '이 상태로 바꿀 수 없습니다.' },
+          { code: 'ISSUE_CLOSED', message: '끝난 이슈는 상태만 바꿀 수 있습니다.' },
           { status: 409 },
         ),
       ),
@@ -210,7 +210,7 @@ describe('보드 이동', () => {
     // Given: 목록 다시 받기가 예전 서버 값을 들고 붙잡혀 있음
     const refetchGate = createResponseGate();
     server.use(
-      http.post('/api/issues/4/move', async () => {
+      http.patch('/api/issues/4', async () => {
         await moveGate.wait();
         return HttpResponse.json({ ...ISSUE, status: 'IN_PROGRESS' });
       }),
@@ -250,12 +250,12 @@ describe('보드 이동', () => {
     serverIssues = [ISSUE, second];
     const secondGate = createResponseGate();
     server.use(
-      http.post('/api/issues/4/move', async () => {
+      http.patch('/api/issues/4', async () => {
         await moveGate.wait();
         serverIssues = [{ ...ISSUE, status: 'IN_PROGRESS' }, second];
         return HttpResponse.json(serverIssues[0]);
       }),
-      http.post('/api/issues/5/move', async () => {
+      http.patch('/api/issues/5', async () => {
         await secondGate.wait();
         return HttpResponse.json({ ...second, status: 'IN_PROGRESS' });
       }),

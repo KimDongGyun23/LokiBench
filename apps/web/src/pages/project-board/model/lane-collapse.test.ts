@@ -7,6 +7,7 @@ const PROJECT_ID = 3;
 const STORAGE_KEY = 'lokibench.board.collapsed.3';
 
 afterEach(() => {
+  vi.restoreAllMocks();
   localStorage.clear();
 });
 
@@ -41,4 +42,17 @@ describe('레인 접힘 기억', () => {
       expect(readCollapsedLanes(PROJECT_ID)).toEqual(new Set());
     },
   );
+
+  test('저장소를 쓸 수 없는 브라우저에서도 접기가 멈추지 않도록 저장에 실패하면 예외 없이 넘어간다', () => {
+    // Given: 저장 공간이 가득 참
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('가득 참', 'QuotaExceededError');
+    });
+
+    // When
+    const write = () => writeCollapsedLanes({ projectId: PROJECT_ID, lanes: new Set(['m2']) });
+
+    // Then
+    expect(write).not.toThrow();
+  });
 });

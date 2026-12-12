@@ -43,9 +43,15 @@ interface WriteCollapsedLanesParams {
 /**
  * 프로젝트에서 접어 둔 레인을 저장한다.
  *
+ * - 저장소를 쓸 수 없으면(가득 참, 막힘) 저장하지 않고 넘어가서 이번 화면에서만 기억한다
+ *
  * @param params.projectId 프로젝트 id
  * @param params.lanes 접힌 레인 키
  */
 export function writeCollapsedLanes({ projectId, lanes }: WriteCollapsedLanesParams): void {
-  localStorage.setItem(toStorageKey(projectId), JSON.stringify([...lanes]));
+  try {
+    localStorage.setItem(toStorageKey(projectId), JSON.stringify([...lanes]));
+  } catch {
+    // 접힘은 화면에 이미 반영됐으므로 저장 실패는 알리지 않음
+  }
 }

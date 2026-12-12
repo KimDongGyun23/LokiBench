@@ -53,12 +53,16 @@ describe('상태 이동', () => {
     expect(result).toMatchObject({ kind: 'changed', issue: { status: 'TODO', closedAt: null } });
   });
 
-  test('다시 여는 길을 하나로 두기 위해 DONE에서 TODO가 아닌 상태로는 옮기지 못한다', () => {
+  test('잘못 닫은 이슈를 하던 단계로 바로 돌려놓도록 DONE에서 TODO가 아닌 열린 상태로도 다시 연다', () => {
     // When
-    const attempt = () => applyIssueUpdate(closedIssue(), { status: 'IN_PROGRESS' }, NOW);
+    const result = applyIssueUpdate(closedIssue(), { status: 'IN_REVIEW' }, NOW);
 
     // Then
-    expect(attempt).toThrow(expect.objectContaining({ code: 'ISSUE_TRANSITION_NOT_ALLOWED' }));
+    expect(result).toMatchObject({
+      kind: 'changed',
+      issue: { status: 'IN_REVIEW', closedAt: null },
+      event: { from: 'DONE', to: 'IN_REVIEW' },
+    });
   });
 });
 

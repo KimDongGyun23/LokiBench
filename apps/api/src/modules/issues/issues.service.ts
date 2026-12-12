@@ -60,7 +60,7 @@ export class IssuesService {
    * @param id 바꿀 이슈 id
    * @param changes 바꿀 칸
    * @returns 바뀐 이슈 (바뀐 것이 없으면 지금 이슈)
-   * @throws {DomainError} ISSUE_NOT_FOUND, ISSUE_CLOSED, ISSUE_TRANSITION_NOT_ALLOWED
+   * @throws {DomainError} ISSUE_NOT_FOUND, ISSUE_CLOSED
    */
   async update(id: number, changes: IssueChanges): Promise<Issue> {
     const saved = await this.repository.update({ id, changes, now: new Date() });

@@ -397,17 +397,17 @@ describe('이슈 수정', () => {
     expect(await readEventKinds(issue.id)).toEqual(['CREATED']);
   });
 
-  test('닫힌 이슈는 TODO로만 다시 열 수 있도록 다른 열린 상태로 옮기면 ISSUE_TRANSITION_NOT_ALLOWED를 준다', async () => {
+  test('잘못 닫은 이슈를 하던 단계로 바로 돌려놓도록 닫힌 이슈를 TODO가 아닌 상태로도 다시 열고 닫은 시각을 비운다', async () => {
     // Given
     const project = await addProject('가계부');
     const closed = await addClosedIssue(project.id);
 
     // When
-    const response = await patchIssue(closed.id, { status: 'IN_REVIEW' });
+    const reopened = await changeIssue(closed.id, { status: 'IN_REVIEW' });
 
     // Then
-    expect(response.status).toBe(409);
-    expect(errorResponseSchema.parse(response.body).code).toBe('ISSUE_TRANSITION_NOT_ALLOWED');
+    expect(reopened).toMatchObject({ status: 'IN_REVIEW', closedAt: null });
+    await expectStatusClockInSync(closed.id);
   });
 
   test('다시 연 이슈가 닫힌 것으로 남지 않도록 닫힌 이슈를 TODO로 열면 닫은 시각을 비운다', async () => {

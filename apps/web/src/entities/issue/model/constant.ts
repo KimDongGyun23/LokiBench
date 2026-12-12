@@ -13,7 +13,6 @@ export const ISSUE_STATUS_LABEL: Record<IssueStatus, string> = {
 export const ISSUE_ERROR_MESSAGES: Partial<Record<ErrorCode, string>> = {
   ISSUE_NOT_FOUND: '이슈를 찾을 수 없습니다.',
   ISSUE_CLOSED: '끝난 이슈는 상태만 바꿀 수 있습니다.',
-  ISSUE_TRANSITION_NOT_ALLOWED: '이 상태로 바꿀 수 없습니다.',
   MILESTONE_NOT_FOUND: '마일스톤을 찾을 수 없습니다.',
   MILESTONE_CLOSED: '닫힌 마일스톤에는 이슈를 넣을 수 없습니다.',
   MILESTONE_PROJECT_MISMATCH: '다른 프로젝트의 마일스톤에는 넣을 수 없습니다.',

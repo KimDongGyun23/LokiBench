@@ -1,5 +1,10 @@
-import type { Issue } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS, type IssueStatus } from '@lokibench/shared/values';
+import { type Issue, issueSchema } from '@lokibench/shared/contracts';
+import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
+import type { z } from 'zod';
+
+// 열이 끌기 data로 싣는 놓을 자리 (상태와 레인의 마일스톤, 미지정 레인이면 null)
+export const dropTargetSchema = issueSchema.pick({ status: true, milestoneId: true });
+export type DropTarget = z.infer<typeof dropTargetSchema>;
 
 // 카드를 열에 놓았을 때의 판단
 export type DropVerdict = 'same' | 'allowed' | 'closed-lane-change';
@@ -10,7 +15,7 @@ type RejectedDropVerdict = Exclude<DropVerdict, 'same' | 'allowed'>;
 // 카드와 놓은 자리
 interface JudgeDropParams {
   issue: Pick<Issue, 'status' | 'milestoneId'>;
-  to: { status: IssueStatus; milestoneId: number | null };
+  to: DropTarget;
 }
 
 /**

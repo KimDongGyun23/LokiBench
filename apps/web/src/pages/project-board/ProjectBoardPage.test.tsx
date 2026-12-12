@@ -258,12 +258,31 @@ describe('보드가 비었거나 받지 못했을 때', () => {
 
     // Then
     expect(
-      await screen.findByRole('heading', { name: '아직 마일스톤이 없습니다' }),
+      await screen.findByRole('heading', { name: '열린 마일스톤이 없습니다' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: '마일스톤 관리로 이동' })).toHaveAttribute(
       'href',
       '/milestones?project=1',
     );
+  });
+
+  test('마일스톤이 있는데 없다고 오해하지 않도록 마일스톤을 모두 닫았으면 열린 마일스톤이 없다고 알린다', async () => {
+    // Given
+    serveBoard({
+      milestones: [
+        buildMilestone({ id: 7, title: '책 고르기', closedAt: '2026-12-01T03:00:00.000Z' }),
+      ],
+      issues: [],
+    });
+
+    // When
+    renderApp({ route: '/projects/1' });
+
+    // Then
+    expect(
+      await screen.findByRole('heading', { name: '열린 마일스톤이 없습니다' }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('아직 마일스톤이 없습니다')).not.toBeInTheDocument();
   });
 
   test('멈춘 것으로 오해하지 않도록 목록을 받지 못하면 알리고 다시 시도하면 보드를 그린다', async () => {

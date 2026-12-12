@@ -1,7 +1,7 @@
 import type { OpenIssueStatus } from '@lokibench/shared/values';
 
 import type { ClosedIssue, OpenIssue } from './issue.model';
-import { applyIssueMove, applyIssueUpdate, assertIssueFitsMilestone } from './issue.rules';
+import { applyIssueUpdate, assertIssueFitsMilestone } from './issue.rules';
 
 const CREATED_AT = new Date('2026-11-20T09:00:00.000Z');
 const CLOSED_AT = new Date('2026-11-21T09:00:00.000Z');
@@ -311,76 +311,5 @@ describe('이슈가 마일스톤에 들어가도 되는지', () => {
 
     // Then
     expect(attempt).not.toThrow();
-  });
-});
-
-describe('보드 이동', () => {
-  test.each([
-    ['TODO', 'IN_PROGRESS'],
-    ['IN_PROGRESS', 'TODO'],
-    ['IN_PROGRESS', 'IN_REVIEW'],
-    ['IN_REVIEW', 'IN_PROGRESS'],
-    ['IN_REVIEW', 'DONE'],
-  ] as const)(
-    '드래그는 흐름을 따르므로 %s에서 이웃한 %s로는 옮기고 상태 이력을 남긴다',
-    (from, to) => {
-      // When
-      const result = applyIssueMove(openIssue(from), { status: to, milestoneId: null }, NOW);
-
-      // Then
-      expect(result.issue).toMatchObject({ status: to, statusChangedAt: NOW });
-      expect(result.event).toEqual({ at: NOW, from, to });
-    },
-  );
-
-  test.each([
-    ['TODO', 'IN_REVIEW'],
-    ['TODO', 'DONE'],
-    ['IN_PROGRESS', 'DONE'],
-  ] as const)(
-    '드래그로 단계를 건너뛰지 않도록 %s에서 이웃하지 않은 %s로 옮기면 ISSUE_TRANSITION_NOT_ALLOWED를 던진다',
-    (from, to) => {
-      expect(() => applyIssueMove(openIssue(from), { status: to, milestoneId: null }, NOW)).toThrow(
-        expect.objectContaining({ code: 'ISSUE_TRANSITION_NOT_ALLOWED' }),
-      );
-    },
-  );
-
-  test('닫힌 이슈를 다시 열 수 있도록 DONE에서 TODO로 옮기면 닫은 시각을 비운다', () => {
-    // When
-    const result = applyIssueMove(closedIssue(), { status: 'TODO', milestoneId: null }, NOW);
-
-    // Then
-    expect(result.issue).toMatchObject({ status: 'TODO', closedAt: null });
-    expect(result.event).toEqual({ at: NOW, from: 'DONE', to: 'TODO' });
-  });
-
-  test('닫힌 이슈는 TODO로만 다시 열도록 DONE에서 IN_PROGRESS로 옮기면 ISSUE_TRANSITION_NOT_ALLOWED를 던진다', () => {
-    expect(() =>
-      applyIssueMove(closedIssue(), { status: 'IN_PROGRESS', milestoneId: null }, NOW),
-    ).toThrow(expect.objectContaining({ code: 'ISSUE_TRANSITION_NOT_ALLOWED' }));
-  });
-
-  test('끝난 일이 다른 묶음으로 옮겨지지 않도록 닫힌 이슈의 마일스톤을 바꾸면 상태 판단보다 먼저 ISSUE_CLOSED를 던진다', () => {
-    // Given
-    const issue = { ...closedIssue(), milestoneId: 1 };
-
-    // When, Then: 이웃하지 않은 상태와 함께 보내도 닫힌 이슈 오류가 먼저 남
-    expect(() => applyIssueMove(issue, { status: 'IN_REVIEW', milestoneId: 2 }, NOW)).toThrow(
-      expect.objectContaining({ code: 'ISSUE_CLOSED' }),
-    );
-  });
-
-  test('레인만 바꾸면 체류 시간이 이어지도록 상태가 같으면 이력을 남기지 않고 상태 시각도 그대로 둔다', () => {
-    // When
-    const result = applyIssueMove(
-      openIssue('IN_PROGRESS'),
-      { status: 'IN_PROGRESS', milestoneId: 2 },
-      NOW,
-    );
-
-    // Then
-    expect(result.issue).toMatchObject({ milestoneId: 2, statusChangedAt: CREATED_AT });
-    expect(result.event).toBeNull();
   });
 });

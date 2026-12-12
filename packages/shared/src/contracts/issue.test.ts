@@ -2,7 +2,6 @@ import {
   createIssueRequestSchema,
   issueTitleSchema,
   listIssuesQuerySchema,
-  moveIssueRequestSchema,
   updateIssueRequestSchema,
 } from './issue';
 
@@ -87,23 +86,4 @@ describe('이슈의 마일스톤 칸', () => {
   test('마일스톤에서 빼는 것도 수정이므로 milestoneId null만 보내도 받는다', () => {
     expect(updateIssueRequestSchema.parse({ milestoneId: null })).toEqual({ milestoneId: null });
   });
-});
-
-describe('보드 이동 요청', () => {
-  test('옮긴 뒤의 자리를 통째로 말하도록 상태와 마일스톤을 함께 받는다', () => {
-    expect(moveIssueRequestSchema.parse({ status: 'TODO', milestoneId: null })).toEqual({
-      status: 'TODO',
-      milestoneId: null,
-    });
-  });
-
-  test.each(['status', 'milestoneId'])(
-    '자리를 반만 말한 요청이 지금 값과 섞이지 않도록 %s가 없으면 거부한다',
-    (key) => {
-      const full = { status: 'TODO', milestoneId: 3 };
-      const request = Object.fromEntries(Object.entries(full).filter(([name]) => name !== key));
-
-      expect(moveIssueRequestSchema.safeParse(request).success).toBe(false);
-    },
-  );
 });

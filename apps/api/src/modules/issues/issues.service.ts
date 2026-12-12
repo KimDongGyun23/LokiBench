@@ -3,13 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { DomainError } from '@/errors/domain-error';
 import { ProjectRepository } from '@/modules/projects/project.repository';
 
-import type {
-  CreateIssueCommand,
-  Issue,
-  IssueChanges,
-  IssueMove,
-  OpenIssueCount,
-} from './issue.model';
+import type { CreateIssueCommand, Issue, IssueChanges, OpenIssueCount } from './issue.model';
 import { IssueRepository } from './issue.repository';
 
 /**
@@ -66,30 +60,13 @@ export class IssuesService {
    * @param id 바꿀 이슈 id
    * @param changes 바꿀 칸
    * @returns 바뀐 이슈 (바뀐 것이 없으면 지금 이슈)
-   * @throws {DomainError} ISSUE_NOT_FOUND, ISSUE_CLOSED, ISSUE_TRANSITION_NOT_ALLOWED
+   * @throws {DomainError} ISSUE_NOT_FOUND, ISSUE_CLOSED
    */
   async update(id: number, changes: IssueChanges): Promise<Issue> {
     const saved = await this.repository.update({ id, changes, now: new Date() });
     if (!saved) throw new DomainError('ISSUE_NOT_FOUND');
 
     return saved;
-  }
-
-  /**
-   * 보드에서 끌어 옮긴 자리로 이슈의 상태와 마일스톤을 바꾼다.
-   *
-   * - 이웃한 상태로만 옮길 수 있고, 닫힌 이슈는 다른 마일스톤으로 갈 수 없다
-   *
-   * @param id 옮길 이슈 id
-   * @param move 옮긴 뒤의 상태와 마일스톤
-   * @returns 옮긴 이슈
-   * @throws {DomainError} ISSUE_NOT_FOUND, ISSUE_CLOSED, ISSUE_TRANSITION_NOT_ALLOWED, MILESTONE_NOT_FOUND, MILESTONE_PROJECT_MISMATCH, MILESTONE_CLOSED
-   */
-  async move(id: number, move: IssueMove): Promise<Issue> {
-    const moved = await this.repository.move({ id, move, now: new Date() });
-    if (!moved) throw new DomainError('ISSUE_NOT_FOUND');
-
-    return moved;
   }
 
   /**

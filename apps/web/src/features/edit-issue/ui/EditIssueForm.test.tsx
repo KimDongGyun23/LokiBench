@@ -146,7 +146,7 @@ describe('이슈 수정', () => {
     expect(within(dialog).getByRole('combobox', { name: '상태' })).toHaveTextContent('In progress');
   });
 
-  test('끝난 이슈는 다시 열기만 할 수 있도록 DONE이면 상태 메뉴에 Done과 To do만 있고 다른 칸은 잠긴다', async () => {
+  test('잘못 닫은 이슈를 하던 단계로 돌려놓도록 DONE이어도 상태 메뉴에 모든 상태가 있고 다른 칸은 잠긴다', async () => {
     // Given
     const user = userEvent.setup();
     serveIssue(buildIssue({ status: 'DONE', closedAt: '2026-10-21T00:00:00.000Z' }));
@@ -160,7 +160,7 @@ describe('이슈 수정', () => {
 
     // Then
     const names = (await screen.findAllByRole('option')).map((option) => option.textContent);
-    expect(names).toEqual(['To do', 'Done']);
+    expect(names).toEqual(['To do', 'In progress', 'In review', 'Done']);
   });
 
   test('닫힌 마일스톤의 이슈는 다시 열 수 없으므로 상태도 잠기고, 마일스톤 관리로 가는 안내와 [닫기]만 보인다', async () => {

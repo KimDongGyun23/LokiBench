@@ -5,7 +5,7 @@ import { MilestoneDetailPage } from '@/pages/milestone-detail/MilestoneDetailPag
 import { MilestonesPage } from '@/pages/milestones/MilestonesPage';
 import { NewMilestonePage } from '@/pages/new-milestone/NewMilestonePage';
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage';
-import { ProjectPage } from '@/pages/project-board/ProjectPage';
+import { ProjectBoardPage } from '@/pages/project-board/ProjectBoardPage';
 import { ProjectsAdminPage } from '@/pages/projects-admin/ProjectsAdminPage';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { TopBar } from '@/shared/ui/TopBar';
@@ -62,7 +62,7 @@ export const routes: RouteObject[] = [
         errorElement: <ErrorPage />,
         children: [
           { index: true, loader: () => replace('/dashboard') },
-          { path: 'projects/:projectId', element: <ProjectPage /> },
+          { path: 'projects/:projectId', element: <ProjectBoardPage /> },
           { path: 'projects-admin', element: <ProjectsAdminPage /> },
           { path: 'milestones', element: <MilestonesPage /> },
           { path: 'milestones/new', element: <NewMilestonePage /> },

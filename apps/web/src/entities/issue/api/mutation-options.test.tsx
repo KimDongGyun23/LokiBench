@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 
 import { createQueryClient } from '@/shared/api/query-client';
+import { createResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';
 
 import { issueMutations } from './mutation-options';
@@ -47,14 +48,15 @@ async function renderIssueHooks() {
     () => ({
       issues: useQuery(issueQueries.list(PROJECT_ID)),
       update: useMutation(issueMutations.update()),
+      move: useMutation(issueMutations.move()),
     }),
     { wrapper },
   );
   await waitFor(() => {
-    expect(result.current.issues.data).toHaveLength(1);
+    expect(result.current.issues.data).toHaveLength(serverIssues.length);
   });
 
-  return result;
+  return { result, queryClient };
 }
 
 describe('이슈 변경', () => {
@@ -67,7 +69,7 @@ describe('이슈 변경', () => {
         return HttpResponse.json(started);
       }),
     );
-    const result = await renderIssueHooks();
+    const { result } = await renderIssueHooks();
 
     // When
     await act(() =>
@@ -81,5 +83,206 @@ describe('이슈 변경', () => {
     await waitFor(() => {
       expect(result.current.issues.data).toEqual([started]);
     });
+  });
+});
+
+describe('보드 이동', () => {
+  // 옮기기 요청을 붙잡아 두는 문
+  let moveGate = createResponseGate();
+
+  beforeEach(() => {
+    moveGate = createResponseGate();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  test('카드가 놓은 자리에 바로 보이도록 응답을 기다리는 동안 캐시의 이슈를 새 상태와 마일스톤으로 바꾼다', async () => {
+    // Given
+    server.use(
+      http.patch('/api/issues/4', async () => {
+        await moveGate.wait();
+        return HttpResponse.json({ ...ISSUE, status: 'IN_PROGRESS', milestoneId: 7 });
+      }),
+    );
+    const { result } = await renderIssueHooks();
+
+    // When
+    act(() => {
+      result.current.move.mutate({
+        issue: ISSUE,
+        request: { status: 'IN_PROGRESS', milestoneId: 7 },
+      });
+    });
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.issues.data?.[0]).toMatchObject({
+        status: 'IN_PROGRESS',
+        milestoneId: 7,
+      });
+    });
+    moveGate.release();
+  });
+
+  test('새 열 맨 아래에 그려지도록 상태가 바뀐 이슈는 상태가 바뀐 시각을 지금으로 바꾼다', async () => {
+    // Given
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-06T03:00:00.000Z'));
+    server.use(
+      http.patch('/api/issues/4', async () => {
+        await moveGate.wait();
+        return HttpResponse.json(ISSUE);
+      }),
+    );
+    const { result } = await renderIssueHooks();
+
+    // When
+    act(() => {
+      result.current.move.mutate({
+        issue: ISSUE,
+        request: { status: 'IN_PROGRESS', milestoneId: null },
+      });
+    });
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.issues.data?.[0]?.statusChangedAt).toBe('2026-12-06T03:00:00.000Z');
+    });
+    moveGate.release();
+  });
+
+  test('레인만 옮긴 카드가 열 안 제자리에 남도록 상태가 같으면 상태가 바뀐 시각을 그대로 둔다', async () => {
+    // Given
+    server.use(
+      http.patch('/api/issues/4', async () => {
+        await moveGate.wait();
+        return HttpResponse.json(ISSUE);
+      }),
+    );
+    const { result } = await renderIssueHooks();
+
+    // When
+    act(() => {
+      result.current.move.mutate({
+        issue: ISSUE,
+        request: { status: 'TODO', milestoneId: 7 },
+      });
+    });
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.issues.data?.[0]?.milestoneId).toBe(7);
+    });
+    expect(result.current.issues.data?.[0]?.statusChangedAt).toBe(ISSUE.statusChangedAt);
+    moveGate.release();
+  });
+
+  test('저장되지 않은 이동이 남지 않도록 서버가 거부하면 목록을 다시 받아 서버 자리로 되돌린다', async () => {
+    // Given
+    server.use(
+      http.patch('/api/issues/4', () =>
+        HttpResponse.json(
+          { code: 'ISSUE_CLOSED', message: '끝난 이슈는 상태만 바꿀 수 있습니다.' },
+          { status: 409 },
+        ),
+      ),
+    );
+    const { result } = await renderIssueHooks();
+
+    // When
+    act(() => {
+      result.current.move.mutate({
+        issue: ISSUE,
+        request: { status: 'IN_PROGRESS', milestoneId: null },
+      });
+    });
+    await waitFor(() => {
+      expect(result.current.move.isError).toBe(true);
+    });
+
+    // Then
+    expect(result.current.issues.data).toEqual([ISSUE]);
+  });
+
+  test('옮긴 카드가 예전 자리로 튀지 않도록 옮기기 전에 시작한 목록 다시 받기의 응답을 버린다', async () => {
+    // Given: 목록 다시 받기가 예전 서버 값을 들고 붙잡혀 있음
+    const refetchGate = createResponseGate();
+    server.use(
+      http.patch('/api/issues/4', async () => {
+        await moveGate.wait();
+        return HttpResponse.json({ ...ISSUE, status: 'IN_PROGRESS' });
+      }),
+    );
+    const { result, queryClient } = await renderIssueHooks();
+    server.use(
+      http.get('/api/issues', async () => {
+        await refetchGate.wait();
+        return HttpResponse.json([ISSUE]);
+      }),
+    );
+    void queryClient.invalidateQueries({ queryKey: issueQueries.all() });
+
+    // When: 옮긴 뒤 다시 받기의 응답이 옮기기 응답보다 먼저 옴
+    act(() => {
+      result.current.move.mutate({
+        issue: ISSUE,
+        request: { status: 'IN_PROGRESS', milestoneId: null },
+      });
+    });
+    await waitFor(() => {
+      expect(result.current.issues.data?.[0]?.status).toBe('IN_PROGRESS');
+    });
+    refetchGate.release();
+
+    // Then
+    await waitFor(() => {
+      expect(result.current.issues.isFetching).toBe(false);
+    });
+    expect(result.current.issues.data?.[0]?.status).toBe('IN_PROGRESS');
+    moveGate.release();
+  });
+
+  test('먼저 옮긴 카드가 끝나도 뒤에 옮긴 카드가 예전 자리로 튀지 않도록 남은 옮기기가 있으면 목록을 다시 받지 않는다', async () => {
+    // Given: 두 이슈를 연달아 옮기고, 서버는 아직 두 번째 이동을 모름
+    const second: Issue = { ...ISSUE, id: 5, number: 2, title: '영수증 정리' };
+    serverIssues = [ISSUE, second];
+    const secondGate = createResponseGate();
+    server.use(
+      http.patch('/api/issues/4', async () => {
+        await moveGate.wait();
+        serverIssues = [{ ...ISSUE, status: 'IN_PROGRESS' }, second];
+        return HttpResponse.json(serverIssues[0]);
+      }),
+      http.patch('/api/issues/5', async () => {
+        await secondGate.wait();
+        return HttpResponse.json({ ...second, status: 'IN_PROGRESS' });
+      }),
+    );
+    const { result, queryClient } = await renderIssueHooks();
+    act(() => {
+      result.current.move.mutate({
+        issue: ISSUE,
+        request: { status: 'IN_PROGRESS', milestoneId: null },
+      });
+      result.current.move.mutate({
+        issue: second,
+        request: { status: 'IN_PROGRESS', milestoneId: null },
+      });
+    });
+    await waitFor(() => {
+      expect(queryClient.isMutating()).toBe(2);
+    });
+
+    // When: 첫 번째 이동만 끝남
+    moveGate.release();
+    await waitFor(() => {
+      expect(queryClient.isMutating()).toBe(1);
+    });
+
+    // Then
+    expect(result.current.issues.data?.[1]?.status).toBe('IN_PROGRESS');
+    secondGate.release();
   });
 });

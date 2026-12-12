@@ -1,4 +1,4 @@
-import { formatMonthDay, toDateOnly } from './date';
+import { formatDday, formatMonthDay, toDateOnly } from './date';
 
 // 테스트의 오늘 (로컬 2026-11-28)
 const TODAY = new Date(2026, 10, 28);
@@ -16,5 +16,38 @@ describe('날짜 표기', () => {
 describe('날짜만 남기기', () => {
   test('자정 근처에도 하루가 밀리지 않도록 UTC가 아니라 로컬 날짜로 YYYY-MM-DD를 만든다', () => {
     expect(toDateOnly(new Date(2026, 0, 5, 0, 30))).toBe('2026-01-05');
+  });
+});
+
+describe('마감 D-n 표기', () => {
+  test('마감까지 남은 날을 세도록 내일 마감이면 D-1을 보통 색으로 쓴다', () => {
+    expect(formatDday({ due: '2026-11-29', today: TODAY })).toEqual({
+      label: 'D-1',
+      tone: 'normal',
+    });
+  });
+
+  test('오늘 끝내야 하는 일이 눈에 띄도록 오늘 마감이면 D-DAY를 오늘 색으로 쓴다', () => {
+    expect(formatDday({ due: '2026-11-28', today: TODAY })).toEqual({
+      label: 'D-DAY',
+      tone: 'today',
+    });
+  });
+
+  test('늦은 일이 눈에 띄도록 지난 마감은 지난 날 수를 D+n으로 쓴다', () => {
+    expect(formatDday({ due: '2026-11-27', today: TODAY })).toEqual({
+      label: 'D+1',
+      tone: 'overdue',
+    });
+  });
+
+  test('해가 바뀌어도 날 수가 맞도록 다음 해 마감까지 이어서 센다', () => {
+    expect(formatDday({ due: '2027-01-01', today: TODAY }).label).toBe('D-34');
+  });
+
+  test('오늘의 시각에 따라 날 수가 바뀌지 않도록 오늘은 로컬 날짜로만 센다', () => {
+    const lateToday = new Date(2026, 10, 28, 23, 59);
+
+    expect(formatDday({ due: '2026-11-29', today: lateToday }).label).toBe('D-1');
   });
 });

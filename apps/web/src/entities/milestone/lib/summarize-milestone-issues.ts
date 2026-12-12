@@ -36,7 +36,10 @@ export function summarizeMilestoneIssues({
 }: SummarizeMilestoneIssuesParams): MilestoneIssueSummary {
   const ownIssues = issues.filter((issue) => issue.milestoneId === milestoneId);
   const orderedIssues = ownIssues.sort(
-    (a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status] || a.number - b.number,
+    (a, b) =>
+      STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
+      a.statusChangedAt.localeCompare(b.statusChangedAt) ||
+      a.id - b.id,
   );
   const openIssueNumbers = ownIssues
     .flatMap((issue) => (issue.status === CLOSED_ISSUE_STATUS ? [] : [issue.number]))

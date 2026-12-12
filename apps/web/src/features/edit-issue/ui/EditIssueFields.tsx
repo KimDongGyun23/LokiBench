@@ -4,7 +4,6 @@ import {
   CLOSED_ISSUE_STATUS,
   ISSUE_STATUSES,
   ISSUE_TITLE_MAX_LENGTH,
-  REOPEN_ISSUE_STATUS,
 } from '@lokibench/shared/values';
 import { useMutation } from '@tanstack/react-query';
 import { Dialog } from 'radix-ui';
@@ -68,11 +67,6 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
   const isDone = status === CLOSED_ISSUE_STATUS;
   const milestone = milestones.find(({ id }) => id === milestoneId);
   const isMilestoneClosed = milestone !== undefined && milestone.closedAt !== null;
-
-  // 끝난 이슈는 다시 열기만 할 수 있어 To do와 지금 상태만 고를 수 있음
-  const selectableStatuses = isDone
-    ? ISSUE_STATUSES.filter((item) => item === status || item === REOPEN_ISSUE_STATUS)
-    : ISSUE_STATUSES;
 
   const titleError = errors.title?.message;
   const hasTitleError = titleError !== undefined;
@@ -173,7 +167,7 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
               <Select
                 label="상태"
                 value={value}
-                options={selectableStatuses.map((item) => ({
+                options={ISSUE_STATUSES.map((item) => ({
                   value: item,
                   label: ISSUE_STATUS_LABEL[item],
                 }))}
@@ -216,9 +210,9 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
         </p>
       )}
 
-      {/* 끝난 이슈는 To do로 바꿔 다시 엶 */}
+      {/* 끝난 이슈는 열린 상태로 바꿔 다시 엶 */}
       {isDone && !isMilestoneClosed && (
-        <p className="text-muted-fg text-xs">To do로 바꾸면 다시 열립니다.</p>
+        <p className="text-muted-fg text-xs">열린 상태로 바꾸면 다시 열립니다.</p>
       )}
 
       {isMilestoneClosed ? (

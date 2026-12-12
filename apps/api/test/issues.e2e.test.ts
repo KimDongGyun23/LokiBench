@@ -397,17 +397,17 @@ describe('이슈 수정', () => {
     expect(await readEventKinds(issue.id)).toEqual(['CREATED']);
   });
 
-  test('닫힌 이슈는 TODO로만 다시 열 수 있도록 다른 열린 상태로 옮기면 ISSUE_TRANSITION_NOT_ALLOWED를 준다', async () => {
+  test('잘못 닫은 이슈를 하던 단계로 바로 돌려놓도록 닫힌 이슈를 TODO가 아닌 상태로도 다시 열고 닫은 시각을 비운다', async () => {
     // Given
     const project = await addProject('가계부');
     const closed = await addClosedIssue(project.id);
 
     // When
-    const response = await patchIssue(closed.id, { status: 'IN_REVIEW' });
+    const reopened = await changeIssue(closed.id, { status: 'IN_REVIEW' });
 
     // Then
-    expect(response.status).toBe(409);
-    expect(errorResponseSchema.parse(response.body).code).toBe('ISSUE_TRANSITION_NOT_ALLOWED');
+    expect(reopened).toMatchObject({ status: 'IN_REVIEW', closedAt: null });
+    await expectStatusClockInSync(closed.id);
   });
 
   test('다시 연 이슈가 닫힌 것으로 남지 않도록 닫힌 이슈를 TODO로 열면 닫은 시각을 비운다', async () => {
@@ -722,134 +722,19 @@ describe('보드 열 안 순서', () => {
   });
 });
 
-describe('보드 이동', () => {
-  // 이슈를 옮기는 요청을 보냄
-  function postMove(id: number, body: Record<string, unknown>) {
-    return request(server).post(`/api/issues/${id}/move`).send(body);
-  }
-
-  // 이슈를 옮기고 계약 모양인지 확인한 이슈를 돌려줌
-  async function moveIssue(id: number, body: Record<string, unknown>) {
-    const response = await postMove(id, body);
-    expect(response.status).toBe(200);
-    return issueSchema.parse(response.body);
-  }
-
-  test('드래그로 흐름을 따라 옮기도록 이웃한 IN_PROGRESS로 옮기면 상태를 바꾸고 이력을 한 줄 남긴다', async () => {
+describe('보드 끌기', () => {
+  test('다른 레인의 다른 열로 끈 카드가 한 번에 저장되도록 상태와 마일스톤을 함께 보내면 둘 다 바꾸고 이력을 한 줄 남긴다', async () => {
     // Given
     const project = await addProject('독서 기록');
     const issue = await addIssue(project.id, '읽은 책 별점 입력');
+    const milestone = await addMilestone(project.id);
 
-    // When
-    const moved = await moveIssue(issue.id, { status: 'IN_PROGRESS', milestoneId: null });
+    // When: 이웃하지 않은 열이어도 됨
+    const moved = await changeIssue(issue.id, { status: 'DONE', milestoneId: milestone.id });
 
     // Then
-    expect(moved.status).toBe('IN_PROGRESS');
+    expect(moved).toMatchObject({ status: 'DONE', milestoneId: milestone.id });
     expect(await readEventKinds(issue.id)).toEqual(['CREATED', 'STATUS']);
     await expectStatusClockInSync(issue.id);
-  });
-
-  test('드래그로 단계를 건너뛰지 않도록 TODO에서 DONE으로 옮기면 ISSUE_TRANSITION_NOT_ALLOWED를 주고 그대로 둔다', async () => {
-    // Given
-    const project = await addProject('독서 기록');
-    const issue = await addIssue(project.id, '읽은 책 별점 입력');
-
-    // When
-    const response = await postMove(issue.id, { status: 'DONE', milestoneId: null });
-
-    // Then
-    expect(response.status).toBe(409);
-    expect(errorResponseSchema.parse(response.body).code).toBe('ISSUE_TRANSITION_NOT_ALLOWED');
-    expect(await readEventKinds(issue.id)).toEqual(['CREATED']);
-  });
-
-  test('다른 레인으로 끌어 마일스톤을 바꿀 수 있도록 열린 마일스톤으로 옮기면 넣고 이력과 상태 시각은 그대로 둔다', async () => {
-    // Given
-    const project = await addProject('독서 기록');
-    const issue = await addIssue(project.id, '읽은 책 별점 입력');
-    const milestone = await addMilestone(project.id);
-
-    // When
-    const moved = await moveIssue(issue.id, { status: 'TODO', milestoneId: milestone.id });
-
-    // Then
-    expect(moved.milestoneId).toBe(milestone.id);
-    expect(moved.statusChangedAt).toBe(issue.statusChangedAt);
-    expect(await readEventKinds(issue.id)).toEqual(['CREATED']);
-  });
-
-  test('닫힌 마일스톤에 할 일이 생기지 않도록 닫힌 마일스톤으로 옮기면 MILESTONE_CLOSED를 준다', async () => {
-    // Given
-    const project = await addProject('독서 기록');
-    const issue = await addIssue(project.id, '읽은 책 별점 입력');
-    const milestone = await addMilestone(project.id);
-    await closeMilestone(milestone.id);
-
-    // When
-    const response = await postMove(issue.id, { status: 'TODO', milestoneId: milestone.id });
-
-    // Then
-    expect(response.status).toBe(409);
-    expect(errorResponseSchema.parse(response.body).code).toBe('MILESTONE_CLOSED');
-  });
-
-  test('닫힌 마일스톤에 열린 이슈가 생기지 않도록 그 마일스톤의 닫힌 이슈를 TODO로 끌어 다시 열면 MILESTONE_CLOSED를 주고 그대로 둔다', async () => {
-    // Given: 이슈를 닫은 뒤 마일스톤도 닫음
-    const project = await addProject('독서 기록');
-    const milestone = await addMilestone(project.id);
-    const created = issueSchema.parse(
-      (
-        await request(server)
-          .post('/api/issues')
-          .send({ projectId: project.id, title: '서평 초안', milestoneId: milestone.id })
-      ).body,
-    );
-    await changeIssue(created.id, { status: 'DONE' });
-    await closeMilestone(milestone.id);
-
-    // When
-    const response = await postMove(created.id, { status: 'TODO', milestoneId: milestone.id });
-
-    // Then
-    expect(response.status).toBe(409);
-    expect(errorResponseSchema.parse(response.body).code).toBe('MILESTONE_CLOSED');
-    expect(await readEventKinds(created.id)).toEqual(['CREATED', 'STATUS']);
-  });
-
-  test('프로젝트 경계가 섞이지 않도록 다른 프로젝트의 마일스톤으로 옮기면 MILESTONE_PROJECT_MISMATCH를 준다', async () => {
-    // Given
-    const project = await addProject('독서 기록');
-    const other = await addProject('가계부');
-    const issue = await addIssue(project.id, '읽은 책 별점 입력');
-    const otherMilestone = await addMilestone(other.id);
-
-    // When
-    const response = await postMove(issue.id, { status: 'TODO', milestoneId: otherMilestone.id });
-
-    // Then
-    expect(response.status).toBe(409);
-    expect(errorResponseSchema.parse(response.body).code).toBe('MILESTONE_PROJECT_MISMATCH');
-  });
-
-  test('없는 마일스톤에 들어가지 않도록 없는 마일스톤으로 옮기면 MILESTONE_NOT_FOUND를 준다', async () => {
-    // Given
-    const project = await addProject('독서 기록');
-    const issue = await addIssue(project.id, '읽은 책 별점 입력');
-
-    // When
-    const response = await postMove(issue.id, { status: 'TODO', milestoneId: 999 });
-
-    // Then
-    expect(response.status).toBe(404);
-    expect(errorResponseSchema.parse(response.body).code).toBe('MILESTONE_NOT_FOUND');
-  });
-
-  test('없는 이슈를 화면이 구분하도록 없는 id를 옮기면 ISSUE_NOT_FOUND를 준다', async () => {
-    // When
-    const response = await postMove(999, { status: 'TODO', milestoneId: null });
-
-    // Then
-    expect(response.status).toBe(404);
-    expect(errorResponseSchema.parse(response.body).code).toBe('ISSUE_NOT_FOUND');
   });
 });

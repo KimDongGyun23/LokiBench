@@ -19,6 +19,9 @@ export abstract class MilestoneRepository {
   // 열린 것은 마감 순, 닫힌 것은 그 아래 최근에 닫은 순 (없는 프로젝트면 빈 배열)
   abstract findByProject(projectId: number): Promise<Milestone[]>;
 
+  // 모든 프로젝트의 마일스톤을 findByProject와 같은 순서로 줌
+  abstract findAll(): Promise<Milestone[]>;
+
   // 없으면 null, 같은 프로젝트에 같은 제목이 있으면 DomainError(MILESTONE_TITLE_TAKEN)
   abstract update(input: UpdateMilestoneInput): Promise<Milestone | null>;
 

@@ -3,6 +3,7 @@ import type { Server } from 'node:net';
 import {
   errorResponseSchema,
   issueSchema,
+  issueTrendsSchema,
   milestoneSchema,
   openIssueCountSchema,
   projectSchema,
@@ -264,6 +265,22 @@ describe('이슈 조회', () => {
     expect(issues.map((issue) => issue.id)).toEqual([first.id, third.id]);
   });
 
+  test('대시보드가 모든 프로젝트를 한 표에 보이도록 projectId가 없으면 모든 프로젝트의 이슈를 준다', async () => {
+    // Given
+    const books = await addProject('독서 기록');
+    const budget = await addProject('가계부');
+    const first = await addIssue(books.id, '읽은 책 별점 입력');
+    const second = await addIssue(budget.id, '이번 달 영수증 정리');
+
+    // When
+    const response = await request(server).get('/api/issues');
+
+    // Then
+    expect(response.status).toBe(200);
+    const issues = issueSchema.array().parse(response.body);
+    expect(issues.map((issue) => issue.id)).toEqual([first.id, second.id]);
+  });
+
   test('없는 프로젝트를 오류 없이 다루도록 없는 프로젝트의 목록은 빈 배열을 준다', async () => {
     // When
     const response = await request(server).get('/api/issues?projectId=999');
@@ -276,7 +293,6 @@ describe('이슈 조회', () => {
   test.each([
     ['숫자가 아닌 projectId는', '?projectId=abc'],
     ['소수인 projectId는', '?projectId=1.5'],
-    ['projectId가 없는 요청은', ''],
   ])('어느 프로젝트인지 모르는 요청을 막도록 %s VALIDATION을 준다', async (_, query) => {
     // When
     const response = await request(server).get(`/api/issues${query}`);
@@ -519,6 +535,37 @@ describe('열린 이슈 수', () => {
 
     // Then
     expect(await readOpenCounts()).toEqual([]);
+  });
+});
+
+describe('이슈 추이', () => {
+  test('대시보드가 최근 12주를 그리도록 12개 주의 추이를 주고 방금 만든 이슈는 이번 주에 센다', async () => {
+    // Given
+    const project = await addProject('블로그');
+    await addIssue(project.id, '글 목록 페이지 나누기');
+
+    // When
+    const response = await request(server).get('/api/issues/trends');
+
+    // Then
+    expect(response.status).toBe(200);
+    const trends = issueTrendsSchema.parse(response.body);
+    expect(trends.weeks.at(-1)?.createdCount).toBe(1);
+  });
+
+  test('저장된 닫은 시각이 추이에 이어지도록 이번 주에 닫은 이슈를 닫음 수와 처리일에 센다', async () => {
+    // Given
+    const project = await addProject('블로그');
+    await addClosedIssue(project.id);
+
+    // When
+    const response = await request(server).get('/api/issues/trends');
+
+    // Then: 바로 닫아도 처리일은 최소 1일
+    expect(response.status).toBe(200);
+    const trends = issueTrendsSchema.parse(response.body);
+    expect(trends.weeks.at(-1)?.closedCount).toBe(1);
+    expect(trends.averageLeadDays).toBe(1);
   });
 });
 

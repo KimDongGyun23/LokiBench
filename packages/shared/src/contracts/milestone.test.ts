@@ -119,4 +119,8 @@ describe('마일스톤 목록 쿼리', () => {
       expect(listMilestonesQuerySchema.safeParse({ projectId }).success).toBe(false);
     }
   });
+
+  test('모든 프로젝트의 마일스톤을 함께 받을 수 있도록 프로젝트 id는 빼도 된다', () => {
+    expect(listMilestonesQuerySchema.parse({})).toEqual({});
+  });
 });

@@ -3,6 +3,7 @@ import type {
   Issue,
   IssueEvent,
   OpenIssueCount,
+  StatusEvent,
   UpdateIssueInput,
 } from './issue.model';
 
@@ -25,7 +26,13 @@ export abstract class IssueRepository {
   // 보드 열 안 순서대로 줌: 상태를 바꾼 시각 오름차순, 같으면 id순 (없는 프로젝트면 빈 배열)
   abstract findByProject(projectId: number): Promise<Issue[]>;
 
+  // 모든 프로젝트의 이슈를 findByProject와 같은 순서로 줌
+  abstract findAll(): Promise<Issue[]>;
+
   abstract findLastEvents(issueId: number, limit: number): Promise<IssueEvent[]>;
+
+  // 모든 이슈의 상태 변경 이력을 시각 오름차순으로 줌 (같으면 id순)
+  abstract findStatusEvents(): Promise<StatusEvent[]>;
 
   // 열린 이슈가 1건 이상인 프로젝트만 프로젝트 id 오름차순으로 줌
   abstract countOpenByProject(): Promise<OpenIssueCount[]>;

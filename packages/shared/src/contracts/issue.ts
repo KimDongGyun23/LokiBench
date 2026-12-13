@@ -54,9 +54,14 @@ export const updateIssueRequestSchema = z
   );
 export type UpdateIssueRequest = z.infer<typeof updateIssueRequestSchema>;
 
-// 이슈 목록 조회 쿼리 (쿼리는 글자로 오므로 숫자 글자만 받아 숫자로 바꿈)
+// 이슈 목록 조회 쿼리 (쿼리는 글자로 오므로 숫자 글자만 받아 숫자로 바꿈, 프로젝트가 없으면 모든 프로젝트)
 export const listIssuesQuerySchema = z.object({
-  projectId: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive()),
+  projectId: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.number().int().positive())
+    .optional(),
 });
 export type ListIssuesQuery = z.infer<typeof listIssuesQuerySchema>;
 
@@ -66,3 +71,23 @@ export const openIssueCountSchema = z.object({
   count: z.number().int().nonnegative(),
 });
 export type OpenIssueCount = z.infer<typeof openIssueCountSchema>;
+
+// 한 주의 생성 수와 닫음 수 (weekStart는 그 주 월요일)
+const issueTrendWeekSchema = z.object({
+  weekStart: dateOnlySchema,
+  createdCount: z.number().int().nonnegative(),
+  closedCount: z.number().int().nonnegative(),
+});
+
+// 최근 12주 이슈 추이 (주는 오래된 것부터, 대상이 없는 평균과 비율은 null)
+export const issueTrendsSchema = z.object({
+  weeks: z.array(issueTrendWeekSchema).length(12),
+  averageLeadDays: z.number().nonnegative().nullable(),
+  dueComplianceRate: z.number().min(0).max(1).nullable(),
+  averageDwellDays: z.object({
+    TODO: z.number().nonnegative(),
+    IN_PROGRESS: z.number().nonnegative(),
+    IN_REVIEW: z.number().nonnegative(),
+  }),
+});
+export type IssueTrends = z.infer<typeof issueTrendsSchema>;

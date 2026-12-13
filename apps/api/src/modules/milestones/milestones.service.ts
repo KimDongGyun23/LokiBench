@@ -34,12 +34,13 @@ export class MilestonesService {
   }
 
   /**
-   * 프로젝트의 마일스톤을 화면 순서로 준다.
+   * 마일스톤을 화면 순서로 준다.
    *
-   * @param projectId 프로젝트 id (없는 프로젝트면 빈 배열)
+   * @param projectId 프로젝트 id (없는 프로젝트면 빈 배열, 빼면 모든 프로젝트)
    * @returns 열린 것은 마감 순, 닫힌 것은 그 아래 최근에 닫은 순
    */
-  list(projectId: number): Promise<Milestone[]> {
+  list(projectId: number | undefined): Promise<Milestone[]> {
+    if (projectId === undefined) return this.repository.findAll();
     return this.repository.findByProject(projectId);
   }
 

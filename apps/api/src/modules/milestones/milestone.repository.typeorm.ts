@@ -68,6 +68,11 @@ export class TypeOrmMilestoneRepository extends MilestoneRepository {
     return sortMilestones(entities.map(toMilestoneModel));
   }
 
+  async findAll(): Promise<Milestone[]> {
+    const entities = await this.read((manager) => manager.find(MilestoneEntity));
+    return sortMilestones(entities.map(toMilestoneModel));
+  }
+
   async update({ id, fields }: UpdateMilestoneInput): Promise<Milestone | null> {
     const updateMilestone = async (manager: EntityManager): Promise<Milestone | null> => {
       const entity = await manager.findOneBy(MilestoneEntity, { id });

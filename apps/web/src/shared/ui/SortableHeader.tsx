@@ -1,13 +1,21 @@
 import { ArrowDown, ArrowUp } from 'lucide-react';
 
-import type { TableSort, TableSortColumn } from '@/pages/project/model/table-sort';
 import { cn } from '@/shared/lib/cn';
 
-interface SortableHeaderProps {
-  column: TableSortColumn;
+// 정렬 방향
+export type SortDirection = 'asc' | 'desc';
+
+// 표의 정렬 기준 (어느 열을 어느 방향으로)
+export interface ColumnSort<Column extends string> {
+  column: Column;
+  direction: SortDirection;
+}
+
+interface SortableHeaderProps<Column extends string> {
+  column: Column;
   label: string;
-  sort: TableSort;
-  onSortChange: (sort: TableSort) => void;
+  sort: ColumnSort<Column>;
+  onSortChange: (sort: ColumnSort<Column>) => void;
   className?: string;
 }
 
@@ -23,13 +31,13 @@ interface SortableHeaderProps {
  * @param props.onSortChange 새 정렬을 넘겨 부를 함수
  * @param props.className th에 더할 클래스 (폭, 정렬)
  */
-export function SortableHeader({
+export function SortableHeader<Column extends string>({
   column,
   label,
   sort,
   onSortChange,
   className,
-}: SortableHeaderProps) {
+}: SortableHeaderProps<Column>) {
   const isSorted = sort.column === column;
   const SortIcon = sort.direction === 'asc' ? ArrowUp : ArrowDown;
 

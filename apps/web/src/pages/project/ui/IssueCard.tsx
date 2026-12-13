@@ -2,15 +2,9 @@ import { useDraggable } from '@dnd-kit/core';
 import type { Issue } from '@lokibench/shared/contracts';
 import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
 
+import { DDAY_TONE_CLASS } from '@/pages/project/ui/dday-tone.constant';
 import { cn } from '@/shared/lib/cn';
-import { type DdayTone, formatDday } from '@/shared/lib/date';
-
-// 마감 D-n 표기의 색 (오늘 마감과 지난 마감은 굵게)
-const DDAY_TONE_CLASS: Record<DdayTone, string> = {
-  normal: 'text-muted-fg',
-  today: 'text-peach font-semibold',
-  overdue: 'text-coral font-semibold',
-};
+import { formatDday } from '@/shared/lib/date';
 
 // 카드와 끄는 카드 모양이 함께 쓰는 틀
 const CARD_CLASS =

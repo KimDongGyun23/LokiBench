@@ -71,7 +71,7 @@ export function IssueTableRow({ issue, onOpen }: IssueTableRowProps) {
         <button
           type="button"
           title={issue.title}
-          className="block max-w-full cursor-pointer truncate text-left font-medium"
+          className="focus-visible:ring-ring block max-w-full cursor-pointer truncate rounded-sm text-left font-medium outline-none focus-visible:ring-3"
         >
           {issue.title}
         </button>

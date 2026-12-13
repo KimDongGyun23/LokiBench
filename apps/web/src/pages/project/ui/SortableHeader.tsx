@@ -52,7 +52,7 @@ export function SortableHeader({
         type="button"
         onClick={handleClick}
         className={cn(
-          'hover:text-fg inline-flex cursor-pointer items-center gap-0.5 font-semibold',
+          'hover:text-fg focus-visible:ring-ring inline-flex cursor-pointer items-center gap-0.5 rounded-sm font-semibold outline-none focus-visible:ring-3',
           isSorted && 'text-fg',
         )}
       >

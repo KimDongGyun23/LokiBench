@@ -1,4 +1,4 @@
-import { issueSchema, openIssueCountSchema } from '@lokibench/shared/contracts';
+import { issueSchema, issueTrendsSchema, openIssueCountSchema } from '@lokibench/shared/contracts';
 import { queryOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 
@@ -11,6 +11,16 @@ export const issueQueries = {
     queryOptions({
       queryKey: [...issueQueries.all(), 'open-counts'],
       queryFn: () => apiRequest('/issues/open-counts', z.array(openIssueCountSchema)),
+    }),
+  listAll: () =>
+    queryOptions({
+      queryKey: [...issueQueries.all(), 'list'],
+      queryFn: () => apiRequest('/issues', z.array(issueSchema)),
+    }),
+  trends: () =>
+    queryOptions({
+      queryKey: [...issueQueries.all(), 'trends'],
+      queryFn: () => apiRequest('/issues/trends', issueTrendsSchema),
     }),
   list: (projectId: number) =>
     queryOptions({

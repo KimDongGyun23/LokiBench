@@ -8,6 +8,11 @@ import { apiRequest } from '@/shared/api/api-client';
 export const milestoneQueries = {
   all: () => ['milestones'] as const,
   lists: () => [...milestoneQueries.all(), 'list'] as const,
+  listAll: () =>
+    queryOptions({
+      queryKey: milestoneQueries.lists(),
+      queryFn: () => apiRequest('/milestones', z.array(milestoneSchema)),
+    }),
   list: (projectId: number) =>
     queryOptions({
       queryKey: [...milestoneQueries.lists(), projectId],

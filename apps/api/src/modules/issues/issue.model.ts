@@ -91,3 +91,14 @@ export interface MilestoneIssueSummary {
   issueCount: number;
   openIssueNumbers: number[];
 }
+
+// 상태 변경 기록
+export type StatusEvent = Extract<IssueEvent, { kind: 'STATUS' }>;
+
+// 최근 12주 이슈 추이 (주는 오래된 것부터, weekStart는 그 주 월요일 YYYY-MM-DD, 대상이 없는 평균과 비율은 null)
+export interface IssueTrends {
+  weeks: { weekStart: string; createdCount: number; closedCount: number }[];
+  averageLeadDays: number | null;
+  dueComplianceRate: number | null;
+  averageDwellDays: Record<OpenIssueStatus, number>;
+}

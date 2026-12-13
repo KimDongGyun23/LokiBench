@@ -19,6 +19,8 @@ export interface BoardLane {
 interface BuildBoardLanesParams {
   milestones: Milestone[];
   issues: Issue[];
+  // 닫힌 마일스톤 레인도 만들지 (기본은 만들지 않음)
+  shouldIncludeClosed?: boolean;
 }
 
 /**
@@ -26,13 +28,20 @@ interface BuildBoardLanesParams {
  *
  * - 마감 없는 것은 뒤에 두고, 마감이 같거나 없으면 만든 순으로 놓는다
  */
-function compareLaneMilestones(a: Milestone, b: Milestone): number {
+function compareOpenLaneMilestones(a: Milestone, b: Milestone): number {
   if (a.due !== b.due) {
     if (a.due === null) return 1;
     if (b.due === null) return -1;
     return a.due.localeCompare(b.due);
   }
   return a.createdAt.localeCompare(b.createdAt) || a.id - b.id;
+}
+
+/**
+ * 닫힌 마일스톤을 최근에 닫은 순으로 놓는다. (같으면 id 순)
+ */
+function compareClosedLaneMilestones(a: Milestone, b: Milestone): number {
+  return (b.closedAt ?? '').localeCompare(a.closedAt ?? '') || a.id - b.id;
 }
 
 /**
@@ -62,27 +71,40 @@ function buildLane(key: LaneKey, milestone: Milestone | null, issues: Issue[]): 
 /**
  * 마일스톤과 이슈를 보드의 레인으로 묶는다.
  *
- * - 열린 마일스톤 레인 뒤에 미지정 레인을 둔다
- * - 닫힌 마일스톤은 레인을 만들지 않고, 미지정 이슈가 없으면 미지정 레인도 만들지 않는다
+ * - 열린 마일스톤 레인, 미지정 레인, 닫힌 마일스톤 레인 순으로 둔다
+ * - 미지정 이슈가 없으면 미지정 레인을 만들지 않는다
  *
  * @param params.milestones 프로젝트의 마일스톤 전부
  * @param params.issues 프로젝트의 이슈 전부
+ * @param params.shouldIncludeClosed 닫힌 마일스톤 레인도 만들지
  * @returns 그릴 순서대로 늘어놓은 레인
  */
-export function buildBoardLanes({ milestones, issues }: BuildBoardLanesParams): BoardLane[] {
-  const milestoneLanes = milestones
-    .filter((milestone) => milestone.closedAt === null)
-    .sort(compareLaneMilestones)
-    .map((milestone) =>
-      buildLane(
-        `m${milestone.id}`,
-        milestone,
-        issues.filter((issue) => issue.milestoneId === milestone.id),
-      ),
+export function buildBoardLanes({
+  milestones,
+  issues,
+  shouldIncludeClosed = false,
+}: BuildBoardLanesParams): BoardLane[] {
+  const toLane = (milestone: Milestone) =>
+    buildLane(
+      `m${milestone.id}`,
+      milestone,
+      issues.filter((issue) => issue.milestoneId === milestone.id),
     );
 
-  const unassignedIssues = issues.filter((issue) => issue.milestoneId === null);
-  if (unassignedIssues.length === 0) return milestoneLanes;
+  const openLanes = milestones
+    .filter((milestone) => milestone.closedAt === null)
+    .sort(compareOpenLaneMilestones)
+    .map(toLane);
+  const closedLanes = shouldIncludeClosed
+    ? milestones
+        .filter((milestone) => milestone.closedAt !== null)
+        .sort(compareClosedLaneMilestones)
+        .map(toLane)
+    : [];
 
-  return [...milestoneLanes, buildLane('none', null, unassignedIssues)];
+  const unassignedIssues = issues.filter((issue) => issue.milestoneId === null);
+  const unassignedLanes =
+    unassignedIssues.length === 0 ? [] : [buildLane('none', null, unassignedIssues)];
+
+  return [...openLanes, ...unassignedLanes, ...closedLanes];
 }

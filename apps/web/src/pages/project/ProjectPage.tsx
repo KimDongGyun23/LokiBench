@@ -8,7 +8,7 @@ import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { TopBar, TopBarSkeleton } from '@/shared/ui/TopBar';
 
-import { ProjectLanes } from './ui/ProjectLanes';
+import { ProjectBoard } from './ui/ProjectBoard';
 
 /**
  * 주소의 프로젝트 id에 해당하는 프로젝트의 마일스톤 레인 보드를 그린다.
@@ -53,7 +53,7 @@ export function ProjectPage() {
           />
         }
       />
-      <ProjectLanes
+      <ProjectBoard
         key={project.id}
         projectId={project.id}
       />

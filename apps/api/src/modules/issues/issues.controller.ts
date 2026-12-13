@@ -1,6 +1,7 @@
 import {
   createIssueRequestSchema,
   type Issue as IssueResponse,
+  type IssueTrends as IssueTrendsResponse,
   listIssuesQuerySchema,
   type OpenIssueCount as OpenIssueCountResponse,
   updateIssueRequestSchema,
@@ -17,7 +18,7 @@ class ListIssuesQueryDto extends createZodDto(listIssuesQuerySchema) {}
 class UpdateIssueDto extends createZodDto(updateIssueRequestSchema) {}
 
 /**
- * 이슈 만들기, 조회, 수정, 열린 이슈 수 경로를 연다. (/api/issues)
+ * 이슈 만들기, 조회, 수정, 열린 이슈 수, 추이 경로를 연다. (/api/issues)
  */
 @Controller('issues')
 export class IssuesController {
@@ -39,6 +40,12 @@ export class IssuesController {
   @Get('open-counts')
   countOpen(): Promise<OpenIssueCountResponse[]> {
     return this.service.countOpenByProject();
+  }
+
+  // 'open-counts'와 같은 까닭으로 :id보다 먼저 둠
+  @Get('trends')
+  getTrends(): Promise<IssueTrendsResponse> {
+    return this.service.getTrends();
   }
 
   @Get(':id')

@@ -3,6 +3,7 @@ import type { Server } from 'node:net';
 import {
   errorResponseSchema,
   issueSchema,
+  issueTrendsSchema,
   milestoneSchema,
   openIssueCountSchema,
   projectSchema,
@@ -534,6 +535,22 @@ describe('열린 이슈 수', () => {
 
     // Then
     expect(await readOpenCounts()).toEqual([]);
+  });
+});
+
+describe('이슈 추이', () => {
+  test('대시보드가 최근 12주를 그리도록 12개 주의 추이를 주고 방금 만든 이슈는 이번 주에 센다', async () => {
+    // Given
+    const project = await addProject('블로그');
+    await addIssue(project.id, '글 목록 페이지 나누기');
+
+    // When
+    const response = await request(server).get('/api/issues/trends');
+
+    // Then
+    expect(response.status).toBe(200);
+    const trends = issueTrendsSchema.parse(response.body);
+    expect(trends.weeks.at(-1)?.createdCount).toBe(1);
   });
 });
 

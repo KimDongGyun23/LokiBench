@@ -3,11 +3,18 @@ import { Injectable } from '@nestjs/common';
 import { DomainError } from '@/errors/domain-error';
 import { ProjectRepository } from '@/modules/projects/project.repository';
 
-import type { CreateIssueCommand, Issue, IssueChanges, OpenIssueCount } from './issue.model';
+import type {
+  CreateIssueCommand,
+  Issue,
+  IssueChanges,
+  IssueTrends,
+  OpenIssueCount,
+} from './issue.model';
 import { IssueRepository } from './issue.repository';
+import { summarizeIssueTrends } from './issue-trends';
 
 /**
- * 이슈 만들기, 조회, 수정, 열린 이슈 수 조회를 처리한다.
+ * 이슈 만들기, 조회, 수정, 열린 이슈 수와 추이 조회를 처리한다.
  */
 @Injectable()
 export class IssuesService {
@@ -87,5 +94,18 @@ export class IssuesService {
    */
   countOpenByProject(): Promise<OpenIssueCount[]> {
     return this.repository.countOpenByProject();
+  }
+
+  /**
+   * 지금 시각 기준 최근 12주의 이슈 추이를 계산한다.
+   *
+   * @returns 주별 생성, 닫음 수와 평균 처리일, 마감 준수율, 상태별 평균 체류일
+   */
+  async getTrends(): Promise<IssueTrends> {
+    const [issues, statusEvents] = await Promise.all([
+      this.repository.findAll(),
+      this.repository.findStatusEvents(),
+    ]);
+    return summarizeIssueTrends({ issues, statusEvents, now: new Date() });
   }
 }

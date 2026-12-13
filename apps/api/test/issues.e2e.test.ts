@@ -552,6 +552,21 @@ describe('이슈 추이', () => {
     const trends = issueTrendsSchema.parse(response.body);
     expect(trends.weeks.at(-1)?.createdCount).toBe(1);
   });
+
+  test('저장된 닫은 시각이 추이에 이어지도록 이번 주에 닫은 이슈를 닫음 수와 처리일에 센다', async () => {
+    // Given
+    const project = await addProject('블로그');
+    await addClosedIssue(project.id);
+
+    // When
+    const response = await request(server).get('/api/issues/trends');
+
+    // Then: 바로 닫아도 처리일은 최소 1일
+    expect(response.status).toBe(200);
+    const trends = issueTrendsSchema.parse(response.body);
+    expect(trends.weeks.at(-1)?.closedCount).toBe(1);
+    expect(trends.averageLeadDays).toBe(1);
+  });
 });
 
 describe('이슈의 마일스톤', () => {

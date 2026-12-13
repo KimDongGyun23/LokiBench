@@ -62,9 +62,14 @@ export const updateMilestoneRequestSchema = milestoneFieldsSchema.refine(
 );
 export type UpdateMilestoneRequest = z.infer<typeof updateMilestoneRequestSchema>;
 
-// 마일스톤 목록 조회 쿼리 (쿼리는 글자로 오므로 숫자 글자만 받아 숫자로 바꿈)
+// 마일스톤 목록 조회 쿼리 (쿼리는 글자로 오므로 숫자 글자만 받아 숫자로 바꿈, 프로젝트가 없으면 모든 프로젝트)
 export const listMilestonesQuerySchema = z.object({
-  projectId: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive()),
+  projectId: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.number().int().positive())
+    .optional(),
 });
 export type ListMilestonesQuery = z.infer<typeof listMilestonesQuerySchema>;
 

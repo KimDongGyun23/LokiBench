@@ -194,8 +194,28 @@ describe('마일스톤 조회', () => {
     expect(titles).toEqual(['11월', '12월', '마감 없음', '나중에 닫음', '먼저 닫음']);
   });
 
-  test('쿼리 실수를 바로 알리도록 projectId가 없거나 숫자 글자가 아니면 400을 준다', async () => {
-    for (const query of ['', '?projectId=abc', '?projectId=1.5']) {
+  test('대시보드가 모든 프로젝트의 진행률을 보이도록 projectId가 없으면 모든 프로젝트의 마일스톤을 준다', async () => {
+    // Given
+    const budget = await addProject('가계부');
+    const blog = await addProject('블로그');
+    await addMilestone(budget.id, { title: '12월 결산' });
+    await addMilestone(blog.id, { title: '글 이전' });
+
+    // When
+    const response = await request(server).get('/api/milestones');
+
+    // Then
+    expect(response.status).toBe(200);
+    const titles = z
+      .array(milestoneSchema)
+      .parse(response.body)
+      .map(({ title }) => title)
+      .sort();
+    expect(titles).toEqual(['12월 결산', '글 이전']);
+  });
+
+  test('쿼리 실수를 바로 알리도록 projectId가 숫자 글자가 아니면 400을 준다', async () => {
+    for (const query of ['?projectId=abc', '?projectId=1.5']) {
       const response = await request(server).get(`/api/milestones${query}`);
       expect(response.status).toBe(400);
     }

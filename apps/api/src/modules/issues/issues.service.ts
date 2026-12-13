@@ -70,12 +70,13 @@ export class IssuesService {
   }
 
   /**
-   * 프로젝트의 이슈를 보드 열 안 순서(상태를 바꾼 시각, id)대로 준다.
+   * 이슈를 보드 열 안 순서(상태를 바꾼 시각, id)대로 준다.
    *
-   * @param projectId 프로젝트 id (없는 프로젝트면 빈 배열)
-   * @returns 그 프로젝트의 이슈 목록
+   * @param projectId 프로젝트 id (없는 프로젝트면 빈 배열, 빼면 모든 프로젝트)
+   * @returns 이슈 목록
    */
-  listByProject(projectId: number): Promise<Issue[]> {
+  list(projectId: number | undefined): Promise<Issue[]> {
+    if (projectId === undefined) return this.repository.findAll();
     return this.repository.findByProject(projectId);
   }
 

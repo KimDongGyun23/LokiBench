@@ -127,6 +127,13 @@ export class TypeOrmIssueRepository extends IssueRepository {
     return entities.map(toIssueModel);
   }
 
+  async findAll(): Promise<Issue[]> {
+    const entities = await this.read((manager) =>
+      manager.find(IssueEntity, { order: { statusChangedAt: 'ASC', id: 'ASC' } }),
+    );
+    return entities.map(toIssueModel);
+  }
+
   async findLastEvents(issueId: number, limit: number): Promise<IssueEvent[]> {
     const entities = await this.read((manager) =>
       manager.find(IssueEventEntity, { where: { issueId }, order: { id: 'DESC' }, take: limit }),

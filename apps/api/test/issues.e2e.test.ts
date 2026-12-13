@@ -264,6 +264,22 @@ describe('이슈 조회', () => {
     expect(issues.map((issue) => issue.id)).toEqual([first.id, third.id]);
   });
 
+  test('대시보드가 모든 프로젝트를 한 표에 보이도록 projectId가 없으면 모든 프로젝트의 이슈를 준다', async () => {
+    // Given
+    const books = await addProject('독서 기록');
+    const budget = await addProject('가계부');
+    const first = await addIssue(books.id, '읽은 책 별점 입력');
+    const second = await addIssue(budget.id, '이번 달 영수증 정리');
+
+    // When
+    const response = await request(server).get('/api/issues');
+
+    // Then
+    expect(response.status).toBe(200);
+    const issues = issueSchema.array().parse(response.body);
+    expect(issues.map((issue) => issue.id)).toEqual([first.id, second.id]);
+  });
+
   test('없는 프로젝트를 오류 없이 다루도록 없는 프로젝트의 목록은 빈 배열을 준다', async () => {
     // When
     const response = await request(server).get('/api/issues?projectId=999');
@@ -276,7 +292,6 @@ describe('이슈 조회', () => {
   test.each([
     ['숫자가 아닌 projectId는', '?projectId=abc'],
     ['소수인 projectId는', '?projectId=1.5'],
-    ['projectId가 없는 요청은', ''],
   ])('어느 프로젝트인지 모르는 요청을 막도록 %s VALIDATION을 준다', async (_, query) => {
     // When
     const response = await request(server).get(`/api/issues${query}`);

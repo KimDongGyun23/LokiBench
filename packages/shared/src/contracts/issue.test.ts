@@ -62,10 +62,13 @@ describe('이슈 목록 조회', () => {
     expect(listIssuesQuerySchema.parse({ projectId: '3' })).toEqual({ projectId: 3 });
   });
 
-  test('숫자가 아니거나 정수가 아닌 프로젝트 id, 빠진 프로젝트 id는 거부한다', () => {
+  test('숫자가 아니거나 정수가 아닌 프로젝트 id는 거부한다', () => {
     expect(listIssuesQuerySchema.safeParse({ projectId: 'abc' }).success).toBe(false);
     expect(listIssuesQuerySchema.safeParse({ projectId: '1.5' }).success).toBe(false);
-    expect(listIssuesQuerySchema.safeParse({}).success).toBe(false);
+  });
+
+  test('모든 프로젝트의 이슈를 함께 받을 수 있도록 프로젝트 id는 빼도 된다', () => {
+    expect(listIssuesQuerySchema.parse({})).toEqual({});
   });
 
   test('경로의 id와 같은 기준을 지키기 위해 숫자 글자가 아닌 표기는 거부한다', () => {

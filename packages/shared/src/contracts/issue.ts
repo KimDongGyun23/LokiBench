@@ -54,9 +54,14 @@ export const updateIssueRequestSchema = z
   );
 export type UpdateIssueRequest = z.infer<typeof updateIssueRequestSchema>;
 
-// 이슈 목록 조회 쿼리 (쿼리는 글자로 오므로 숫자 글자만 받아 숫자로 바꿈)
+// 이슈 목록 조회 쿼리 (쿼리는 글자로 오므로 숫자 글자만 받아 숫자로 바꿈, 프로젝트가 없으면 모든 프로젝트)
 export const listIssuesQuerySchema = z.object({
-  projectId: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().positive()),
+  projectId: z
+    .string()
+    .regex(/^\d+$/)
+    .transform(Number)
+    .pipe(z.number().int().positive())
+    .optional(),
 });
 export type ListIssuesQuery = z.infer<typeof listIssuesQuerySchema>;
 

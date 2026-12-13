@@ -31,7 +31,7 @@ export class IssuesController {
 
   @Get()
   async list(@Query() query: ListIssuesQueryDto): Promise<IssueResponse[]> {
-    const issues = await this.service.listByProject(query.projectId);
+    const issues = await this.service.list(query.projectId);
     return issues.map(toIssueResponse);
   }
 

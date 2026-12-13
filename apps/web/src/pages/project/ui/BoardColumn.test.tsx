@@ -1,7 +1,7 @@
 import { DndContext, useDndContext } from '@dnd-kit/core';
 import { render, screen } from '@testing-library/react';
 
-import { dropTargetSchema } from '@/pages/project-board/model/board-drop';
+import { dropTargetSchema } from '@/pages/project/model/board-drop';
 
 import { BoardColumn } from './BoardColumn';
 

@@ -3,11 +3,7 @@ import { type Issue, issueSchema } from '@lokibench/shared/contracts';
 import type { IssueStatus } from '@lokibench/shared/values';
 
 import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
-import {
-  type DropTarget,
-  type DropVerdict,
-  judgeDrop,
-} from '@/pages/project-board/model/board-drop';
+import { type DropTarget, type DropVerdict, judgeDrop } from '@/pages/project/model/board-drop';
 import { cn } from '@/shared/lib/cn';
 
 import { IssueCard } from './IssueCard';

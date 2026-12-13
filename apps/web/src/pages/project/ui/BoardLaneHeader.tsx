@@ -1,6 +1,6 @@
 import { ChevronRight, Plus } from 'lucide-react';
 
-import type { BoardLane } from '@/pages/project-board/model/board-lanes';
+import type { BoardLane } from '@/pages/project/model/board-lanes';
 import { cn } from '@/shared/lib/cn';
 import { formatMonthDay } from '@/shared/lib/date';
 import { Button } from '@/shared/ui/Button';

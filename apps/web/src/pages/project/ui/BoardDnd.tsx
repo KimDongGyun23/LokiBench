@@ -13,11 +13,7 @@ import { type ReactNode, useState } from 'react';
 
 import { issueMutations } from '@/entities/issue/api/mutation-options';
 import { ISSUE_ERROR_MESSAGES } from '@/entities/issue/model/constant';
-import {
-  DROP_REJECT_MESSAGE,
-  dropTargetSchema,
-  judgeDrop,
-} from '@/pages/project-board/model/board-drop';
+import { DROP_REJECT_MESSAGE, dropTargetSchema, judgeDrop } from '@/pages/project/model/board-drop';
 import { ApiError } from '@/shared/api/api-client';
 import { notify } from '@/shared/ui/toast/notify';
 

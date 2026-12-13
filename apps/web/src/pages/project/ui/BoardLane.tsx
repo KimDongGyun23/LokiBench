@@ -2,7 +2,7 @@ import type { Issue } from '@lokibench/shared/contracts';
 import { ISSUE_STATUSES } from '@lokibench/shared/values';
 import { useId } from 'react';
 
-import type { BoardLane as BoardLaneModel } from '@/pages/project-board/model/board-lanes';
+import type { BoardLane as BoardLaneModel } from '@/pages/project/model/board-lanes';
 import { cn } from '@/shared/lib/cn';
 
 import { BoardColumn } from './BoardColumn';

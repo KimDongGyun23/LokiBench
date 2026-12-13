@@ -13,7 +13,11 @@ import { type ReactNode, useState } from 'react';
 
 import { issueMutations } from '@/entities/issue/api/mutation-options';
 import { ISSUE_ERROR_MESSAGES } from '@/entities/issue/model/constant';
-import { DROP_REJECT_MESSAGE, dropTargetSchema, judgeDrop } from '@/pages/project/model/board-drop';
+import {
+  CLOSED_LANE_CHANGE_MESSAGE,
+  dropTargetSchema,
+  judgeDrop,
+} from '@/pages/project/model/board-drop';
 import { ApiError } from '@/shared/api/api-client';
 import { notify } from '@/shared/ui/toast/notify';
 
@@ -56,8 +60,8 @@ export function BoardDnd({ children }: BoardDndProps) {
 
     const verdict = judgeDrop({ issue: issue.data, to: target.data });
     if (verdict === 'same') return;
-    if (verdict !== 'allowed') {
-      notify.error(DROP_REJECT_MESSAGE[verdict], { duration: 'long' });
+    if (verdict === 'closed-lane-change') {
+      notify.error(CLOSED_LANE_CHANGE_MESSAGE, { duration: 'long' });
       return;
     }
 

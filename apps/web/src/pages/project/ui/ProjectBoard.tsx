@@ -1,33 +1,30 @@
+import { ISSUE_STATUSES } from '@lokibench/shared/values';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
-import { NewIssueForm } from '@/features/create-issue/ui/NewIssueForm';
-import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
-import { buildBoardLanes, type LaneKey } from '@/pages/project-board/model/board-lanes';
-import { readCollapsedLanes, writeCollapsedLanes } from '@/pages/project-board/model/lane-collapse';
+import { buildBoardLanes, type LaneKey } from '@/pages/project/model/board-lanes';
+import { readCollapsedLanes, writeCollapsedLanes } from '@/pages/project/model/lane-collapse';
 import { Button } from '@/shared/ui/Button';
-import { FormDialog } from '@/shared/ui/FormDialog';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
 
+import { BoardColumn } from './BoardColumn';
 import { BoardDnd } from './BoardDnd';
 import { BoardEmpty } from './BoardEmpty';
 import { BoardLane } from './BoardLane';
-
-// 이슈 폼에 넘길 값 (새 이슈면 마일스톤, 수정이면 이슈 id)
-type IssueFormTarget =
-  { kind: 'new'; milestoneId: number | null } | { kind: 'edit'; issueId: number };
+import { type IssueFormTarget, ProjectIssueDialog } from './ProjectIssueDialog';
 
 interface ProjectBoardProps {
   projectId: number;
 }
 
 /**
- * 프로젝트의 마일스톤 레인 보드를 그린다.
+ * 프로젝트의 열린 마일스톤 레인을 상태 4열 보드로 그린다.
  *
- * - 접힘은 프로젝트별로 기억하므로 프로젝트가 바뀌면 새로 그려야 한다 (부르는 쪽이 key로 줌)
+ * - 카드를 끌어 다른 열이나 레인으로 옮긴다
+ * - 접힘은 보드와 테이블이 같은 저장 값을 쓰고, 처음 그릴 때만 읽으므로 프로젝트가 바뀌면 새로 그려야 한다 (부르는 쪽이 key로 줌)
  * - 이슈나 마일스톤 목록을 받는 동안은 회색 막대, 받지 못하면 다시 시도 안내를 보인다
  *
  * @param props.projectId 보드를 그릴 프로젝트 id
@@ -37,7 +34,7 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
   const milestonesQuery = useQuery(milestoneQueries.list(projectId));
   const [collapsedLanes, setCollapsedLanes] = useState(() => readCollapsedLanes(projectId));
   const [issueFormTarget, setIssueFormTarget] = useState<IssueFormTarget | null>(null);
-  const closeIssueForm = () => setIssueFormTarget(null);
+  const openIssue = (issueId: number) => setIssueFormTarget({ kind: 'edit', issueId });
 
   // 레인 하나를 접거나 펴고 그 상태를 기억함
   const toggleLane = (key: LaneKey) => {
@@ -84,44 +81,49 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     );
   }
 
-  const lanes = buildBoardLanes({ milestones: milestonesQuery.data, issues: issuesQuery.data });
+  const lanes = buildBoardLanes({
+    milestones: milestonesQuery.data,
+    issues: issuesQuery.data,
+    shouldIncludeClosed: false,
+  });
 
   return (
     <div className="flex flex-col gap-3 px-7 pt-2.5 pb-10">
       {lanes.length === 0 && <BoardEmpty projectId={projectId} />}
       <BoardDnd>
-        {lanes.map((lane) => (
-          <BoardLane
-            key={lane.key}
-            lane={lane}
-            isCollapsed={collapsedLanes.has(lane.key)}
-            onToggle={() => toggleLane(lane.key)}
-            onAddIssue={() =>
-              setIssueFormTarget({ kind: 'new', milestoneId: lane.milestone?.id ?? null })
-            }
-            onOpenIssue={(issueId) => setIssueFormTarget({ kind: 'edit', issueId })}
-          />
-        ))}
+        {lanes.map((lane) => {
+          const milestoneId = lane.milestone?.id ?? null;
+
+          return (
+            <BoardLane
+              key={lane.key}
+              lane={lane}
+              isCollapsed={collapsedLanes.has(lane.key)}
+              onToggle={() => toggleLane(lane.key)}
+              onAddIssue={() => setIssueFormTarget({ kind: 'new', milestoneId })}
+            >
+              <div className="bg-lane border-border grid grid-cols-4 gap-2 border-t p-2.5">
+                {ISSUE_STATUSES.map((status) => (
+                  <BoardColumn
+                    key={status}
+                    milestoneId={milestoneId}
+                    status={status}
+                    issues={lane.columns[status]}
+                    isEmptyLane={lane.totalCount === 0}
+                    onOpenIssue={openIssue}
+                  />
+                ))}
+              </div>
+            </BoardLane>
+          );
+        })}
       </BoardDnd>
 
-      <FormDialog
-        open={issueFormTarget !== null}
-        onClose={closeIssueForm}
-      >
-        {issueFormTarget?.kind === 'new' && (
-          <NewIssueForm
-            projectId={projectId}
-            milestoneId={issueFormTarget.milestoneId}
-            onClose={closeIssueForm}
-          />
-        )}
-        {issueFormTarget?.kind === 'edit' && (
-          <EditIssueForm
-            issueId={issueFormTarget.issueId}
-            onClose={closeIssueForm}
-          />
-        )}
-      </FormDialog>
+      <ProjectIssueDialog
+        projectId={projectId}
+        target={issueFormTarget}
+        onClose={() => setIssueFormTarget(null)}
+      />
     </div>
   );
 }

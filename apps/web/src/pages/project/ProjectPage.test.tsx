@@ -1,86 +1,10 @@
-import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
+import { buildMilestone, serveBoard } from '@/pages/project/test-data';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
-
-const PROJECTS: Project[] = [
-  { id: 1, name: '독서 기록', color: 'indigo', createdAt: '2026-10-01T03:00:00.000Z' },
-];
-
-/**
- * 테스트용 마일스톤을 만든다. 정하지 않은 칸은 빈 값이고 프로젝트는 독서 기록이다.
- */
-function buildMilestone(fields: Partial<Milestone> & Pick<Milestone, 'id' | 'title'>): Milestone {
-  return {
-    projectId: 1,
-    startDate: null,
-    due: null,
-    background: '',
-    solution: '',
-    expectedEffect: '',
-    memo: '',
-    createdAt: '2026-11-01T03:00:00.000Z',
-    closedAt: null,
-    ...fields,
-  };
-}
-
-/**
- * 테스트용 이슈를 만든다. 정하지 않은 칸은 마일스톤 없는 할 일 상태의 빈 값이다.
- */
-function buildIssue(fields: Partial<Issue> & Pick<Issue, 'id' | 'title'>): Issue {
-  return {
-    projectId: 1,
-    number: fields.id,
-    due: null,
-    milestoneId: null,
-    status: 'TODO',
-    statusChangedAt: '2026-11-01T03:00:00.000Z',
-    createdAt: '2026-11-01T03:00:00.000Z',
-    closedAt: null,
-    ...fields,
-  };
-}
-
-const MILESTONES: Milestone[] = [
-  buildMilestone({ id: 8, title: '서평 쓰기' }),
-  buildMilestone({ id: 7, title: '책 고르기', due: '2026-12-10' }),
-];
-
-const ISSUES: Issue[] = [
-  buildIssue({ id: 1, title: '소설 세 권 고르기', milestoneId: 7, due: '2026-12-08' }),
-  buildIssue({
-    id: 2,
-    title: '도서관 예약',
-    milestoneId: 7,
-    status: 'DONE',
-    closedAt: '2026-11-03T03:00:00.000Z',
-  }),
-  buildIssue({ id: 3, title: '읽을 책 목록 정리', status: 'IN_PROGRESS' }),
-];
-
-// 서버가 줄 마일스톤과 이슈
-interface ServeBoardParams {
-  milestones?: Milestone[];
-  issues?: Issue[];
-}
-
-/**
- * 보드 하나를 그리는 데 서버가 줄 값을 정한다.
- */
-function serveBoard({ milestones = MILESTONES, issues = ISSUES }: ServeBoardParams = {}) {
-  server.use(
-    http.get('/api/projects', () => HttpResponse.json(PROJECTS)),
-    http.get('/api/milestones', () => HttpResponse.json(milestones)),
-    http.get('/api/issues', () => HttpResponse.json(issues)),
-    http.get('/api/issues/:id', ({ params }) =>
-      HttpResponse.json(issues.find(({ id }) => String(id) === params.id)),
-    ),
-  );
-}
 
 beforeEach(() => {
   // Given: 오늘은 로컬 2026-12-06
@@ -300,5 +224,48 @@ describe('보드가 비었거나 받지 못했을 때', () => {
 
     // Then
     expect(await screen.findByRole('region', { name: '책 고르기' })).toBeInTheDocument();
+  });
+});
+
+describe('보기 탭', () => {
+  test('지금 어느 보기인지 알도록 프로젝트 주소에서는 보드 탭을 지금 탭으로 표시하고 보드를 그린다', async () => {
+    // Given
+    serveBoard();
+
+    // When
+    renderApp({ route: '/projects/1' });
+
+    // Then
+    const lane = await screen.findByRole('region', { name: '책 고르기' });
+    expect(screen.getByRole('link', { name: '보드' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: '테이블' })).not.toHaveAttribute('aria-current');
+    expect(within(lane).getByRole('group', { name: 'To do' })).toBeInTheDocument();
+  });
+
+  test('새로고침해도 같은 보기가 남도록 테이블 탭을 누르면 테이블 주소로 가서 레인마다 표를 그린다', async () => {
+    // Given
+    serveBoard();
+    const user = userEvent.setup();
+    const { router } = renderApp({ route: '/projects/1' });
+    await screen.findByRole('region', { name: '책 고르기' });
+
+    // When
+    await user.click(screen.getByRole('link', { name: '테이블' }));
+
+    // Then
+    expect(router.state.location.pathname).toBe('/projects/1/table');
+    expect(await screen.findByRole('table', { name: '책 고르기' })).toBeInTheDocument();
+  });
+
+  test('새로고침해도 테이블이 남도록 테이블 주소로 바로 열면 테이블 탭을 지금 탭으로 표시한다', async () => {
+    // Given
+    serveBoard();
+
+    // When
+    renderApp({ route: '/projects/1/table' });
+
+    // Then
+    expect(await screen.findByRole('table', { name: '책 고르기' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '테이블' })).toHaveAttribute('aria-current', 'page');
   });
 });

@@ -3,11 +3,7 @@ import { type Issue, issueSchema } from '@lokibench/shared/contracts';
 import type { IssueStatus } from '@lokibench/shared/values';
 
 import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
-import {
-  type DropTarget,
-  type DropVerdict,
-  judgeDrop,
-} from '@/pages/project-board/model/board-drop';
+import { type DropTarget, type DropVerdict, judgeDrop } from '@/pages/project/model/board-drop';
 import { cn } from '@/shared/lib/cn';
 
 import { IssueCard } from './IssueCard';
@@ -20,11 +16,9 @@ const DROP_VERDICT_CLASS: Record<DropVerdict, string> = {
 };
 
 interface BoardColumnProps {
-  // 레인의 마일스톤 id (미지정이면 null)
   milestoneId: number | null;
   status: IssueStatus;
   issues: Issue[];
-  // 레인에 이슈가 하나도 없는지 (To do 열에 빈 자리 안내를 둠)
   isEmptyLane: boolean;
   onOpenIssue: (issueId: number) => void;
 }
@@ -54,6 +48,7 @@ export function BoardColumn({
     id: `${milestoneId ?? 'none'}:${status}`,
     data: target,
   });
+
   const dragging = issueSchema.safeParse(active?.data.current);
   const verdict = dragging.success ? judgeDrop({ issue: dragging.data, to: target }) : null;
 

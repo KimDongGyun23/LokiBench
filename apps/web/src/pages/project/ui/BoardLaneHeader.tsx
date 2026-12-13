@@ -1,6 +1,6 @@
 import { ChevronRight, Plus } from 'lucide-react';
 
-import type { BoardLane } from '@/pages/project-board/model/board-lanes';
+import type { BoardLane } from '@/pages/project/model/board-lanes';
 import { cn } from '@/shared/lib/cn';
 import { formatMonthDay } from '@/shared/lib/date';
 import { Button } from '@/shared/ui/Button';
@@ -19,6 +19,7 @@ interface BoardLaneHeaderProps {
  *
  * - 왼쪽은 캐럿, 제목, 마감 괄호이고 오른쪽은 진행률 막대, 완료 / 전체, [+ 이슈]
  * - 머리를 누르면 접고 펴고, [+ 이슈]는 접기 버튼 밖에 둬서 눌러도 접히지 않는다
+ * - 닫힌 마일스톤은 제목 뒤에 닫힘을 보이고, 이슈를 넣을 수 없어 [+ 이슈]를 두지 않는다
  *
  * @param props.lane 그릴 레인
  * @param props.title 레인 제목 (미지정이면 "미지정")
@@ -37,6 +38,7 @@ export function BoardLaneHeader({
 }: BoardLaneHeaderProps) {
   const { milestone, doneCount, totalCount } = lane;
   const percent = totalCount === 0 ? 0 : (doneCount / totalCount) * 100;
+  const isClosed = milestone !== null && milestone.closedAt !== null;
 
   return (
     <div className="flex items-center gap-2 pr-2.5">
@@ -62,6 +64,7 @@ export function BoardLaneHeader({
             (~{formatMonthDay({ date: milestone.due, today: new Date() })})
           </span>
         )}
+        {isClosed && <span className="text-muted-fg shrink-0 text-xs">닫힘</span>}
         <span className="ml-auto flex shrink-0 items-center gap-2.5">
           <span
             aria-hidden
@@ -77,17 +80,19 @@ export function BoardLaneHeader({
           </span>
         </span>
       </button>
-      <Button
-        size="sm"
-        onClick={onAddIssue}
-        className="text-muted-fg shrink-0 border-transparent"
-      >
-        <Plus
-          aria-hidden
-          className="size-3.5"
-        />
-        이슈
-      </Button>
+      {!isClosed && (
+        <Button
+          size="sm"
+          onClick={onAddIssue}
+          className="text-muted-fg shrink-0 border-transparent"
+        >
+          <Plus
+            aria-hidden
+            className="size-3.5"
+          />
+          이슈
+        </Button>
+      )}
     </div>
   );
 }

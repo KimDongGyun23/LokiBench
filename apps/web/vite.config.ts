@@ -17,5 +17,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // 로컬 날짜와 UTC 날짜가 갈리는 경우를 어느 컴퓨터에서든 같게 재현하도록 시간대를 고정함
+    env: { TZ: 'Asia/Seoul' },
   },
 });

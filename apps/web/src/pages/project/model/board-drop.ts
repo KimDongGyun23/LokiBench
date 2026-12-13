@@ -9,9 +9,6 @@ export type DropTarget = z.infer<typeof dropTargetSchema>;
 // 카드를 열에 놓았을 때의 판단
 export type DropVerdict = 'same' | 'allowed' | 'closed-lane-change';
 
-// 놓기를 거부하는 판단
-type RejectedDropVerdict = Exclude<DropVerdict, 'same' | 'allowed'>;
-
 // 카드와 놓은 자리
 interface JudgeDropParams {
   issue: Pick<Issue, 'status' | 'milestoneId'>;
@@ -35,7 +32,5 @@ export function judgeDrop({ issue, to }: JudgeDropParams): DropVerdict {
   return 'allowed';
 }
 
-// 놓기를 거부할 때 보일 문구
-export const DROP_REJECT_MESSAGE: Record<RejectedDropVerdict, string> = {
-  'closed-lane-change': '닫힌 이슈는 다른 마일스톤으로 옮길 수 없습니다.',
-};
+// 닫힌 카드를 다른 레인에 놓았을 때 보일 문구
+export const CLOSED_LANE_CHANGE_MESSAGE = '닫힌 이슈는 다른 마일스톤으로 옮길 수 없습니다.';

@@ -108,6 +108,37 @@ describe('보드 레인 순서', () => {
   });
 });
 
+describe('닫힌 마일스톤까지 볼 때', () => {
+  test('지나온 기록을 뒤에 모아 보도록 열린 레인, 미지정, 최근에 닫은 레인 순으로 놓는다', () => {
+    // Given
+    const milestones = [
+      buildMilestone({ id: 3, closedAt: '2026-11-20T00:00:00.000Z' }),
+      buildMilestone({ id: 1, due: '2026-12-10' }),
+      buildMilestone({ id: 4, closedAt: '2026-11-25T00:00:00.000Z' }),
+      buildMilestone({ id: 2 }),
+    ];
+    const issues = [buildIssue({ id: 1 })];
+
+    // When
+    const lanes = buildBoardLanes({ milestones, issues, shouldIncludeClosed: true });
+
+    // Then
+    expect(lanes.map(({ key }) => key)).toEqual(['m1', 'm2', 'none', 'm4', 'm3']);
+  });
+
+  test('순서가 흔들리지 않도록 같은 시각에 닫힌 마일스톤은 id 순으로 놓는다', () => {
+    // Given
+    const closedAt = '2026-11-20T00:00:00.000Z';
+    const milestones = [buildMilestone({ id: 9, closedAt }), buildMilestone({ id: 4, closedAt })];
+
+    // When
+    const lanes = buildBoardLanes({ milestones, issues: [], shouldIncludeClosed: true });
+
+    // Then
+    expect(lanes.map(({ key }) => key)).toEqual(['m4', 'm9']);
+  });
+});
+
 describe('보드 레인 안 열', () => {
   test('그 상태로 들어온 순서가 보이도록 열 안은 상태가 바뀐 시각 순으로 놓는다', () => {
     // Given

@@ -226,3 +226,46 @@ describe('보드가 비었거나 받지 못했을 때', () => {
     expect(await screen.findByRole('region', { name: '책 고르기' })).toBeInTheDocument();
   });
 });
+
+describe('보기 탭', () => {
+  test('지금 어느 보기인지 알도록 프로젝트 주소에서는 보드 탭을 지금 탭으로 표시하고 보드를 그린다', async () => {
+    // Given
+    serveBoard();
+
+    // When
+    renderApp({ route: '/projects/1' });
+
+    // Then
+    const lane = await screen.findByRole('region', { name: '책 고르기' });
+    expect(screen.getByRole('link', { name: '보드' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: '테이블' })).not.toHaveAttribute('aria-current');
+    expect(within(lane).getByRole('group', { name: 'To do' })).toBeInTheDocument();
+  });
+
+  test('새로고침해도 같은 보기가 남도록 테이블 탭을 누르면 테이블 주소로 가서 레인마다 표를 그린다', async () => {
+    // Given
+    serveBoard();
+    const user = userEvent.setup();
+    const { router } = renderApp({ route: '/projects/1' });
+    await screen.findByRole('region', { name: '책 고르기' });
+
+    // When
+    await user.click(screen.getByRole('link', { name: '테이블' }));
+
+    // Then
+    expect(router.state.location.pathname).toBe('/projects/1/table');
+    expect(await screen.findByRole('table', { name: '책 고르기' })).toBeInTheDocument();
+  });
+
+  test('새로고침해도 테이블이 남도록 테이블 주소로 바로 열면 테이블 탭을 지금 탭으로 표시한다', async () => {
+    // Given
+    serveBoard();
+
+    // When
+    renderApp({ route: '/projects/1/table' });
+
+    // Then
+    expect(await screen.findByRole('table', { name: '책 고르기' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '테이블' })).toHaveAttribute('aria-current', 'page');
+  });
+});

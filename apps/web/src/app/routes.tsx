@@ -62,7 +62,8 @@ export const routes: RouteObject[] = [
         errorElement: <ErrorPage />,
         children: [
           { index: true, loader: () => replace('/dashboard') },
-          { path: 'projects/:projectId', element: <ProjectPage /> },
+          { path: 'projects/:projectId', element: <ProjectPage view="board" /> },
+          { path: 'projects/:projectId/table', element: <ProjectPage view="table" /> },
           { path: 'projects-admin', element: <ProjectsAdminPage /> },
           { path: 'milestones', element: <MilestonesPage /> },
           { path: 'milestones/new', element: <NewMilestonePage /> },

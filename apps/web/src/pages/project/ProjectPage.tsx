@@ -9,14 +9,22 @@ import { PageNotice } from '@/shared/ui/PageNotice';
 import { TopBar, TopBarSkeleton } from '@/shared/ui/TopBar';
 
 import { ProjectBoard } from './ui/ProjectBoard';
+import { ProjectTable } from './ui/ProjectTable';
+import { ProjectToolbar, type ProjectView } from './ui/ProjectToolbar';
+
+interface ProjectPageProps {
+  view: ProjectView;
+}
 
 /**
- * 주소의 프로젝트 id에 해당하는 프로젝트의 마일스톤 레인 보드를 그린다.
+ * 주소의 프로젝트 id에 해당하는 프로젝트를 보드나 테이블로 그린다.
  *
  * - 목록에 없거나 양의 정수 표기가 아닌 id면 존재하지 않는 프로젝트라는 안내와 대시보드로 가는 버튼을 보인다
  * - 목록을 받는 동안은 제목 자리에 깜빡이는 줄을 보이고, 받지 못하면 실패 문구를 보인다
+ *
+ * @param props.view 그릴 보기 (주소마다 정해짐)
  */
-export function ProjectPage() {
+export function ProjectPage({ view }: ProjectPageProps) {
   const { projectId: projectIdParam } = useParams();
   const projectId = parseUrlId(projectIdParam);
   const { data: projects, isPending, isError } = useQuery(projectQueries.list());
@@ -53,10 +61,21 @@ export function ProjectPage() {
           />
         }
       />
-      <ProjectBoard
-        key={project.id}
+      <ProjectToolbar
         projectId={project.id}
+        view={view}
       />
+      {view === 'board' ? (
+        <ProjectBoard
+          key={project.id}
+          projectId={project.id}
+        />
+      ) : (
+        <ProjectTable
+          key={project.id}
+          projectId={project.id}
+        />
+      )}
     </>
   );
 }

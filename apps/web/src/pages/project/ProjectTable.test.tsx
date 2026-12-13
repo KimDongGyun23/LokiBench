@@ -261,3 +261,86 @@ describe('테이블을 받지 못했을 때', () => {
     expect(await screen.findByRole('table', { name: '책 고르기' })).toBeInTheDocument();
   });
 });
+
+describe('정렬', () => {
+  // 마감이 서로 다른 이슈가 두 레인에 나뉘어 든 목록
+  const SORT_ISSUES: Issue[] = [
+    buildIssue({ id: 1, title: '소설 고르기', milestoneId: 7, due: '2026-12-20' }),
+    buildIssue({ id: 2, title: '에세이 고르기', milestoneId: 7, due: '2026-12-08' }),
+    buildIssue({ id: 3, title: '시집 고르기', milestoneId: 7 }),
+    buildIssue({ id: 4, title: '독서대 사기', due: '2026-12-30' }),
+    buildIssue({ id: 5, title: '책갈피 사기', due: '2026-12-10' }),
+  ];
+
+  /**
+   * 표의 행 번호를 위에서부터 꺼낸다.
+   */
+  function readNumbers(table: HTMLElement): string[] {
+    return within(table)
+      .getAllByRole('row')
+      .slice(1)
+      .map((row) => readCells(row)[0]);
+  }
+
+  test('처음에는 이슈를 만든 순으로 보도록 번호 오름차순이고 번호 열 머리에 그 방향을 표시한다', async () => {
+    // Given
+    serveBoard({ issues: SORT_ISSUES });
+
+    // When
+    renderApp({ route: '/projects/1/table' });
+
+    // Then
+    const table = await screen.findByRole('table', { name: '책 고르기' });
+    expect(readNumbers(table)).toEqual(['#1', '#2', '#3']);
+    const headers = within(table).getAllByRole('columnheader');
+    expect(headers.map((header) => header.getAttribute('aria-sort'))).toEqual([
+      'ascending',
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  test('모든 레인을 같은 기준으로 훑도록 열 머리를 누르면 모든 표를 그 열로 정렬하고, 다시 누르면 방향을 뒤집는다', async () => {
+    // Given
+    serveBoard({ issues: SORT_ISSUES });
+    const user = userEvent.setup();
+    renderApp({ route: '/projects/1/table' });
+    const table = await screen.findByRole('table', { name: '책 고르기' });
+    const dueHeader = within(table).getByRole('columnheader', { name: '마감' });
+
+    // When
+    await user.click(within(dueHeader).getByRole('button', { name: '마감' }));
+
+    // Then
+    expect(dueHeader).toHaveAttribute('aria-sort', 'ascending');
+    expect(readNumbers(table)).toEqual(['#2', '#1', '#3']);
+    expect(readNumbers(screen.getByRole('table', { name: '미지정' }))).toEqual(['#5', '#4']);
+
+    // When
+    await user.click(within(dueHeader).getByRole('button', { name: '마감' }));
+
+    // Then
+    expect(dueHeader).toHaveAttribute('aria-sort', 'descending');
+    expect(readNumbers(table)).toEqual(['#1', '#2', '#3']);
+    expect(readNumbers(screen.getByRole('table', { name: '미지정' }))).toEqual(['#4', '#5']);
+  });
+
+  test('다시 열어도 같은 순서로 보도록 고른 정렬을 프로젝트별로 기억한다', async () => {
+    // Given
+    serveBoard({ issues: SORT_ISSUES });
+    const user = userEvent.setup();
+    const { unmount } = renderApp({ route: '/projects/1/table' });
+    const table = await screen.findByRole('table', { name: '책 고르기' });
+    await user.click(within(table).getByRole('button', { name: '마감' }));
+
+    // When
+    unmount();
+    renderApp({ route: '/projects/1/table' });
+
+    // Then
+    const reopened = await screen.findByRole('table', { name: '책 고르기' });
+    expect(readNumbers(reopened)).toEqual(['#2', '#1', '#3']);
+  });
+});

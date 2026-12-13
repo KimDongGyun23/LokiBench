@@ -6,7 +6,8 @@ import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { buildBoardLanes, type LaneKey } from '@/pages/project/model/board-lanes';
 import { readCollapsedLanes, writeCollapsedLanes } from '@/pages/project/model/lane-collapse';
-import { DEFAULT_TABLE_SORT } from '@/pages/project/model/table-sort';
+import type { TableSort } from '@/pages/project/model/table-sort';
+import { readTableSort, writeTableSort } from '@/pages/project/model/table-sort-storage';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
@@ -24,6 +25,7 @@ interface ProjectTableProps {
  * 프로젝트의 모든 마일스톤 레인을 레인마다 표 하나로 그린다.
  *
  * - 닫힌 마일스톤 레인까지 그린다
+ * - 표 정렬은 모든 레인에 함께 적용하고 프로젝트별로 기억한다
  * - 접힘은 보드와 테이블이 같은 저장 값을 쓰고, 처음 그릴 때만 읽으므로 프로젝트가 바뀌면 새로 그려야 한다 (부르는 쪽이 key로 줌)
  * - 이슈나 마일스톤 목록을 받는 동안은 회색 막대, 받지 못하면 다시 시도 안내를 보인다
  *
@@ -33,8 +35,15 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
   const issuesQuery = useQuery(issueQueries.list(projectId));
   const milestonesQuery = useQuery(milestoneQueries.list(projectId));
   const [collapsedLanes, setCollapsedLanes] = useState(() => readCollapsedLanes(projectId));
+  const [tableSort, setTableSort] = useState(() => readTableSort(projectId));
   const [issueFormTarget, setIssueFormTarget] = useState<IssueFormTarget | null>(null);
   const openIssue = (issueId: number) => setIssueFormTarget({ kind: 'edit', issueId });
+
+  // 모든 레인의 표 정렬을 바꾸고 기억함
+  const changeTableSort = (sort: TableSort) => {
+    setTableSort(sort);
+    writeTableSort({ projectId, sort });
+  };
 
   // 레인 하나를 접거나 펴고 그 상태를 기억함
   const toggleLane = (key: LaneKey) => {
@@ -103,7 +112,8 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
           <IssueTable
             label={lane.milestone?.title ?? '미지정'}
             issues={ISSUE_STATUSES.flatMap((status) => lane.columns[status])}
-            sort={DEFAULT_TABLE_SORT}
+            sort={tableSort}
+            onSortChange={changeTableSort}
             onOpenIssue={openIssue}
           />
         </BoardLane>

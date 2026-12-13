@@ -3,11 +3,13 @@ import type { Issue } from '@lokibench/shared/contracts';
 import { sortIssues, type TableSort } from '@/pages/project/model/table-sort';
 
 import { IssueTableRow } from './IssueTableRow';
+import { SortableHeader } from './SortableHeader';
 
 interface IssueTableProps {
   label: string;
   issues: Issue[];
   sort: TableSort;
+  onSortChange: (sort: TableSort) => void;
   onOpenIssue: (issueId: number) => void;
 }
 
@@ -19,9 +21,10 @@ interface IssueTableProps {
  * @param props.label 표 이름 (레인 제목)
  * @param props.issues 레인의 이슈
  * @param props.sort 정렬 기준
+ * @param props.onSortChange 열 머리를 눌러 정렬을 바꾸면 부를 함수
  * @param props.onOpenIssue 행을 누르면 부를 함수
  */
-export function IssueTable({ label, issues, sort, onOpenIssue }: IssueTableProps) {
+export function IssueTable({ label, issues, sort, onSortChange, onOpenIssue }: IssueTableProps) {
   return (
     <table
       aria-label={label}
@@ -29,36 +32,41 @@ export function IssueTable({ label, issues, sort, onOpenIssue }: IssueTableProps
     >
       <thead>
         <tr className="text-muted-fg bg-head text-[11px] *:py-2 *:font-semibold">
-          <th
-            scope="col"
+          <SortableHeader
+            column="number"
+            label="번호"
+            sort={sort}
+            onSortChange={onSortChange}
             className="w-16 text-center"
-          >
-            번호
-          </th>
-          <th
-            scope="col"
+          />
+          <SortableHeader
+            column="title"
+            label="제목"
+            sort={sort}
+            onSortChange={onSortChange}
             className="pl-3.5"
-          >
-            제목
-          </th>
-          <th
-            scope="col"
+          />
+          <SortableHeader
+            column="status"
+            label="상태"
+            sort={sort}
+            onSortChange={onSortChange}
             className="w-28 text-center"
-          >
-            상태
-          </th>
-          <th
-            scope="col"
+          />
+          <SortableHeader
+            column="createdAt"
+            label="생성"
+            sort={sort}
+            onSortChange={onSortChange}
             className="w-24 text-center"
-          >
-            생성
-          </th>
-          <th
-            scope="col"
+          />
+          <SortableHeader
+            column="due"
+            label="마감"
+            sort={sort}
+            onSortChange={onSortChange}
             className="w-24 text-center"
-          >
-            마감
-          </th>
+          />
         </tr>
       </thead>
       <tbody>

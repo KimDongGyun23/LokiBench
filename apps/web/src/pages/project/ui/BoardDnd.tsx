@@ -19,10 +19,6 @@ import { notify } from '@/shared/ui/toast/notify';
 
 import { IssueCardGhost } from './IssueCard';
 
-// 카드의 화면 읽기 설명 (끌기는 마우스만 되므로 키보드로 집는 기본 안내를 바꿈)
-const CARD_SCREEN_READER_INSTRUCTIONS =
-  '마우스로 끌어 다른 열이나 레인으로 옮깁니다. Enter를 누르면 이슈 수정 창이 열립니다.';
-
 // 이만큼 넘게 움직여야 끌기로 봄 (그보다 짧은 누름은 카드 클릭)
 const DRAG_START_DISTANCE_PX = 4;
 
@@ -81,7 +77,13 @@ export function BoardDnd({ children }: BoardDndProps) {
   return (
     <DndContext
       sensors={sensors}
-      accessibility={{ screenReaderInstructions: { draggable: CARD_SCREEN_READER_INSTRUCTIONS } }}
+      // 끌기는 마우스만 되므로 키보드로 집는 기본 안내를 바꿈
+      accessibility={{
+        screenReaderInstructions: {
+          draggable:
+            '마우스로 끌어 다른 열이나 레인으로 옮깁니다. Enter를 누르면 이슈 수정 창이 열립니다.',
+        },
+      }}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={() => setDraggingIssue(null)}

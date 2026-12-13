@@ -19,6 +19,7 @@ import type {
   Issue,
   IssueEvent,
   OpenIssueCount,
+  StatusEvent,
   UpdateIssueInput,
 } from './issue.model';
 import { IssueRepository } from './issue.repository';
@@ -139,6 +140,18 @@ export class TypeOrmIssueRepository extends IssueRepository {
       manager.find(IssueEventEntity, { where: { issueId }, order: { id: 'DESC' }, take: limit }),
     );
     return entities.map(toIssueEventModel);
+  }
+
+  async findStatusEvents(): Promise<StatusEvent[]> {
+    const entities = await this.read((manager) =>
+      manager.find(IssueEventEntity, {
+        where: { kind: 'STATUS' },
+        order: { at: 'ASC', id: 'ASC' },
+      }),
+    );
+    return entities
+      .map(toIssueEventModel)
+      .filter((event): event is StatusEvent => event.kind === 'STATUS');
   }
 
   async countOpenByProject(): Promise<OpenIssueCount[]> {

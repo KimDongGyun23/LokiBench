@@ -377,6 +377,30 @@ describe('이슈 이력 읽기', () => {
   });
 });
 
+describe('상태 변경 이력 읽기', () => {
+  test('추이가 구간을 차례로 끊도록 모든 이슈의 상태 변경 이력만 시각 순으로 준다', async () => {
+    // Given: 만든 이력 둘 뒤에 상태 변경 이력이 시각 순서와 다르게 쌓임
+    const first = await createIssue();
+    const second = await createIssue();
+    await dataSource.query(
+      `INSERT INTO issue_events (issue_id, at, kind, payload) VALUES
+       (${first.id}, '2026-11-22T09:05:00.000Z', 'STATUS', '{"from":"IN_PROGRESS","to":"DONE"}'),
+       (${second.id}, '2026-11-22T09:03:00.000Z', 'STATUS', '{"from":"TODO","to":"IN_REVIEW"}'),
+       (${first.id}, '2026-11-22T09:01:00.000Z', 'STATUS', '{"from":"TODO","to":"IN_PROGRESS"}')`,
+    );
+
+    // When
+    const events = await repository.findStatusEvents();
+
+    // Then
+    expect(events.map(({ issueId, kind, from, to }) => ({ issueId, kind, from, to }))).toEqual([
+      { issueId: first.id, kind: 'STATUS', from: 'TODO', to: 'IN_PROGRESS' },
+      { issueId: second.id, kind: 'STATUS', from: 'TODO', to: 'IN_REVIEW' },
+      { issueId: first.id, kind: 'STATUS', from: 'IN_PROGRESS', to: 'DONE' },
+    ]);
+  });
+});
+
 describe('프로젝트별 열린 이슈 수 읽기', () => {
   test('약속한 순서를 지키도록 행을 넣은 순서와 상관없이 프로젝트 id 오름차순으로 준다', async () => {
     // Given: 프로젝트 2의 이슈를 먼저 넣고 프로젝트 1의 이슈를 나중에 넣음

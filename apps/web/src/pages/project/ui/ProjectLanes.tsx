@@ -20,7 +20,7 @@ import { BoardLane } from './BoardLane';
 type IssueFormTarget =
   { kind: 'new'; milestoneId: number | null } | { kind: 'edit'; issueId: number };
 
-interface ProjectBoardProps {
+interface ProjectLanesProps {
   projectId: number;
 }
 
@@ -32,7 +32,7 @@ interface ProjectBoardProps {
  *
  * @param props.projectId 보드를 그릴 프로젝트 id
  */
-export function ProjectBoard({ projectId }: ProjectBoardProps) {
+export function ProjectLanes({ projectId }: ProjectLanesProps) {
   const issuesQuery = useQuery(issueQueries.list(projectId));
   const milestonesQuery = useQuery(milestoneQueries.list(projectId));
   const [collapsedLanes, setCollapsedLanes] = useState(() => readCollapsedLanes(projectId));

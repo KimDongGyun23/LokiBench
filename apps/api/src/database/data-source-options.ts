@@ -1,5 +1,6 @@
 import type { DataSourceOptions } from 'typeorm';
 
+import { DailyMemoEntity } from '@/modules/daily-memos/daily-memo.entity';
 import { IssueCounterEntity, IssueEntity, IssueEventEntity } from '@/modules/issues/issue.entity';
 import { MilestoneEntity } from '@/modules/milestones/milestone.entity';
 import { ProjectEntity } from '@/modules/projects/project.entity';
@@ -10,6 +11,7 @@ import { CreateIssues1795305600000 } from './migrations/1795305600000-create-iss
 import { CreateMilestones1795910400000 } from './migrations/1795910400000-create-milestones';
 import { DropMilestonesDeletedAt1796169600000 } from './migrations/1796169600000-drop-milestones-deleted-at';
 import { DropIssuesVersion1796169660000 } from './migrations/1796169660000-drop-issues-version';
+import { CreateDailyMemos1798243200000 } from './migrations/1798243200000-create-daily-memos';
 
 /**
  * sqlite 연결 설정을 만든다.
@@ -24,7 +26,14 @@ export function createDataSourceOptions(databasePath: string): DataSourceOptions
   return {
     type: 'better-sqlite3',
     database: databasePath,
-    entities: [ProjectEntity, IssueEntity, IssueEventEntity, IssueCounterEntity, MilestoneEntity],
+    entities: [
+      ProjectEntity,
+      IssueEntity,
+      IssueEventEntity,
+      IssueCounterEntity,
+      MilestoneEntity,
+      DailyMemoEntity,
+    ],
     migrations: [
       CreateProjects1792886400000,
       DropProjectsArchivedAt1795219200000,
@@ -32,6 +41,7 @@ export function createDataSourceOptions(databasePath: string): DataSourceOptions
       CreateMilestones1795910400000,
       DropMilestonesDeletedAt1796169600000,
       DropIssuesVersion1796169660000,
+      CreateDailyMemos1798243200000,
     ],
     migrationsRun: true,
     synchronize: false,

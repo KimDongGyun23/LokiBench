@@ -1,18 +1,13 @@
 import { z } from 'zod';
 
-import type { LaneKey } from './board-lanes';
-
-// 레인 키 (미지정 또는 m{마일스톤 id}, 글자 틀은 숫자의 범위를 보지 않아 id가 양수인지 따로 봄)
-const laneKeySchema = z.union([
-  z.literal('none'),
-  z.templateLiteral(['m', z.number().int()]).refine((key) => Number(key.slice(1)) > 0),
-]);
+import { milestoneKeySchema } from '@/entities/milestone/lib/milestone-key';
+import type { MilestoneKey } from '@/entities/milestone/model/types';
 
 // 저장한 접힌 레인 키 배열
-const collapsedLanesSchema = z.array(laneKeySchema);
+const collapsedLanesSchema = z.array(milestoneKeySchema);
 
 // 다른 화면이 주소 이동에 실어 보내는 "이 레인을 펼쳐서 열기" 요청
-const expandLaneStateSchema = z.object({ expandLane: laneKeySchema });
+const expandLaneStateSchema = z.object({ expandLane: milestoneKeySchema });
 
 /**
  * 주소 이동에 실린 값에서 펼쳐서 열 레인을 읽는다.
@@ -20,7 +15,7 @@ const expandLaneStateSchema = z.object({ expandLane: laneKeySchema });
  * @param state 주소 이동에 실린 값 (모양을 모름)
  * @returns 펼칠 레인 키, 요청이 없거나 모양이 다르면 null
  */
-export function readExpandLane(state: unknown): LaneKey | null {
+export function readExpandLane(state: unknown): MilestoneKey | null {
   const parsed = expandLaneStateSchema.safeParse(state);
   return parsed.success ? parsed.data.expandLane : null;
 }
@@ -40,7 +35,7 @@ function toStorageKey(projectId: number): string {
  * @param projectId 프로젝트 id
  * @returns 접힌 레인 키
  */
-export function readCollapsedLanes(projectId: number): Set<LaneKey> {
+export function readCollapsedLanes(projectId: number): Set<MilestoneKey> {
   const stored = localStorage.getItem(toStorageKey(projectId));
   if (stored === null) return new Set();
 
@@ -55,7 +50,7 @@ export function readCollapsedLanes(projectId: number): Set<LaneKey> {
 // 접힌 레인을 저장할 때 넘기는 값
 interface WriteCollapsedLanesParams {
   projectId: number;
-  lanes: Set<LaneKey>;
+  lanes: Set<MilestoneKey>;
 }
 
 /**

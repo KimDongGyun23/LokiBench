@@ -1,4 +1,4 @@
-import { issueSchema } from '@lokibench/shared/contracts';
+import { issueSchema, issueTrendsSchema, openIssueCountSchema } from '@lokibench/shared/contracts';
 
 import type { IssueEntity } from './issue.entity';
 import {
@@ -6,7 +6,9 @@ import {
   toIssueEventModel,
   toIssueModel,
   toIssueResponse,
+  toIssueTrendsResponse,
   toOpenIssueCountModel,
+  toOpenIssueCountResponse,
 } from './issue.mapper';
 import type { IssueEventEntity } from './issue-event.entity';
 
@@ -207,5 +209,29 @@ describe('이슈 응답 모양', () => {
 
     // Then
     expect(response.closedAt).toBeNull();
+  });
+});
+
+describe('집계 응답 모양', () => {
+  test('응답이 계약을 어기지 않도록 열린 이슈 수와 추이를 계약 스키마가 받는 모양으로 바꾼다', () => {
+    // Given
+    const trends = {
+      weeks: Array.from({ length: 12 }, (_, index) => ({
+        weekStart: `2026-10-${String(index + 1).padStart(2, '0')}`,
+        createdCount: index,
+        closedCount: 0,
+      })),
+      averageLeadDays: 1.5,
+      dueComplianceRate: null,
+      averageDwellDays: { TODO: 2, IN_PROGRESS: 1, IN_REVIEW: 0 },
+    };
+
+    // When
+    const count = toOpenIssueCountResponse({ projectId: 2, count: 3 });
+    const response = toIssueTrendsResponse(trends);
+
+    // Then
+    expect(openIssueCountSchema.parse(count)).toEqual({ projectId: 2, count: 3 });
+    expect(issueTrendsSchema.parse(response)).toEqual(trends);
   });
 });

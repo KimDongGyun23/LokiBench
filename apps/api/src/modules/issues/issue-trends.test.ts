@@ -1,4 +1,4 @@
-import type { IssueStatus } from '@lokibench/shared/values';
+import type { IssueStatus } from '@lokibench/shared/domain';
 
 import type { StatusEvent } from './issue.model';
 import { summarizeIssueTrends, type TrendIssue } from './issue-trends';

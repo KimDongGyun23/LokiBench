@@ -1,6 +1,8 @@
-import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
-import { ISSUE_STATUSES } from '@lokibench/shared/values';
+import { compareIssueStatus } from '@lokibench/shared/domain';
 
+import type { Issue } from '@/entities/issue/model/schema';
+import type { Milestone } from '@/entities/milestone/model/types';
+import type { Project } from '@/entities/project/model/types';
 import type { ColumnSort } from '@/shared/ui/SortableHeader';
 
 // 열린 이슈 표에서 정렬할 수 있는 열
@@ -42,8 +44,7 @@ const COMPARE_BY_COLUMN: Record<OpenIssueSortColumn, (a: OpenIssueRow, b: OpenIs
     project: (a, b) => a.project.name.localeCompare(b.project.name, 'ko'),
     title: (a, b) => a.issue.title.localeCompare(b.issue.title, 'ko'),
     milestone: (a, b) => (a.milestone?.title ?? '').localeCompare(b.milestone?.title ?? '', 'ko'),
-    status: (a, b) =>
-      ISSUE_STATUSES.indexOf(a.issue.status) - ISSUE_STATUSES.indexOf(b.issue.status),
+    status: (a, b) => compareIssueStatus(a.issue.status, b.issue.status),
     due: compareDue,
   };
 

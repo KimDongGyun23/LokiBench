@@ -1,9 +1,15 @@
 import { useDroppable } from '@dnd-kit/core';
-import { type Issue, issueSchema } from '@lokibench/shared/contracts';
-import type { IssueStatus } from '@lokibench/shared/values';
+import type { IssueStatus } from '@lokibench/shared/domain';
 
 import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
-import { type DropTarget, type DropVerdict, judgeDrop } from '@/pages/project/model/board-drop';
+import type { Issue } from '@/entities/issue/model/schema';
+import { toMilestoneKey } from '@/entities/milestone/lib/milestone-key';
+import {
+  type DropTarget,
+  type DropVerdict,
+  judgeDrop,
+  readDraggedIssue,
+} from '@/pages/project/model/board-drop';
 import { cn } from '@/shared/lib/cn';
 
 import { IssueCard } from './IssueCard';
@@ -45,12 +51,12 @@ export function BoardColumn({
   const label = ISSUE_STATUS_LABEL[status];
   const target: DropTarget = { status, milestoneId };
   const { setNodeRef, active } = useDroppable({
-    id: `${milestoneId ?? 'none'}:${status}`,
+    id: `${toMilestoneKey(milestoneId)}:${status}`,
     data: target,
   });
 
-  const dragging = issueSchema.safeParse(active?.data.current);
-  const verdict = dragging.success ? judgeDrop({ issue: dragging.data, to: target }) : null;
+  const draggingIssue = readDraggedIssue(active?.data.current);
+  const verdict = draggingIssue === null ? null : judgeDrop({ issue: draggingIssue, to: target });
 
   return (
     <div

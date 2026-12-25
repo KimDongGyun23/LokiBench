@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from 'react';
 
-import type { BoardLane as BoardLaneModel } from '@/pages/project/model/board-lanes';
+import { NO_MILESTONE_LABEL } from '@/entities/milestone/model/constant';
+import type { BoardLane as BoardLaneModel } from '@/pages/project/model/build-board-lanes';
 import { cn } from '@/shared/lib/cn';
 
 import { BoardLaneHeader } from './BoardLaneHeader';
@@ -27,7 +28,7 @@ interface BoardLaneProps {
  */
 export function BoardLane({ lane, isCollapsed, onToggle, onAddIssue, children }: BoardLaneProps) {
   const bodyId = useId();
-  const title = lane.milestone?.title ?? '미지정';
+  const title = lane.milestone?.title ?? NO_MILESTONE_LABEL;
 
   return (
     <section

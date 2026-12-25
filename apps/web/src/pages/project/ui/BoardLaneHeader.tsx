@@ -1,8 +1,10 @@
 import { ChevronRight, Plus } from 'lucide-react';
 
-import type { BoardLane } from '@/pages/project/model/board-lanes';
+import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
+import { MilestoneDueDday } from '@/entities/milestone/ui/MilestoneDueDday';
+import { MilestoneProgress } from '@/entities/milestone/ui/MilestoneProgress';
+import type { BoardLane } from '@/pages/project/model/build-board-lanes';
 import { cn } from '@/shared/lib/cn';
-import { formatMonthDay } from '@/shared/lib/date';
 import { Button } from '@/shared/ui/Button';
 
 interface BoardLaneHeaderProps {
@@ -37,8 +39,7 @@ export function BoardLaneHeader({
   onAddIssue,
 }: BoardLaneHeaderProps) {
   const { milestone, doneCount, totalCount } = lane;
-  const percent = totalCount === 0 ? 0 : (doneCount / totalCount) * 100;
-  const isClosed = milestone !== null && milestone.closedAt !== null;
+  const isClosed = milestone !== null && isMilestoneClosed(milestone);
 
   return (
     <div className="flex items-center gap-2 pr-2.5">
@@ -59,25 +60,19 @@ export function BoardLaneHeader({
         <span className={cn('truncate font-semibold', milestone === null && 'text-muted-fg')}>
           {title}
         </span>
-        {milestone?.due && (
-          <span className="text-muted-fg shrink-0 tabular-nums">
-            (~{formatMonthDay({ date: milestone.due, today: new Date() })})
+        {milestone !== null && milestone.due !== null && (
+          <span className="shrink-0">
+            <MilestoneDueDday milestone={milestone} />
           </span>
         )}
         {isClosed && <span className="text-muted-fg shrink-0 text-xs">닫힘</span>}
         <span className="ml-auto flex shrink-0 items-center gap-2.5">
-          <span
-            aria-hidden
-            className="bg-muted h-1.5 w-30 overflow-hidden rounded-full"
-          >
-            <span
-              className="bg-mint block h-full"
-              style={{ width: `${percent}%` }}
-            />
-          </span>
-          <span className="text-muted-fg w-14 text-right text-xs tabular-nums">
-            {doneCount} / {totalCount}
-          </span>
+          <MilestoneProgress
+            doneCount={doneCount}
+            totalCount={totalCount}
+            barClassName="w-30"
+            countClassName="w-14 text-right text-xs"
+          />
         </span>
       </button>
       {!isClosed && (

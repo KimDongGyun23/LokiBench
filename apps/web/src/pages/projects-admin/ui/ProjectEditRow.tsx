@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type Project, projectNameSchema } from '@lokibench/shared/contracts';
-import type { ProjectColor } from '@lokibench/shared/values';
+import { projectNameSchema } from '@lokibench/shared/contracts';
+import type { ProjectColor } from '@lokibench/shared/domain';
 import { useMutation } from '@tanstack/react-query';
 import { type KeyboardEvent, useId } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { projectMutations } from '@/entities/project/api/mutation-options';
+import type { Project } from '@/entities/project/model/types';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import {
   NAME_TAKEN_MESSAGE,
@@ -76,7 +77,7 @@ export function ProjectEditRow({
       return;
     }
 
-    notify.error('이름을 변경하지 못했습니다. 다시 시도해 주세요.');
+    notify.error('이름을 저장하지 못했습니다. 다시 시도해 주세요.');
   };
 
   const handleValidSubmit = ({ name }: ProjectNameFormValues) => {

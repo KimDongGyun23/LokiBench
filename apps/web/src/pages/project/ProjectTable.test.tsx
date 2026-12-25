@@ -1,5 +1,5 @@
 import type { Issue } from '@lokibench/shared/contracts';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
@@ -259,6 +259,27 @@ describe('테이블을 받지 못했을 때', () => {
 
     // Then
     expect(await screen.findByRole('table', { name: '책 고르기' })).toBeInTheDocument();
+  });
+
+  test('보던 표를 잃지 않도록 다시 받기가 실패해도 받은 행을 그대로 둔다', async () => {
+    // Given
+    serveBoard();
+    const { queryClient } = renderApp({ route: '/projects/1/table' });
+    expect(await screen.findByRole('table', { name: '책 고르기' })).toBeInTheDocument();
+    server.use(http.get('/api/issues', () => HttpResponse.error()));
+
+    // When
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['issues'] });
+      // 조회 캐시는 바뀐 상태를 다음 틱에 묶어 알리므로 화면이 다시 그려질 때까지 한 틱 기다림
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    // Then
+    expect(screen.getByRole('table', { name: '책 고르기' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: '테이블을 불러오지 못했습니다' }),
+    ).not.toBeInTheDocument();
   });
 });
 

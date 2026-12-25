@@ -1,4 +1,4 @@
-import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
+import { isIssueClosed } from '@lokibench/shared/domain';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useId, useState } from 'react';
 
@@ -6,8 +6,8 @@ import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { projectQueries } from '@/entities/project/api/query-options';
 import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
-import { countDueThisWeek } from '@/pages/dashboard/model/due-this-week';
-import { buildMilestoneProgressRows } from '@/pages/dashboard/model/milestone-progress';
+import { buildMilestoneProgressRows } from '@/pages/dashboard/model/build-milestone-progress-rows';
+import { countDueThisWeek } from '@/pages/dashboard/model/count-due-this-week';
 import type { OpenIssueRow, OpenIssueSort } from '@/pages/dashboard/model/open-issue-sort';
 import {
   readOpenIssueSort,
@@ -89,7 +89,8 @@ export function DashboardPage() {
   const { data: projects } = projectsQuery;
 
   let content: ReactNode;
-  if (queries.some((query) => query.isError)) {
+  // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
+  if (queries.some((query) => query.data === undefined && query.isError)) {
     content = (
       <PageNotice
         title="대시보드를 불러오지 못했습니다"
@@ -122,7 +123,7 @@ export function DashboardPage() {
       </Skeleton>
     );
   } else {
-    const openIssues = issues.filter(({ status }) => status !== CLOSED_ISSUE_STATUS);
+    const openIssues = issues.filter((issue) => !isIssueClosed(issue));
     const openIssueRows = openIssues.flatMap((issue): OpenIssueRow[] => {
       const project = projects.find(({ id }) => id === issue.projectId);
       if (project === undefined) return [];

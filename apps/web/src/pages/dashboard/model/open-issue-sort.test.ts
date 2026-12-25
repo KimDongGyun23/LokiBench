@@ -1,8 +1,8 @@
-import { buildIssue, buildMilestone, PROJECTS } from '@/pages/dashboard/test-data';
+import { buildIssueModel, buildMilestoneModel, PROJECT_MODELS } from '@/pages/dashboard/test-data';
 
 import { DEFAULT_OPEN_ISSUE_SORT, type OpenIssueRow, sortOpenIssueRows } from './open-issue-sort';
 
-const [BOOKS, BUDGET, BLOG] = PROJECTS;
+const [BOOKS, BUDGET, BLOG] = PROJECT_MODELS;
 
 // 정렬한 행의 번호만 꺼냄
 function numbersOf(rows: OpenIssueRow[]): number[] {
@@ -14,18 +14,18 @@ describe('열린 이슈 표 정렬', () => {
     // Given
     const rows: OpenIssueRow[] = [
       {
-        issue: buildIssue({ id: 4, title: '가', due: '2026-12-12' }),
+        issue: buildIssueModel({ id: 4, title: '가', due: '2026-12-12' }),
         project: BOOKS,
         milestone: null,
       },
-      { issue: buildIssue({ id: 3, title: '나' }), project: BOOKS, milestone: null },
+      { issue: buildIssueModel({ id: 3, title: '나' }), project: BOOKS, milestone: null },
       {
-        issue: buildIssue({ id: 2, title: '다', due: '2026-12-12' }),
+        issue: buildIssueModel({ id: 2, title: '다', due: '2026-12-12' }),
         project: BOOKS,
         milestone: null,
       },
       {
-        issue: buildIssue({ id: 1, title: '라', due: '2026-12-15' }),
+        issue: buildIssueModel({ id: 1, title: '라', due: '2026-12-15' }),
         project: BOOKS,
         milestone: null,
       },
@@ -42,14 +42,14 @@ describe('열린 이슈 표 정렬', () => {
   test('마감이 없는 일이 급한 일 사이에 끼지 않도록 내림차순에서도 마감 없는 행은 맨 뒤다', () => {
     // Given
     const rows: OpenIssueRow[] = [
-      { issue: buildIssue({ id: 1, title: '가' }), project: BOOKS, milestone: null },
+      { issue: buildIssueModel({ id: 1, title: '가' }), project: BOOKS, milestone: null },
       {
-        issue: buildIssue({ id: 2, title: '나', due: '2026-12-12' }),
+        issue: buildIssueModel({ id: 2, title: '나', due: '2026-12-12' }),
         project: BOOKS,
         milestone: null,
       },
       {
-        issue: buildIssue({ id: 3, title: '다', due: '2026-12-15' }),
+        issue: buildIssueModel({ id: 3, title: '다', due: '2026-12-15' }),
         project: BOOKS,
         milestone: null,
       },
@@ -65,16 +65,16 @@ describe('열린 이슈 표 정렬', () => {
   test('미지정이 묶음 사이에 끼지 않도록 마일스톤 열에서는 두 방향 모두 미지정이 맨 뒤다', () => {
     // Given
     const rows: OpenIssueRow[] = [
-      { issue: buildIssue({ id: 1, title: '가' }), project: BOOKS, milestone: null },
+      { issue: buildIssueModel({ id: 1, title: '가' }), project: BOOKS, milestone: null },
       {
-        issue: buildIssue({ id: 2, title: '나' }),
+        issue: buildIssueModel({ id: 2, title: '나' }),
         project: BOOKS,
-        milestone: buildMilestone({ id: 1, title: '책 고르기' }),
+        milestone: buildMilestoneModel({ id: 1, title: '책 고르기' }),
       },
       {
-        issue: buildIssue({ id: 3, title: '다' }),
+        issue: buildIssueModel({ id: 3, title: '다' }),
         project: BOOKS,
-        milestone: buildMilestone({ id: 2, title: '서평 쓰기' }),
+        milestone: buildMilestoneModel({ id: 2, title: '서평 쓰기' }),
       },
     ];
 
@@ -90,9 +90,9 @@ describe('열린 이슈 표 정렬', () => {
   test('이름으로 찾도록 프로젝트 열은 한국어 가나다순이다', () => {
     // Given
     const rows: OpenIssueRow[] = [
-      { issue: buildIssue({ id: 1, title: '가' }), project: BLOG, milestone: null },
-      { issue: buildIssue({ id: 2, title: '나' }), project: BOOKS, milestone: null },
-      { issue: buildIssue({ id: 3, title: '다' }), project: BUDGET, milestone: null },
+      { issue: buildIssueModel({ id: 1, title: '가' }), project: BLOG, milestone: null },
+      { issue: buildIssueModel({ id: 2, title: '나' }), project: BOOKS, milestone: null },
+      { issue: buildIssueModel({ id: 3, title: '다' }), project: BUDGET, milestone: null },
     ];
 
     // When
@@ -106,17 +106,17 @@ describe('열린 이슈 표 정렬', () => {
     // Given
     const rows: OpenIssueRow[] = [
       {
-        issue: buildIssue({ id: 1, title: '가', status: 'IN_REVIEW' }),
+        issue: buildIssueModel({ id: 1, title: '가', status: 'IN_REVIEW' }),
         project: BOOKS,
         milestone: null,
       },
       {
-        issue: buildIssue({ id: 2, title: '나', status: 'TODO' }),
+        issue: buildIssueModel({ id: 2, title: '나', status: 'TODO' }),
         project: BOOKS,
         milestone: null,
       },
       {
-        issue: buildIssue({ id: 3, title: '다', status: 'IN_PROGRESS' }),
+        issue: buildIssueModel({ id: 3, title: '다', status: 'IN_PROGRESS' }),
         project: BOOKS,
         milestone: null,
       },
@@ -132,19 +132,19 @@ describe('열린 이슈 표 정렬', () => {
   test('값이 같은 행은 오늘 할 일 순서를 따르도록 마감 오름차순, 그다음 번호순이다', () => {
     // Given: 모두 같은 프로젝트
     const rows: OpenIssueRow[] = [
-      { issue: buildIssue({ id: 3, title: '가' }), project: BOOKS, milestone: null },
+      { issue: buildIssueModel({ id: 3, title: '가' }), project: BOOKS, milestone: null },
       {
-        issue: buildIssue({ id: 2, title: '나', due: '2026-12-20' }),
+        issue: buildIssueModel({ id: 2, title: '나', due: '2026-12-20' }),
         project: BOOKS,
         milestone: null,
       },
       {
-        issue: buildIssue({ id: 1, title: '다', due: '2026-12-20' }),
+        issue: buildIssueModel({ id: 1, title: '다', due: '2026-12-20' }),
         project: BOOKS,
         milestone: null,
       },
       {
-        issue: buildIssue({ id: 4, title: '라', due: '2026-12-11' }),
+        issue: buildIssueModel({ id: 4, title: '라', due: '2026-12-11' }),
         project: BOOKS,
         milestone: null,
       },

@@ -3,8 +3,8 @@ import { Plus } from 'lucide-react';
 import { Link } from 'react-router';
 
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
-import { countMilestonesByFilter } from '@/entities/milestone/lib/filter-milestones';
-import type { MilestoneFilter } from '@/entities/milestone/model/types';
+import type { MilestoneFilter } from '@/pages/milestones/model/filter-milestones';
+import { filterMilestones } from '@/pages/milestones/model/filter-milestones';
 import { Button } from '@/shared/ui/Button';
 
 import { MilestoneFilterSegment } from './MilestoneFilterSegment';
@@ -35,7 +35,13 @@ export function MilestoneToolbarActions({
     placeholderData: keepPreviousData,
   });
 
-  const counts = isError ? undefined : countMilestonesByFilter({ milestones });
+  const counts = isError
+    ? undefined
+    : {
+        all: milestones.length,
+        open: filterMilestones({ milestones, filter: 'open' }).length,
+        closed: filterMilestones({ milestones, filter: 'closed' }).length,
+      };
 
   return (
     <div className="ml-auto flex items-center gap-2">

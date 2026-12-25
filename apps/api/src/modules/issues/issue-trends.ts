@@ -1,4 +1,6 @@
-import { CLOSED_ISSUE_STATUS, type OpenIssueStatus } from '@lokibench/shared/values';
+import { CLOSED_ISSUE_STATUS, type OpenIssueStatus } from '@lokibench/shared/domain';
+
+import { dayjs } from '@/utils/dayjs';
 
 import type { Issue, IssueTrends, StatusEvent } from './issue.model';
 
@@ -10,9 +12,7 @@ const WEEK_COUNT = 12;
 
 // 날짜를 로컬 기준 YYYY-MM-DD로 적음
 function toLocalDate(date: Date): string {
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${date.getFullYear()}-${month}-${day}`;
+  return dayjs(date).format('YYYY-MM-DD');
 }
 
 // 숫자 목록의 평균 (비었으면 null)
@@ -25,14 +25,11 @@ function average(values: number[]): number | null {
  * 지금이 속한 주를 포함한 12주의 월요일 0시(로컬)를 오래된 것부터 늘어놓는다.
  */
 function buildWeekStarts(now: Date): Date[] {
-  const thisMonday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  thisMonday.setDate(thisMonday.getDate() - ((thisMonday.getDay() + 6) % 7));
+  const thisMonday = dayjs(now).startOf('isoWeek');
 
-  return Array.from({ length: WEEK_COUNT }, (_, index) => {
-    const weekStart = new Date(thisMonday);
-    weekStart.setDate(thisMonday.getDate() - 7 * (WEEK_COUNT - 1 - index));
-    return weekStart;
-  });
+  return Array.from({ length: WEEK_COUNT }, (_, index) =>
+    thisMonday.subtract(WEEK_COUNT - 1 - index, 'week').toDate(),
+  );
 }
 
 interface SummarizeIssueTrendsParams {

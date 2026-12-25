@@ -1,4 +1,4 @@
-import { PROJECT_COLOR_NAMES, type ProjectColor } from '@lokibench/shared/values';
+import { PROJECT_COLOR_NAMES, type ProjectColor } from '@lokibench/shared/domain';
 
 import type { Project } from './project.model';
 

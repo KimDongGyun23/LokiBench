@@ -1,5 +1,5 @@
 import { projectColorSchema } from '@lokibench/shared/contracts';
-import { PROJECT_COLORS, type ProjectColor } from '@lokibench/shared/values';
+import { PROJECT_COLORS, type ProjectColor } from '@lokibench/shared/domain';
 
 import { cn } from '@/shared/lib/cn';
 

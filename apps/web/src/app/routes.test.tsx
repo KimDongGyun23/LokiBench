@@ -1,5 +1,5 @@
 import type { Project } from '@lokibench/shared/contracts';
-import { screen } from '@testing-library/react';
+import { act, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
@@ -123,6 +123,24 @@ describe('사이드바', () => {
     expect(screen.getByRole('status', { name: '프로젝트 목록 불러오는 중' })).toBeInTheDocument();
     gate.release();
     expect(await screen.findByRole('link', { name: '가계부' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull();
+  });
+
+  test('다른 화면으로 갈 길을 잃지 않도록 받은 프로젝트 목록은 다시 받기가 실패해도 그대로 둔다', async () => {
+    // Given
+    const { queryClient } = renderApp({ route: '/today' });
+    expect(await screen.findByRole('link', { name: '가계부' })).toBeInTheDocument();
+    server.use(http.get('/api/projects', () => HttpResponse.error()));
+
+    // When
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['projects'] });
+      // 조회 캐시는 바뀐 상태를 다음 틱에 묶어 알리므로 화면이 다시 그려질 때까지 한 틱 기다림
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    // Then
+    expect(screen.getByRole('link', { name: '가계부' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '다시 시도' })).toBeNull();
   });
 });

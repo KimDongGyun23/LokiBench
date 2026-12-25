@@ -1,6 +1,6 @@
 import type { IssueTrends } from '@lokibench/shared/contracts';
 
-import { toDateParts } from '@/shared/lib/date';
+import { dayjs } from '@/shared/lib/dayjs';
 
 // 가장 큰 막대의 높이 (px)
 const BAR_MAX_HEIGHT = 96;
@@ -44,7 +44,7 @@ export function WeeklyFlowChart({ weeks }: WeeklyFlowChartProps) {
         className="flex items-end gap-1"
       >
         {weeks.map((week) => {
-          const { month, day } = toDateParts(week.weekStart);
+          const weekStartLabel = dayjs(week.weekStart).format('M/D');
 
           return (
             <li
@@ -75,9 +75,7 @@ export function WeeklyFlowChart({ weeks }: WeeklyFlowChartProps) {
                   />
                 </span>
               </span>
-              <span className="text-muted-fg text-[10.5px] tabular-nums">
-                {month}/{day}
-              </span>
+              <span className="text-muted-fg text-[10.5px] tabular-nums">{weekStartLabel}</span>
             </li>
           );
         })}

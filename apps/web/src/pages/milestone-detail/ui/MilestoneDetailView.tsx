@@ -1,11 +1,13 @@
-import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
-
+import type { Issue } from '@/entities/issue/model/schema';
+import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
 import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
+import type { Milestone } from '@/entities/milestone/model/types';
+import type { Project } from '@/entities/project/model/types';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { MilestoneCloseButton } from '@/features/close-milestone/ui/MilestoneCloseButton';
 import { MilestoneDeleteButton } from '@/features/delete-milestone/ui/MilestoneDeleteButton';
 import { MilestoneReopenButton } from '@/features/reopen-milestone/ui/MilestoneReopenButton';
-import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
+import { formatMonthDay } from '@/shared/lib/date';
 import { Button } from '@/shared/ui/Button';
 
 import { MilestoneDateSummary } from './MilestoneDateSummary';
@@ -47,13 +49,11 @@ export function MilestoneDetailView({
 }: MilestoneDetailViewProps) {
   const { id, closedAt } = milestone;
   const closedLabel =
-    closedAt === null
-      ? undefined
-      : formatMonthDay({ date: toDateOnly(new Date(closedAt)), today: new Date() });
+    closedAt === null ? undefined : formatMonthDay({ date: closedAt, today: new Date() });
   const summary = issues && summarizeMilestoneIssues({ issues, milestoneId: id });
   const openIssueNumbers = summary?.openIssueNumbers ?? [];
   const issueCount = summary?.totalCount ?? 0;
-  const isClosed = closedAt !== null;
+  const isClosed = isMilestoneClosed(milestone);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_280px] items-start gap-8 px-7 pt-2.5 pb-10">

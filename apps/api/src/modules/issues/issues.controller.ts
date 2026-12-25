@@ -9,7 +9,7 @@ import {
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 
-import { toIssueResponse } from './issue.mapper';
+import { toIssueResponse, toIssueTrendsResponse, toOpenIssueCountResponse } from './issue.mapper';
 import { IssuesService } from './issues.service';
 
 // 전역 ZodValidationPipe가 계약 스키마로 본문과 쿼리를 검증하도록 DTO 클래스로 감쌈
@@ -38,14 +38,16 @@ export class IssuesController {
 
   // :id보다 먼저 두어야 'open-counts'가 id 숫자 검사에 걸려 400이 되지 않음
   @Get('open-counts')
-  countOpen(): Promise<OpenIssueCountResponse[]> {
-    return this.service.countOpenByProject();
+  async countOpen(): Promise<OpenIssueCountResponse[]> {
+    const counts = await this.service.countOpenByProject();
+    return counts.map(toOpenIssueCountResponse);
   }
 
   // 'open-counts'와 같은 까닭으로 :id보다 먼저 둠
   @Get('trends')
-  getTrends(): Promise<IssueTrendsResponse> {
-    return this.service.getTrends();
+  async getTrends(): Promise<IssueTrendsResponse> {
+    const trends = await this.service.getTrends();
+    return toIssueTrendsResponse(trends);
   }
 
   @Get(':id')

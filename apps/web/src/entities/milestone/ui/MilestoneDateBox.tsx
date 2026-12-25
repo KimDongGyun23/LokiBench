@@ -2,7 +2,8 @@ import type { UpdateMilestoneRequest } from '@lokibench/shared/contracts';
 import { useId } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 
-import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
+import { formatMonthDay } from '@/shared/lib/date';
+import { dayjs } from '@/shared/lib/dayjs';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { FieldError } from '@/shared/ui/Field';
 
@@ -33,9 +34,8 @@ export function MilestoneDateBox({ createdAt, closedAt }: MilestoneDateBoxProps)
   const startError = errors.startDate?.message;
   const hasStartError = startError !== undefined;
 
-  const createdDate = toDateOnly(createdAt);
-  const isCreatedToday = createdDate === toDateOnly(today);
-  const createdLabel = formatMonthDay({ date: createdDate, today });
+  const isCreatedToday = dayjs(createdAt).isSame(today, 'day');
+  const createdLabel = formatMonthDay({ date: createdAt, today });
 
   return (
     <div className="border-border flex flex-col gap-1 rounded-lg border px-3 py-2 text-xs">
@@ -100,7 +100,7 @@ export function MilestoneDateBox({ createdAt, closedAt }: MilestoneDateBoxProps)
         <div className="flex min-h-6 items-center justify-between">
           <span className="text-muted-fg">닫음</span>
           <span className="text-faint tabular-nums">
-            {formatMonthDay({ date: toDateOnly(closedAt), today })}
+            {formatMonthDay({ date: closedAt, today })}
           </span>
         </div>
       )}

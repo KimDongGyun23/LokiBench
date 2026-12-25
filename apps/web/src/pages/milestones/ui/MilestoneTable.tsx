@@ -1,4 +1,5 @@
-import type { Issue, Milestone } from '@lokibench/shared/contracts';
+import type { Issue } from '@/entities/issue/model/schema';
+import type { Milestone } from '@/entities/milestone/model/types';
 
 import { MilestoneRow } from './MilestoneRow';
 

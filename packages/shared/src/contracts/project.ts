@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { PROJECT_COLOR_NAMES, PROJECT_NAME_MAX_LENGTH } from '../values';
+import { PROJECT_COLOR_NAMES, PROJECT_NAME_MAX_LENGTH } from '../domain';
 
 // 프로젝트 색 규칙
 export const projectColorSchema = z.enum(PROJECT_COLOR_NAMES);

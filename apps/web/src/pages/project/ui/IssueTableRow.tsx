@@ -1,38 +1,11 @@
-import type { Issue } from '@lokibench/shared/contracts';
-import { Check } from 'lucide-react';
+import { isIssueClosed } from '@lokibench/shared/domain';
 
 import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
-import { getIssueDueCellDate } from '@/pages/project/model/table-sort';
+import type { Issue } from '@/entities/issue/model/schema';
+import { IssueDueCell } from '@/entities/issue/ui/IssueDueCell';
+import { IssueNumber } from '@/entities/issue/ui/IssueNumber';
 import { cn } from '@/shared/lib/cn';
-import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
-import { DdayText } from '@/shared/ui/DdayText';
-
-interface DueCellProps {
-  issue: Issue;
-  today: Date;
-}
-
-/**
- * 마감 칸을 그린다. 닫힌 이슈는 닫은 날, 열린 이슈는 D-n (마감 날짜는 툴팁)
- */
-function DueCell({ issue, today }: DueCellProps) {
-  const date = getIssueDueCellDate(issue);
-  if (date === null) return null;
-
-  if (issue.closedAt !== null) {
-    return (
-      <span className="text-muted-fg inline-flex items-center gap-1 tabular-nums">
-        <Check
-          aria-hidden
-          className="size-3"
-        />
-        {formatMonthDay({ date, today })}
-      </span>
-    );
-  }
-
-  return <DdayText due={date} />;
-}
+import { formatMonthDay } from '@/shared/lib/date';
 
 interface IssueTableRowProps {
   issue: Issue;
@@ -44,7 +17,7 @@ interface IssueTableRowProps {
  *
  * - 행 어디를 눌러도 수정 창을 열고, 키보드로는 제목 버튼에서 Enter로 연다 (버튼 클릭이 행으로 올라감)
  * - 제목은 한 줄로 줄이고 전체 제목은 툴팁으로 보인다
- * - 끝난 이슈는 흐리게 보인다
+ * - 닫힌 이슈는 흐리게 보인다
  *
  * @param props.issue 그릴 이슈
  * @param props.onOpen 행을 누르면 부를 함수 (이슈 id를 넘김)
@@ -57,10 +30,12 @@ export function IssueTableRow({ issue, onOpen }: IssueTableRowProps) {
       onClick={() => onOpen(issue.id)}
       className={cn(
         'border-border hover:bg-raised cursor-pointer border-t *:py-2',
-        issue.closedAt !== null && 'opacity-55',
+        isIssueClosed(issue) && 'opacity-55',
       )}
     >
-      <td className="text-muted-fg text-center font-mono tabular-nums">#{issue.number}</td>
+      <td className="text-muted-fg text-center">
+        <IssueNumber number={issue.number} />
+      </td>
       <td className="pl-3.5">
         <button
           type="button"
@@ -72,13 +47,10 @@ export function IssueTableRow({ issue, onOpen }: IssueTableRowProps) {
       </td>
       <td className="text-center">{ISSUE_STATUS_LABEL[issue.status]}</td>
       <td className="text-muted-fg text-center tabular-nums">
-        {formatMonthDay({ date: toDateOnly(new Date(issue.createdAt)), today })}
+        {formatMonthDay({ date: issue.createdAt, today })}
       </td>
       <td className="text-center">
-        <DueCell
-          issue={issue}
-          today={today}
-        />
+        <IssueDueCell issue={issue} />
       </td>
     </tr>
   );

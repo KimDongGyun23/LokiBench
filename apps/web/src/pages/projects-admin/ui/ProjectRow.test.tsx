@@ -209,7 +209,7 @@ describe('프로젝트 행', () => {
 
     // Then
     expect(
-      await screen.findByText('색을 변경하지 못했습니다. 다시 시도해 주세요.'),
+      await screen.findByText('색을 저장하지 못했습니다. 다시 시도해 주세요.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'teal', pressed: true })).toBeInTheDocument();
   });

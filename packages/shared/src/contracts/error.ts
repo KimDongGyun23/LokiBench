@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { DOMAIN_ERROR_CODES } from '../values';
+import { DOMAIN_ERROR_CODES } from '../domain';
 
 // 오류 코드 목록 (web은 상태 코드가 아니라 이 코드로 화면 문구를 고름)
 export const ERROR_CODES = ['VALIDATION', 'NOT_FOUND', ...DOMAIN_ERROR_CODES, 'INTERNAL'] as const;

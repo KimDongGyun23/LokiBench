@@ -1,7 +1,8 @@
-import { type Milestone, milestoneHasOpenIssuesDetailsSchema } from '@lokibench/shared/contracts';
+import { milestoneHasOpenIssuesDetailsSchema } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 
 import { milestoneMutations } from '@/entities/milestone/api/mutation-options';
+import type { Milestone } from '@/entities/milestone/model/types';
 import { ApiError } from '@/shared/api/api-client';
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';

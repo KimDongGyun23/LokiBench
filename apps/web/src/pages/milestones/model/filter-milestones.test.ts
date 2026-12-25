@@ -1,6 +1,6 @@
-import type { Milestone } from '@lokibench/shared/contracts';
+import type { Milestone } from '@/entities/milestone/model/types';
 
-import { countMilestonesByFilter, filterMilestones } from './filter-milestones';
+import { filterMilestones } from './filter-milestones';
 
 /**
  * 테스트용 마일스톤을 만든다.
@@ -14,7 +14,7 @@ function buildMilestone(fields: Pick<Milestone, 'id' | 'title'> & Partial<Milest
     solution: '',
     expectedEffect: '',
     memo: '',
-    createdAt: '2026-10-01T00:00:00.000Z',
+    createdAt: new Date('2026-10-01T00:00:00.000Z'),
     closedAt: null,
     ...fields,
   };
@@ -24,7 +24,11 @@ function buildMilestone(fields: Pick<Milestone, 'id' | 'title'> & Partial<Milest
 const MILESTONES: Milestone[] = [
   buildMilestone({ id: 7, title: '가계부 카테고리 정리' }),
   buildMilestone({ id: 8, title: '블로그 댓글 버그 수정' }),
-  buildMilestone({ id: 9, title: '독서 기록 검색', closedAt: '2026-10-20T00:00:00.000Z' }),
+  buildMilestone({
+    id: 9,
+    title: '독서 기록 검색',
+    closedAt: new Date('2026-10-20T00:00:00.000Z'),
+  }),
 ];
 
 describe('마일스톤 필터', () => {
@@ -38,21 +42,5 @@ describe('마일스톤 필터', () => {
     expect(openMilestones.map(({ id }) => id)).toEqual([7, 8]);
     expect(closedMilestones.map(({ id }) => id)).toEqual([9]);
     expect(allMilestones.map(({ id }) => id)).toEqual([7, 8, 9]);
-  });
-
-  test('필터 옆 개수가 거른 표의 줄 수와 맞도록 같은 기준으로 센다', () => {
-    // When
-    const counts = countMilestonesByFilter({ milestones: MILESTONES });
-
-    // Then
-    expect(counts).toEqual({ all: 3, open: 2, closed: 1 });
-  });
-
-  test('받기 전 목록도 0으로 보이도록 빈 목록은 모두 0개로 센다', () => {
-    // When
-    const counts = countMilestonesByFilter({ milestones: [] });
-
-    // Then
-    expect(counts).toEqual({ all: 0, open: 0, closed: 0 });
   });
 });

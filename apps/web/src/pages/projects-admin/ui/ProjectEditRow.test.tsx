@@ -1,10 +1,11 @@
-import { type Project, updateProjectRequestSchema } from '@lokibench/shared/contracts';
+import { updateProjectRequestSchema } from '@lokibench/shared/contracts';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { toast } from 'sonner';
 
+import type { Project } from '@/entities/project/model/types';
 import { createQueryClient } from '@/shared/api/query-client';
 import { Toaster } from '@/shared/ui/toast/Toaster';
 import { createResponseGate, type ResponseGate } from '@/test/response-gate';
@@ -16,7 +17,7 @@ const BUDGET: Project = {
   id: 2,
   name: '가계부',
   color: 'teal',
-  createdAt: '2026-10-02T00:00:00.000Z',
+  createdAt: new Date('2026-10-02T00:00:00.000Z'),
 };
 
 // sonner는 토스트 목록을 모듈 전역에 들고 있어서, 남은 토스트가 다음 테스트에 보이지 않게 지움
@@ -191,7 +192,7 @@ describe('프로젝트 이름 고치는 행', () => {
 
     // Then
     expect(
-      await screen.findByText('이름을 변경하지 못했습니다. 다시 시도해 주세요.'),
+      await screen.findByText('이름을 저장하지 못했습니다. 다시 시도해 주세요.'),
     ).toBeInTheDocument();
     expect(input).toHaveValue('생활비');
   });

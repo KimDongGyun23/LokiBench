@@ -1,8 +1,8 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
-import { buildMilestone, serveBoard } from '@/pages/project/test-data';
+import { buildIssue, buildMilestone, serveBoard } from '@/pages/project/test-data';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
 
@@ -35,7 +35,7 @@ describe('보드 레인', () => {
     ]);
   });
 
-  test('계획의 마감과 진행을 한눈에 보도록 레인 머리에 제목, 마감 괄호, 완료 / 전체를 보인다', async () => {
+  test('계획의 마감과 진행을 한눈에 보도록 레인 머리에 제목, 마감 D-n, 완료 / 전체를 보인다', async () => {
     // Given
     serveBoard();
 
@@ -45,7 +45,8 @@ describe('보드 레인', () => {
     // Then
     const lane = await screen.findByRole('region', { name: '책 고르기' });
     const header = within(lane).getByRole('button', { name: /책 고르기/ });
-    expect(header).toHaveTextContent('(~12/10)');
+    expect(header).toHaveTextContent('D-4');
+    expect(header).not.toHaveTextContent('(~12/10)');
     expect(header).toHaveTextContent('1 / 2');
   });
 
@@ -60,6 +61,44 @@ describe('보드 레인', () => {
     const card = await screen.findByRole('button', { name: /소설 세 권 고르기/ });
     expect(card).toHaveTextContent('#1');
     expect(card).toHaveTextContent('D-2');
+  });
+
+  test('표와 같은 표기로 보이도록 닫힌 카드는 남은 날 대신 닫은 날을 보인다', async () => {
+    // Given: 마감이 지난 채 닫은 이슈
+    serveBoard({
+      issues: [
+        buildIssue({
+          id: 2,
+          title: '도서관 예약',
+          milestoneId: 7,
+          status: 'DONE',
+          due: '2026-11-01',
+          closedAt: '2026-11-03T03:00:00.000Z',
+        }),
+      ],
+    });
+
+    // When
+    renderApp({ route: '/projects/1' });
+
+    // Then
+    const card = await screen.findByRole('button', { name: /도서관 예약/ });
+    expect(card).toHaveTextContent('11/3');
+    expect(card).not.toHaveTextContent('D+');
+  });
+
+  test('표와 같은 방식으로 마감일을 볼 수 있도록 카드의 D-n에 마우스를 올리면 마감 날짜가 보인다', async () => {
+    // Given
+    serveBoard();
+    const user = userEvent.setup();
+    renderApp({ route: '/projects/1' });
+    const card = await screen.findByRole('button', { name: /소설 세 권 고르기/ });
+
+    // When
+    await user.hover(within(card).getByText('D-2'));
+
+    // Then
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('12/8');
   });
 
   test('카드가 어느 상태인지 알도록 카드를 상태별 열에 나눠 놓는다', async () => {
@@ -139,6 +178,22 @@ describe('레인 접기', () => {
       'aria-expanded',
       'true',
     );
+  });
+
+  test('보드 위에서 다른 화면이 레인을 골라도 보이도록 그려진 보드에도 펼침 요청을 반영하고 기억한다', async () => {
+    // Given: 책 고르기 레인을 접은 채 보드를 엶
+    serveBoard();
+    localStorage.setItem('lokibench.board.collapsed.1', JSON.stringify(['m7']));
+    const { router } = renderApp({ route: '/projects/1' });
+    const lane = await screen.findByRole('region', { name: '책 고르기' });
+    expect(within(lane).queryByRole('group', { name: 'To do' })).toBeNull();
+
+    // When
+    await act(() => router.navigate('/projects/1', { state: { expandLane: 'm7' } }));
+
+    // Then
+    expect(await within(lane).findByRole('group', { name: 'To do' })).toBeInTheDocument();
+    expect(JSON.parse(localStorage.getItem('lokibench.board.collapsed.1') ?? '[]')).toEqual([]);
   });
 });
 
@@ -221,6 +276,45 @@ describe('보드가 비었거나 받지 못했을 때', () => {
       await screen.findByRole('heading', { name: '보드를 불러오지 못했습니다' }),
     ).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: '다시 시도' }));
+
+    // Then
+    expect(await screen.findByRole('region', { name: '책 고르기' })).toBeInTheDocument();
+  });
+
+  test('보던 보드를 잃지 않도록 다시 받기가 실패해도 받은 카드를 그대로 둔다', async () => {
+    // Given
+    serveBoard();
+    const { queryClient } = renderApp({ route: '/projects/1' });
+    expect(await screen.findByRole('region', { name: '책 고르기' })).toBeInTheDocument();
+    server.use(http.get('/api/issues', () => HttpResponse.error()));
+
+    // When
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['issues'] });
+      // 조회 캐시는 바뀐 상태를 다음 틱에 묶어 알리므로 화면이 다시 그려질 때까지 한 틱 기다림
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    // Then
+    expect(screen.getByRole('region', { name: '책 고르기' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: '보드를 불러오지 못했습니다' }),
+    ).not.toBeInTheDocument();
+  });
+
+  test('멈춘 것으로 오해하지 않도록 프로젝트 목록을 받지 못하면 [다시 시도]를 두고 누르면 보드를 그린다', async () => {
+    // Given
+    serveBoard();
+    server.use(http.get('/api/projects', () => HttpResponse.error(), { once: true }));
+    const user = userEvent.setup();
+    renderApp({ route: '/projects/1' });
+    const main = screen.getByRole('main');
+    expect(
+      await within(main).findByRole('heading', { name: '프로젝트를 불러오지 못했습니다' }),
+    ).toBeInTheDocument();
+
+    // When
+    await user.click(within(main).getByRole('button', { name: '다시 시도' }));
 
     // Then
     expect(await screen.findByRole('region', { name: '책 고르기' })).toBeInTheDocument();

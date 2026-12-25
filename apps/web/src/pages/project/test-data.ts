@@ -44,9 +44,10 @@ export function buildIssue(fields: Partial<Issue> & Pick<Issue, 'id' | 'title'>)
   };
 }
 
+// 서버 순서 (열린 것은 마감 빠른 순, 마감 없는 것은 뒤)
 export const MILESTONES: Milestone[] = [
-  buildMilestone({ id: 8, title: '서평 쓰기' }),
   buildMilestone({ id: 7, title: '책 고르기', due: '2026-12-10' }),
+  buildMilestone({ id: 8, title: '서평 쓰기' }),
 ];
 
 export const ISSUES: Issue[] = [

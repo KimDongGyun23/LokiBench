@@ -16,32 +16,28 @@ import { AppLayout } from './AppLayout';
 interface PlaceholderPageEntry {
   path: string;
   title: string;
-  featureNumber: number;
 }
 
 // 아직 만들지 않은 화면. 화면을 만드는 기능에서 여기서 빼고 경로 표에 한 줄을 더함
 const PLACEHOLDER_PAGES: PlaceholderPageEntry[] = [
-  { path: 'today', title: '오늘', featureNumber: 8 },
-  { path: 'week', title: '주간', featureNumber: 8 },
-  { path: 'month', title: '월간', featureNumber: 8 },
+  { path: 'today', title: '오늘' },
+  { path: 'week', title: '주간' },
+  { path: 'month', title: '월간' },
 ];
 
 /**
  * 아직 만들지 않은 화면 한 줄을 제목과 준비 중 안내만 있는 경로로 바꾼다.
  *
- * @param page 주소, 제목, 만들 기능 번호
+ * @param page 주소와 제목
  * @returns 자리 화면 경로
  */
-function toPlaceholderRoute({ path, title, featureNumber }: PlaceholderPageEntry): RouteObject {
+function toPlaceholderRoute({ path, title }: PlaceholderPageEntry): RouteObject {
   return {
     path,
     element: (
       <>
         <TopBar title={title} />
-        <PageNotice
-          title="준비 중인 화면"
-          description={`${featureNumber}번 기능에서 구현됩니다.`}
-        />
+        <PageNotice title="준비 중인 화면" />
       </>
     ),
   };

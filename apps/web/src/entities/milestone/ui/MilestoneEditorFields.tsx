@@ -1,5 +1,5 @@
 import type { UpdateMilestoneRequest } from '@lokibench/shared/contracts';
-import { MILESTONE_TEXT_MAX_LENGTH, MILESTONE_TITLE_MAX_LENGTH } from '@lokibench/shared/values';
+import { MILESTONE_TEXT_MAX_LENGTH, MILESTONE_TITLE_MAX_LENGTH } from '@lokibench/shared/domain';
 import { type ComponentProps, useId } from 'react';
 import { useFormContext } from 'react-hook-form';
 

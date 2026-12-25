@@ -1,6 +1,9 @@
 import type { Issue, IssueTrends, Milestone, Project } from '@lokibench/shared/contracts';
 import { http, HttpResponse } from 'msw';
 
+import { toIssue } from '@/entities/issue/lib/to-issue';
+import { toMilestone } from '@/entities/milestone/lib/to-milestone';
+import { toProject } from '@/entities/project/lib/to-project';
 import { server } from '@/test/server';
 
 export const PROJECTS: Project[] = [
@@ -44,6 +47,23 @@ export function buildIssue(fields: Partial<Issue> & Pick<Issue, 'id' | 'title'>)
     closedAt: null,
     ...fields,
   };
+}
+
+// 화면이 받은 뒤의 프로젝트 (시각이 Date)
+export const PROJECT_MODELS = PROJECTS.map((project) => toProject(project));
+
+/**
+ * 화면이 받은 뒤의 마일스톤을 만든다. (서버 응답 모양으로 만든 뒤 시각을 Date로 바꿈)
+ */
+export function buildMilestoneModel(fields: Parameters<typeof buildMilestone>[0]) {
+  return toMilestone(buildMilestone(fields));
+}
+
+/**
+ * 화면이 받은 뒤의 이슈를 만든다. (서버 응답 모양으로 만든 뒤 시각을 Date로 바꿈)
+ */
+export function buildIssueModel(fields: Parameters<typeof buildIssue>[0]) {
+  return toIssue(buildIssue(fields));
 }
 
 /**

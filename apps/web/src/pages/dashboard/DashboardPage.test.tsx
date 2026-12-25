@@ -25,9 +25,10 @@ afterEach(() => {
 
 const CLOSED_AT = '2026-12-01T03:00:00.000Z';
 
+// 서버 순서 (열린 것은 마감 빠른 순, 닫힌 것은 뒤)
 const MILESTONES = [
-  buildMilestone({ id: 1, title: '책 고르기', due: '2026-12-15' }),
   buildMilestone({ id: 2, title: '12월 결산', projectId: 2, due: '2026-12-08' }),
+  buildMilestone({ id: 1, title: '책 고르기', due: '2026-12-15' }),
   buildMilestone({ id: 3, title: '글 이전', projectId: 3 }),
   buildMilestone({ id: 4, title: '지난 묶음', closedAt: CLOSED_AT }),
 ];
@@ -182,7 +183,7 @@ describe('추이 최근 12주', () => {
 });
 
 describe('열린 마일스톤 진행률', () => {
-  test('급한 묶음부터 보도록 마감 빠른 순으로 닫힌 수 / 전체 수와 D-n을 보이고 마감 없으면 - 를 보인다', async () => {
+  test('급한 묶음부터 보도록 마감 빠른 순으로 닫힌 수 / 전체 수와 D-n을 보이고 마감 없으면 없음을 보인다', async () => {
     // Given
     serveDashboard({ milestones: MILESTONES, issues: ISSUES });
 
@@ -197,12 +198,12 @@ describe('열린 마일스톤 진행률', () => {
       '책 고르기',
       '글 이전',
     ]);
-    expect(rows[0]).toHaveTextContent('0/1');
+    expect(rows[0]).toHaveTextContent('0 / 1');
     expect(rows[0]).toHaveTextContent('D+1');
-    expect(rows[1]).toHaveTextContent('1/2');
+    expect(rows[1]).toHaveTextContent('1 / 2');
     expect(rows[1]).toHaveTextContent('D-6');
-    expect(rows[2]).toHaveTextContent('0/0');
-    expect(rows[2]).toHaveTextContent('-');
+    expect(rows[2]).toHaveTextContent('0 / 0');
+    expect(rows[2]).toHaveTextContent('없음');
   });
 
   test('그 묶음의 일을 바로 보도록 행을 누르면 그 프로젝트 보드로 가서 접혀 있던 레인을 펼친다', async () => {
@@ -214,7 +215,7 @@ describe('열린 마일스톤 진행률', () => {
     const card = await screen.findByRole('list', { name: '열린 마일스톤 진행률' });
 
     // When
-    await user.click(within(card).getByText('1/2'));
+    await user.click(within(card).getByText('1 / 2'));
 
     // Then
     const lane = await screen.findByRole('region', { name: '책 고르기' });
@@ -232,7 +233,7 @@ describe('열린 마일스톤 진행률', () => {
     serveDashboard({ milestones: MILESTONES, issues: ISSUES });
     const { router } = renderApp({ route: '/dashboard' });
     const card = await screen.findByRole('list', { name: '열린 마일스톤 진행률' });
-    await user.click(within(card).getByText('1/2'));
+    await user.click(within(card).getByText('1 / 2'));
     const lane = await screen.findByRole('region', { name: '책 고르기' });
     await user.click(within(lane).getByRole('button', { name: /책 고르기/ }));
 
@@ -377,5 +378,24 @@ describe('받지 못했을 때', () => {
 
     // Then
     expect(await screen.findByRole('region', { name: '현황' })).toBeInTheDocument();
+  });
+
+  test('보던 대시보드를 잃지 않도록 다시 받기가 실패해도 받은 현황을 그대로 둔다', async () => {
+    // Given
+    serveDashboard({ milestones: MILESTONES, issues: ISSUES });
+    const { queryClient } = renderApp({ route: '/dashboard' });
+    expect(await screen.findByRole('region', { name: '현황' })).toBeInTheDocument();
+    server.use(http.get('/api/issues', () => HttpResponse.error()));
+
+    // When
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['issues'] });
+      // 조회 캐시는 바뀐 상태를 다음 틱에 묶어 알리므로 화면이 다시 그려질 때까지 한 틱 기다림
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    // Then
+    expect(screen.getByRole('region', { name: '현황' })).toBeInTheDocument();
+    expect(screen.queryByText('대시보드를 불러오지 못했습니다')).not.toBeInTheDocument();
   });
 });

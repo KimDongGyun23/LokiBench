@@ -7,18 +7,14 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { type Issue, issueSchema } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 
 import { issueMutations } from '@/entities/issue/api/mutation-options';
+import { toIssueErrorMessage } from '@/entities/issue/lib/to-issue-error-message';
 import { ISSUE_ERROR_MESSAGES } from '@/entities/issue/model/constant';
-import {
-  CLOSED_LANE_CHANGE_MESSAGE,
-  dropTargetSchema,
-  judgeDrop,
-} from '@/pages/project/model/board-drop';
-import { ApiError } from '@/shared/api/api-client';
+import type { Issue } from '@/entities/issue/model/schema';
+import { dropTargetSchema, judgeDrop, readDraggedIssue } from '@/pages/project/model/board-drop';
 import { notify } from '@/shared/ui/toast/notify';
 
 import { IssueCardGhost } from './IssueCard';
@@ -48,31 +44,31 @@ export function BoardDnd({ children }: BoardDndProps) {
   const { mutate: moveIssue } = useMutation(issueMutations.move());
 
   const handleDragStart = ({ active }: DragStartEvent) => {
-    const issue = issueSchema.safeParse(active.data.current);
-    setDraggingIssue(issue.success ? issue.data : null);
+    setDraggingIssue(readDraggedIssue(active.data.current));
   };
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     setDraggingIssue(null);
-    const issue = issueSchema.safeParse(active.data.current);
+    const issue = readDraggedIssue(active.data.current);
     const target = dropTargetSchema.safeParse(over?.data.current);
-    if (!issue.success || !target.success) return;
+    if (issue === null || !target.success) return;
 
-    const verdict = judgeDrop({ issue: issue.data, to: target.data });
+    const verdict = judgeDrop({ issue, to: target.data });
     if (verdict === 'same') return;
     if (verdict === 'closed-lane-change') {
-      notify.error(CLOSED_LANE_CHANGE_MESSAGE, { duration: 'long' });
+      notify.error(ISSUE_ERROR_MESSAGES.ISSUE_CLOSED, { duration: 'long' });
       return;
     }
 
     moveIssue(
-      { issue: issue.data, request: target.data },
+      { issue, request: target.data },
       {
         onError: (error) => {
-          const message = error instanceof ApiError ? ISSUE_ERROR_MESSAGES[error.code] : undefined;
-          notify.error(message ?? '이슈를 옮기지 못했습니다. 다시 시도해 주세요.', {
-            duration: 'long',
+          const message = toIssueErrorMessage({
+            error,
+            fallback: '이슈를 옮기지 못했습니다. 다시 시도해 주세요.',
           });
+          notify.error(message, { duration: 'long' });
         },
       },
     );

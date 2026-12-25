@@ -1,16 +1,24 @@
 import { type Project, updateProjectRequestSchema } from '@lokibench/shared/contracts';
-import type { ProjectColor } from '@lokibench/shared/values';
+import type { ProjectColor } from '@lokibench/shared/domain';
 import { QueryClientProvider, useMutation, useQuery } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 
+import { toProject } from '@/entities/project/lib/to-project';
 import { createQueryClient } from '@/shared/api/query-client';
 import { createResponseGate, type ResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';
 
 import { projectMutations } from './mutation-options';
 import { projectQueries } from './query-options';
+
+/**
+ * 서버가 준 값을 화면이 받은 모양으로 바꾼다. (시각이 Date)
+ */
+function received(items: Project[]) {
+  return items.map((item) => toProject(item));
+}
 
 const READING: Project = {
   id: 1,
@@ -163,7 +171,7 @@ describe('프로젝트 추가', () => {
 
     // Then
     await waitFor(() => {
-      expect(result.current.projects.data).toEqual([READING, BUDGET, BLOG]);
+      expect(result.current.projects.data).toEqual(received([READING, BUDGET, BLOG]));
     });
   });
 
@@ -186,7 +194,7 @@ describe('프로젝트 추가', () => {
 
     // Then
     expect(failure).toMatchObject({ code: 'PROJECT_NAME_TAKEN' });
-    expect(result.current.projects.data).toEqual([READING, BUDGET]);
+    expect(result.current.projects.data).toEqual(received([READING, BUDGET]));
     expect(listRequestCount).toBe(1);
   });
 
@@ -210,7 +218,7 @@ describe('프로젝트 추가', () => {
     });
 
     // Then
-    expect(result.current.projects.data).toEqual([READING, BUDGET, BLOG]);
+    expect(result.current.projects.data).toEqual(received([READING, BUDGET, BLOG]));
   });
 });
 
@@ -225,7 +233,9 @@ describe('프로젝트 색 변경', () => {
 
     // Then
     await waitFor(() => {
-      expect(result.current.projects.data).toEqual([READING, { ...BUDGET, color: 'violet' }]);
+      expect(result.current.projects.data).toEqual(
+        received([READING, { ...BUDGET, color: 'violet' }]),
+      );
     });
   });
 
@@ -244,7 +254,7 @@ describe('프로젝트 색 변경', () => {
     });
 
     // Then
-    expect(result.current.projects.data).toEqual([READING, BUDGET]);
+    expect(result.current.projects.data).toEqual(received([READING, BUDGET]));
     gate.release();
     await waitFor(() => {
       expect(result.current.changeColor.isSuccess).toBe(true);
@@ -265,7 +275,7 @@ describe('프로젝트 색 변경', () => {
 
     // Then
     expect(failure).toMatchObject({ code: 'INTERNAL' });
-    expect(result.current.projects.data).toEqual([READING, BUDGET]);
+    expect(result.current.projects.data).toEqual(received([READING, BUDGET]));
     expect(listRequestCount).toBe(1);
   });
 
@@ -296,7 +306,7 @@ describe('프로젝트 색 변경', () => {
     });
 
     // Then
-    expect(result.current.projects.data).toEqual([READING, { ...BUDGET, color: 'rose' }]);
+    expect(result.current.projects.data).toEqual(received([READING, { ...BUDGET, color: 'rose' }]));
   });
 
   test('저장되지 않은 색이 남지 않게 하기 위해 겹친 색 변경이 모두 실패하면 처음 색을 그대로 둔다', async () => {
@@ -326,7 +336,7 @@ describe('프로젝트 색 변경', () => {
     });
 
     // Then
-    expect(result.current.projects.data).toEqual([READING, BUDGET]);
+    expect(result.current.projects.data).toEqual(received([READING, BUDGET]));
   });
 });
 
@@ -341,7 +351,9 @@ describe('프로젝트 이름 변경', () => {
 
     // Then
     await waitFor(() => {
-      expect(result.current.projects.data).toEqual([READING, { ...BUDGET, name: '생활비' }]);
+      expect(result.current.projects.data).toEqual(
+        received([READING, { ...BUDGET, name: '생활비' }]),
+      );
     });
   });
 
@@ -366,7 +378,7 @@ describe('프로젝트 이름 변경', () => {
 
     // Then
     expect(failure).toMatchObject({ code: 'PROJECT_NAME_TAKEN' });
-    expect(result.current.projects.data).toEqual([READING, BUDGET]);
+    expect(result.current.projects.data).toEqual(received([READING, BUDGET]));
     expect(listRequestCount).toBe(1);
   });
 });

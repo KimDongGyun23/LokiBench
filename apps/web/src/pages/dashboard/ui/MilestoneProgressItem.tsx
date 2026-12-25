@@ -1,9 +1,11 @@
-import { PROJECT_COLORS } from '@lokibench/shared/values';
+import { PROJECT_COLORS } from '@lokibench/shared/domain';
 import { Link, useNavigate } from 'react-router';
 
+import { toMilestoneKey } from '@/entities/milestone/lib/milestone-key';
+import { MilestoneDueDday } from '@/entities/milestone/ui/MilestoneDueDday';
+import { MilestoneProgress } from '@/entities/milestone/ui/MilestoneProgress';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
-import type { MilestoneProgressRow } from '@/pages/dashboard/model/milestone-progress';
-import { DdayText } from '@/shared/ui/DdayText';
+import type { MilestoneProgressRow } from '@/pages/dashboard/model/build-milestone-progress-rows';
 import { Tooltip } from '@/shared/ui/Tooltip';
 
 interface MilestoneProgressItemProps {
@@ -23,8 +25,7 @@ export function MilestoneProgressItem({
 }: MilestoneProgressItemProps) {
   const navigate = useNavigate();
   const to = `/projects/${project.id}`;
-  const state = { expandLane: `m${milestone.id}` };
-  const ratio = totalCount === 0 ? 0 : doneCount / totalCount;
+  const state = { expandLane: toMilestoneKey(milestone.id) };
 
   return (
     <li
@@ -44,21 +45,15 @@ export function MilestoneProgressItem({
           </Link>
         </Tooltip>
       </span>
-      <span className="bg-raised h-1.5 flex-1 overflow-hidden rounded-full">
-        <span
-          className="block h-full rounded-full"
-          style={{ width: `${ratio * 100}%`, backgroundColor: PROJECT_COLORS[project.color] }}
-        />
-      </span>
-      <span className="text-muted-fg w-9 shrink-0 text-right tabular-nums">
-        {doneCount}/{totalCount}
-      </span>
+      <MilestoneProgress
+        doneCount={doneCount}
+        totalCount={totalCount}
+        fillColor={PROJECT_COLORS[project.color]}
+        barClassName="flex-1"
+        countClassName="w-12 shrink-0 text-right"
+      />
       <span className="ml-2.5 w-12 shrink-0 text-center">
-        {milestone.due === null ? (
-          <span className="text-muted-fg">-</span>
-        ) : (
-          <DdayText due={milestone.due} />
-        )}
+        <MilestoneDueDday milestone={milestone} />
       </span>
     </li>
   );

@@ -1,12 +1,23 @@
-import type { Issue as IssueResponse } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS, ISSUE_STATUSES } from '@lokibench/shared/values';
+import type {
+  Issue as IssueResponse,
+  IssueTrends as IssueTrendsResponse,
+  OpenIssueCount as OpenIssueCountResponse,
+} from '@lokibench/shared/contracts';
+import { CLOSED_ISSUE_STATUS, ISSUE_STATUSES } from '@lokibench/shared/domain';
 import { z } from 'zod';
 
 import { parseStoredInstant } from '@/database/utils/parse-stored-instant';
 import { tryParseJson } from '@/database/utils/try-parse-json';
 
 import type { IssueEntity } from './issue.entity';
-import type { Issue, IssueEvent, NewStatusEvent, OpenIssueCount } from './issue.model';
+import type {
+  Issue,
+  IssueEvent,
+  IssueTrends,
+  NewIssue,
+  NewStatusEvent,
+  OpenIssueCount,
+} from './issue.model';
 import type { IssueEventEntity } from './issue-event.entity';
 
 // 상태 변경 이력의 payload 모양 (이전 상태와 새 상태)
@@ -136,6 +147,43 @@ export function toIssueEntityUpdate(
 }
 
 /**
+ * 저장 전의 새 이슈를 INSERT에 넣을 엔티티 칸으로 바꾼다.
+ *
+ * @param issue 저장 전의 새 이슈
+ * @returns 넣을 칸과 그 값
+ */
+export function toNewIssueEntity(issue: NewIssue): Omit<IssueEntity, 'id'> {
+  return {
+    projectId: issue.projectId,
+    number: issue.number,
+    title: issue.title,
+    due: issue.due,
+    milestoneId: issue.milestoneId,
+    status: issue.status,
+    statusChangedAt: issue.statusChangedAt.toISOString(),
+    createdAt: issue.createdAt.toISOString(),
+    closedAt: null,
+  };
+}
+
+/**
+ * 새 이슈의 만든 이력을 INSERT에 넣을 엔티티 칸으로 바꾼다.
+ *
+ * @param params.issueId 만든 이슈 id
+ * @param params.at 만든 시각
+ * @returns 넣을 칸과 그 값
+ */
+export function toCreatedEventEntity({
+  issueId,
+  at,
+}: {
+  issueId: number;
+  at: Date;
+}): Omit<IssueEventEntity, 'id'> {
+  return { issueId, at: at.toISOString(), kind: 'CREATED', payload: null };
+}
+
+/**
  * 저장 전의 상태 변경 이력을 INSERT에 넣을 엔티티 칸으로 바꾼다.
  *
  * - 이전 상태와 새 상태는 payload에 JSON 글자로 담는다
@@ -179,5 +227,39 @@ export function toIssueResponse(issue: Issue): IssueResponse {
     statusChangedAt: issue.statusChangedAt.toISOString(),
     createdAt: issue.createdAt.toISOString(),
     closedAt: issue.closedAt?.toISOString() ?? null,
+  };
+}
+
+/**
+ * 프로젝트 하나의 열린 이슈 수를 계약의 응답 모양으로 바꾼다.
+ *
+ * @param openIssueCount 도메인의 열린 이슈 수
+ * @returns 응답에 그대로 실을 값
+ */
+export function toOpenIssueCountResponse({
+  projectId,
+  count,
+}: OpenIssueCount): OpenIssueCountResponse {
+  return { projectId, count };
+}
+
+/**
+ * 최근 12주 추이를 계약의 응답 모양으로 바꾼다.
+ *
+ * - 칸을 하나씩 옮겨서 도메인 모양이 바뀌면 여기서 타입 오류로 드러나게 한다
+ *
+ * @param trends 도메인의 추이
+ * @returns 응답에 그대로 실을 값
+ */
+export function toIssueTrendsResponse(trends: IssueTrends): IssueTrendsResponse {
+  return {
+    weeks: trends.weeks.map(({ weekStart, createdCount, closedCount }) => ({
+      weekStart,
+      createdCount,
+      closedCount,
+    })),
+    averageLeadDays: trends.averageLeadDays,
+    dueComplianceRate: trends.dueComplianceRate,
+    averageDwellDays: { ...trends.averageDwellDays },
   };
 }

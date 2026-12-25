@@ -91,7 +91,7 @@ describe('프로젝트 추가', () => {
     await user.click(screen.getByRole('button', { name: '추가' }));
 
     // Then: 공백을 지운 이름으로 추가됨
-    expect(await screen.findByText('블로그 프로젝트를 추가했습니다.')).toBeInTheDocument();
+    expect(await screen.findByText('"블로그" 프로젝트를 만들었습니다.')).toBeInTheDocument();
     expect(input).toHaveValue('');
   });
 
@@ -105,7 +105,7 @@ describe('프로젝트 추가', () => {
     await user.type(input, '블로그{Enter}');
 
     // Then
-    expect(await screen.findByText('블로그 프로젝트를 추가했습니다.')).toBeInTheDocument();
+    expect(await screen.findByText('"블로그" 프로젝트를 만들었습니다.')).toBeInTheDocument();
   });
 
   test('다음 이름이 지워지지 않게 하기 위해 추가하는 중에는 입력을 받지 않는다', async () => {
@@ -122,7 +122,7 @@ describe('프로젝트 추가', () => {
     // Then
     expect(input).toHaveValue('블로그');
     gate.release();
-    expect(await screen.findByText('블로그 프로젝트를 추가했습니다.')).toBeInTheDocument();
+    expect(await screen.findByText('"블로그" 프로젝트를 만들었습니다.')).toBeInTheDocument();
   });
 
   test('같은 프로젝트가 두 번 추가되지 않게 하기 위해 추가하는 중에 Enter를 다시 눌러도 한 번만 추가한다', async () => {
@@ -138,7 +138,7 @@ describe('프로젝트 추가', () => {
     gate.release();
 
     // Then: 두 번째 요청이 나갔다면 같은 이름으로 거절되어 오류가 보였을 것임
-    expect(await screen.findByText('블로그 프로젝트를 추가했습니다.')).toBeInTheDocument();
+    expect(await screen.findByText('"블로그" 프로젝트를 만들었습니다.')).toBeInTheDocument();
     expect(input).toHaveValue('');
     expect(screen.queryByText('같은 이름의 프로젝트가 이미 있습니다.')).not.toBeInTheDocument();
   });
@@ -222,7 +222,7 @@ describe('프로젝트 추가 오류', () => {
 
     // Then
     expect(
-      await screen.findByText('프로젝트를 추가하지 못했습니다. 다시 시도해 주세요.'),
+      await screen.findByText('프로젝트를 만들지 못했습니다. 다시 시도해 주세요.'),
     ).toBeInTheDocument();
     expect(input).toHaveValue('블로그');
     expect(input).toBeValid();

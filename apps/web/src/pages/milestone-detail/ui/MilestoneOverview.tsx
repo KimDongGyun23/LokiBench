@@ -1,5 +1,4 @@
-import type { Milestone } from '@lokibench/shared/contracts';
-
+import type { Milestone } from '@/entities/milestone/model/types';
 import { Markdown } from '@/shared/ui/Markdown';
 
 // 개요의 세 칸 (순서와 이름은 고정)

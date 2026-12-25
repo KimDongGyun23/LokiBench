@@ -1,20 +1,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Issue } from '@lokibench/shared/contracts';
-import { ISSUE_TITLE_MAX_LENGTH } from '@lokibench/shared/values';
+import { ISSUE_TITLE_MAX_LENGTH } from '@lokibench/shared/domain';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Dialog } from 'radix-ui';
 import { type KeyboardEvent, useEffect, useId } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { issueMutations } from '@/entities/issue/api/mutation-options';
-import { ISSUE_ERROR_MESSAGES } from '@/entities/issue/model/constant';
+import { toIssueErrorMessage } from '@/entities/issue/lib/to-issue-error-message';
 import { newIssueFormSchema, type NewIssueFormValues } from '@/entities/issue/model/schema';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { buildMilestoneOptions } from '@/entities/milestone/lib/build-milestone-options';
-import { NO_MILESTONE_VALUE } from '@/entities/milestone/model/constant';
+import { fromMilestoneKey, toMilestoneKey } from '@/entities/milestone/lib/milestone-key';
 import { projectQueries } from '@/entities/project/api/query-options';
 import { ProjectSelect } from '@/entities/project/ui/ProjectSelect';
-import { ApiError } from '@/shared/api/api-client';
 import { isSaveKey } from '@/shared/lib/keyboard';
 import { Button } from '@/shared/ui/Button';
 import { DatePicker } from '@/shared/ui/DatePicker';
@@ -60,24 +58,22 @@ export function NewIssueForm({ projectId, milestoneId, onClose }: NewIssueFormPr
 
   const { data: projects = [] } = useQuery(projectQueries.list());
   const { data: milestones = [] } = useQuery(milestoneQueries.list(selectedProjectId));
-  const { mutate: createIssue, isPending } = useMutation(issueMutations.create());
+  const { mutateAsync: createIssue, isPending } = useMutation(issueMutations.create());
 
   const titleError = errors.title?.message;
   const hasTitleError = titleError !== undefined;
 
-  const handleValidSubmit = (values: NewIssueFormValues) => {
-    const handleCreateSuccess = ({ number }: Issue) => {
-      notify.success(`#${number} 이슈를 만들었습니다.`);
+  const handleValidSubmit = async (values: NewIssueFormValues) => {
+    try {
+      const { number } = await createIssue(values);
       onClose();
-    };
-
-    const handleCreateError = (error: Error) => {
-      // 거부 코드에 맞는 문구가 있으면 그 문구로 알림
-      const message = error instanceof ApiError ? ISSUE_ERROR_MESSAGES[error.code] : undefined;
-      notify.error(message ?? '이슈를 만들지 못했습니다. 다시 시도해 주세요.');
-    };
-
-    createIssue(values, { onSuccess: handleCreateSuccess, onError: handleCreateError });
+      notify.success(`#${number} 이슈를 만들었습니다.`);
+    } catch (error) {
+      // 거부 코드에 맞는 문구가 있으면 그 문구로 알리고 폼은 연 채 둠
+      notify.error(
+        toIssueErrorMessage({ error, fallback: '이슈를 만들지 못했습니다. 다시 시도해 주세요.' }),
+      );
+    }
   };
 
   // ⌘↵는 폼 어디서나, Enter만은 제목 칸에서 만듦
@@ -127,9 +123,9 @@ export function NewIssueForm({ projectId, milestoneId, onClose }: NewIssueFormPr
           render={({ field: { value, onChange } }) => (
             <Select
               label="마일스톤"
-              value={value === null ? NO_MILESTONE_VALUE : String(value)}
+              value={toMilestoneKey(value)}
               options={buildMilestoneOptions({ milestones, currentMilestoneId: value })}
-              onChange={(next) => onChange(next === NO_MILESTONE_VALUE ? null : Number(next))}
+              onChange={(next) => onChange(fromMilestoneKey(next))}
             />
           )}
         />
@@ -173,7 +169,7 @@ export function NewIssueForm({ projectId, milestoneId, onClose }: NewIssueFormPr
       </div>
 
       <div className="mt-2 flex items-center justify-end gap-2">
-        <span className="text-muted-fg mr-auto text-[11px]">⌘↵ 만들기</span>
+        <span className="text-muted-fg mr-auto text-[11px]">⌘↵ 만들기, ESC 닫기</span>
         <Button onClick={onClose}>취소</Button>
         <Button
           variant="primary"

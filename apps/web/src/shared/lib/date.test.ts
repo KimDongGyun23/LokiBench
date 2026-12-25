@@ -1,4 +1,4 @@
-import { formatDday, formatMonthDay, toDateOnly } from './date';
+import { formatDday, formatMonthDay } from './date';
 
 // 테스트의 오늘 (로컬 2026-11-28)
 const TODAY = new Date(2026, 10, 28);
@@ -11,11 +11,12 @@ describe('날짜 표기', () => {
   test('다른 해의 날짜를 올해로 읽지 않도록 올해가 아니면 YYYY/M/D로 쓴다', () => {
     expect(formatMonthDay({ date: '2025-12-20', today: TODAY })).toBe('2025/12/20');
   });
-});
 
-describe('날짜만 남기기', () => {
-  test('자정 근처에도 하루가 밀리지 않도록 UTC가 아니라 로컬 날짜로 YYYY-MM-DD를 만든다', () => {
-    expect(toDateOnly(new Date(2026, 0, 5, 0, 30))).toBe('2026-01-05');
+  test('자정 근처에도 하루가 밀리지 않도록 시각을 주면 UTC가 아니라 로컬 날짜로 쓴다', () => {
+    // 한국 시간 2026-01-05 00:30 (UTC로는 1월 4일)
+    const justAfterMidnight = new Date(2026, 0, 5, 0, 30);
+
+    expect(formatMonthDay({ date: justAfterMidnight, today: new Date(2026, 0, 5) })).toBe('1/5');
   });
 });
 
@@ -49,5 +50,30 @@ describe('마감 D-n 표기', () => {
     const lateToday = new Date(2026, 10, 28, 23, 59);
 
     expect(formatDday({ due: '2026-11-29', today: lateToday }).label).toBe('D-1');
+  });
+});
+
+describe('마감 D-n 표기: 서머타임', () => {
+  const originalTimeZone = process.env.TZ;
+
+  beforeEach(() => {
+    // 3월 8일에 하루가 23시간, 11월 1일에 25시간인 시간대
+    process.env.TZ = 'America/New_York';
+  });
+
+  afterEach(() => {
+    process.env.TZ = originalTimeZone;
+  });
+
+  test('하루가 23시간인 날을 끼어도 날 수가 줄지 않도록 달력 날짜로 센다', () => {
+    const today = new Date(2026, 2, 7, 23, 30);
+
+    expect(formatDday({ due: '2026-03-09', today }).label).toBe('D-2');
+  });
+
+  test('하루가 25시간인 날을 끼어도 날 수가 늘지 않도록 달력 날짜로 센다', () => {
+    const today = new Date(2026, 9, 31, 10);
+
+    expect(formatDday({ due: '2026-11-02', today }).label).toBe('D-2');
   });
 });

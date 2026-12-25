@@ -4,14 +4,14 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./values": {
+    "./domain": {
       "import": {
-        "types": "./dist/values/index.d.ts",
-        "default": "./dist/values/index.js"
+        "types": "./dist/domain/index.d.ts",
+        "default": "./dist/domain/index.js"
       },
       "require": {
-        "types": "./dist/values/index.d.cts",
-        "default": "./dist/values/index.cjs"
+        "types": "./dist/domain/index.d.cts",
+        "default": "./dist/domain/index.cjs"
       }
     },
     "./contracts": {

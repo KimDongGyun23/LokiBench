@@ -1,8 +1,12 @@
-import type { Issue, Milestone } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
+import { isIssueClosed } from '@lokibench/shared/domain';
 import { useId, useState } from 'react';
 
+import type { Issue } from '@/entities/issue/model/schema';
+import { IssueNumber } from '@/entities/issue/ui/IssueNumber';
+import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
 import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
+import type { Milestone } from '@/entities/milestone/model/types';
+import { MilestoneProgress } from '@/entities/milestone/ui/MilestoneProgress';
 import { NewIssueForm } from '@/features/create-issue/ui/NewIssueForm';
 import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
 import { cn } from '@/shared/lib/cn';
@@ -23,7 +27,7 @@ interface MilestoneIssueBoxProps {
  * 마일스톤 상세 오른쪽의 이슈 상자를 그린다.
  *
  * - 머리에 진행 바와 "완료 / 전체"를 두고, 이슈를 모르면 비워 둔다
- * - 할 일부터 끝난 것 순서로 두고 끝난 이슈는 흐리게 보인다
+ * - 할 일부터 닫힌 것 순서로 두고 닫힌 이슈는 흐리게 보인다
  * - 오른쪽 칸이 화면 높이를 넘으면 이 상자의 목록만 스크롤되고 [+ 이슈]는 늘 보인다
  * - 이슈를 누르면 수정 폼, [+ 이슈]는 프로젝트와 이 마일스톤이 골라진 새 이슈 폼을 연다
  * - 닫힌 마일스톤에는 일을 더하지 않으므로 [+ 이슈]가 없다
@@ -32,17 +36,11 @@ interface MilestoneIssueBoxProps {
  * @param props.issues 프로젝트의 이슈 전부 (받기 전이거나 받지 못했으면 없음)
  */
 export function MilestoneIssueBox({ milestone, issues }: MilestoneIssueBoxProps) {
-  const { id: milestoneId, projectId, closedAt } = milestone;
+  const { id: milestoneId, projectId } = milestone;
   const headingId = useId();
   const [issueFormTarget, setIssueFormTarget] = useState<IssueFormTarget | null>(null);
   const summary = issues && summarizeMilestoneIssues({ issues, milestoneId });
   const closeIssueForm = () => setIssueFormTarget(null);
-
-  // 이슈가 없으면 빈 바
-  const percent =
-    summary === undefined || summary.totalCount === 0
-      ? 0
-      : (summary.doneCount / summary.totalCount) * 100;
 
   return (
     <section
@@ -58,20 +56,12 @@ export function MilestoneIssueBox({ milestone, issues }: MilestoneIssueBoxProps)
           이슈
         </h2>
         {summary && (
-          <>
-            <div
-              aria-hidden
-              className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full"
-            >
-              <div
-                className="bg-mint h-full"
-                style={{ width: `${percent}%` }}
-              />
-            </div>
-            <span className="text-muted-fg shrink-0 text-[11.5px] tabular-nums">
-              {summary.doneCount} / {summary.totalCount}
-            </span>
-          </>
+          <MilestoneProgress
+            doneCount={summary.doneCount}
+            totalCount={summary.totalCount}
+            barClassName="flex-1"
+            countClassName="shrink-0 text-[11.5px]"
+          />
         )}
       </div>
 
@@ -86,10 +76,13 @@ export function MilestoneIssueBox({ milestone, issues }: MilestoneIssueBoxProps)
                 onClick={() => setIssueFormTarget({ kind: 'edit', issueId: id })}
                 className={cn(
                   'hover:bg-raised flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 py-1.5 text-left',
-                  status === CLOSED_ISSUE_STATUS && 'opacity-50',
+                  isIssueClosed({ status }) && 'opacity-55',
                 )}
               >
-                <span className="text-muted-fg shrink-0 font-mono tabular-nums">#{number}</span>
+                <IssueNumber
+                  number={number}
+                  className="text-muted-fg shrink-0"
+                />
                 <span className="truncate">{title}</span>
               </button>
             </li>
@@ -98,7 +91,7 @@ export function MilestoneIssueBox({ milestone, issues }: MilestoneIssueBoxProps)
       )}
 
       {/* 바닥: 목록이 스크롤되어도 늘 보이는 [+ 이슈] */}
-      {closedAt === null && (
+      {!isMilestoneClosed(milestone) && (
         <div className="border-border flex shrink-0 justify-end border-t px-2 py-1.5">
           <Button
             size="sm"

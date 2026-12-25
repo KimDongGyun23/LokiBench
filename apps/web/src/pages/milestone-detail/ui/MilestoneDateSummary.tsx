@@ -1,8 +1,8 @@
-import type { Milestone } from '@lokibench/shared/contracts';
 import { useId } from 'react';
 
+import type { Milestone } from '@/entities/milestone/model/types';
 import { MilestoneDateText } from '@/entities/milestone/ui/MilestoneDateText';
-import { toDateOnly } from '@/shared/lib/date';
+import { dayjs } from '@/shared/lib/dayjs';
 
 interface DateRowProps {
   label: string;
@@ -48,7 +48,7 @@ export function MilestoneDateSummary({ milestone }: MilestoneDateSummaryProps) {
       </h2>
       <DateRow
         label="생성"
-        date={toDateOnly(new Date(createdAt))}
+        date={dayjs(createdAt).format('YYYY-MM-DD')}
       />
       <DateRow
         label="시작"
@@ -61,7 +61,7 @@ export function MilestoneDateSummary({ milestone }: MilestoneDateSummaryProps) {
       {closedAt !== null && (
         <DateRow
           label="닫음"
-          date={toDateOnly(new Date(closedAt))}
+          date={dayjs(closedAt).format('YYYY-MM-DD')}
         />
       )}
     </section>

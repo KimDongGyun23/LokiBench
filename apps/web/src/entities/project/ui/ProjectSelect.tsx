@@ -1,5 +1,4 @@
-import type { Project } from '@lokibench/shared/contracts';
-
+import type { Project } from '@/entities/project/model/types';
 import { Select } from '@/shared/ui/Select';
 
 import { ProjectColorDot } from './ProjectColorDot';

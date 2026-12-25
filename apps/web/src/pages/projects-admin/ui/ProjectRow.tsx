@@ -1,8 +1,8 @@
-import type { Project } from '@lokibench/shared/contracts';
-import type { ProjectColor } from '@lokibench/shared/values';
+import type { ProjectColor } from '@lokibench/shared/domain';
 import { useMutation } from '@tanstack/react-query';
 
 import { projectMutations } from '@/entities/project/api/mutation-options';
+import type { Project } from '@/entities/project/model/types';
 import { notify } from '@/shared/ui/toast/notify';
 
 import { ProjectEditRow } from './ProjectEditRow';
@@ -49,7 +49,7 @@ export function ProjectRow({
   const handleColorChange = (color: ProjectColor) => {
     changeColor(
       { projectId: project.id, color },
-      { onError: () => notify.error('색을 변경하지 못했습니다. 다시 시도해 주세요.') },
+      { onError: () => notify.error('색을 저장하지 못했습니다. 다시 시도해 주세요.') },
     );
   };
 

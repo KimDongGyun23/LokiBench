@@ -1,7 +1,7 @@
-import type { Issue } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
+import { isIssueClosed } from '@lokibench/shared/domain';
 
-import { toDateOnly } from '@/shared/lib/date';
+import type { Issue } from '@/entities/issue/model/schema';
+import { dayjs } from '@/shared/lib/dayjs';
 
 interface CountDueThisWeekParams {
   issues: Issue[];
@@ -19,11 +19,11 @@ interface CountDueThisWeekParams {
  * @returns 마감이 이번 주 일요일 이하인 열린 이슈 수
  */
 export function countDueThisWeek({ issues, today }: CountDueThisWeekParams): number {
-  const sunday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  sunday.setDate(sunday.getDate() + ((7 - sunday.getDay()) % 7));
-  const lastDay = toDateOnly(sunday);
+  const lastDay = dayjs(today).endOf('isoWeek').format('YYYY-MM-DD');
 
-  return issues.filter(
-    ({ status, due }) => status !== CLOSED_ISSUE_STATUS && due !== null && due <= lastDay,
-  ).length;
+  const dueIssues = issues.filter(
+    (issue) => !isIssueClosed(issue) && issue.due !== null && issue.due <= lastDay,
+  );
+
+  return dueIssues.length;
 }

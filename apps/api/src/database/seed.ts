@@ -14,7 +14,7 @@ import type { MilestoneFields } from '@/modules/milestones/milestone.model';
 import { TypeOrmMilestoneRepository } from '@/modules/milestones/milestone.repository.typeorm';
 import { ProjectEntity } from '@/modules/projects/project.entity';
 import type { Project } from '@/modules/projects/project.model';
-import { TypeOrmProjectRepository } from '@/modules/projects/project.repository.typeorm';
+import { ProjectRepository } from '@/modules/projects/project.repository';
 
 import { createDataSourceOptions } from './data-source-options';
 import { DATA_DIR, resolveDatabaseLocation } from './database-location';
@@ -130,7 +130,7 @@ const SEED_ISSUES: ReadonlyArray<SeedIssue> = [
 
 // 시드가 쓰는 repository 묶음
 interface SeedRepositories {
-  projects: TypeOrmProjectRepository;
+  projects: ProjectRepository;
   issues: TypeOrmIssueRepository;
   milestones: TypeOrmMilestoneRepository;
 }
@@ -153,7 +153,7 @@ async function seed(): Promise<void> {
 
   const dataSource = await new DataSource(createDataSourceOptions(databasePath)).initialize();
   const repositories: SeedRepositories = {
-    projects: new TypeOrmProjectRepository(dataSource.getRepository(ProjectEntity)),
+    projects: new ProjectRepository(dataSource.getRepository(ProjectEntity)),
     issues: new TypeOrmIssueRepository(dataSource),
     milestones: new TypeOrmMilestoneRepository(dataSource),
   };

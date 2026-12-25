@@ -6,7 +6,7 @@ import {
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 
-import { toProjectResponse } from './project.mapper';
+import { toProjectResponse } from './project.response';
 import { ProjectsService } from './projects.service';
 
 // 전역 ZodValidationPipe가 계약 스키마로 본문을 검증하도록 DTO 클래스로 감쌈

@@ -4,15 +4,15 @@ import { createDataSourceOptions } from '@/database/data-source-options';
 import { runExclusive } from '@/database/utils/run-exclusive';
 
 import { ProjectEntity } from './project.entity';
-import { TypeOrmProjectRepository } from './project.repository.typeorm';
+import { ProjectRepository } from './project.repository';
 
 let dataSource: DataSource;
-let repository: TypeOrmProjectRepository;
+let repository: ProjectRepository;
 
 beforeEach(async () => {
   // HTTP와 service 없이 repository만 확인하려고 인메모리 DB 연결만 띄움
   dataSource = await new DataSource(createDataSourceOptions(':memory:')).initialize();
-  repository = new TypeOrmProjectRepository(dataSource.getRepository(ProjectEntity));
+  repository = new ProjectRepository(dataSource.getRepository(ProjectEntity));
 });
 
 afterEach(async () => {

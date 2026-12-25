@@ -46,7 +46,7 @@ export function CreateProjectForm() {
 
   const handleCreateSuccess = (project: Project) => {
     reset();
-    notify.success(`${project.name} 프로젝트를 추가했습니다.`);
+    notify.success(`"${project.name}" 프로젝트를 만들었습니다.`);
   };
 
   const handleCreateError = (error: Error) => {
@@ -57,7 +57,7 @@ export function CreateProjectForm() {
       return;
     }
 
-    notify.error('프로젝트를 추가하지 못했습니다. 다시 시도해 주세요.');
+    notify.error('프로젝트를 만들지 못했습니다. 다시 시도해 주세요.');
   };
 
   const handleValidSubmit = ({ name }: ProjectNameFormValues) => {

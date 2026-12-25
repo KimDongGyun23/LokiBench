@@ -1,3 +1,5 @@
+import { PROJECT_NAME_MAX_LENGTH } from '@lokibench/shared/domain';
+
 import { EMPTY_NAME_MESSAGE, projectNameFormSchema } from './project-name';
 
 describe('프로젝트 이름 폼 검사', () => {
@@ -23,5 +25,17 @@ describe('프로젝트 이름 폼 검사', () => {
 
     // Then
     expect(result.data).toEqual({ name: '독서  기록' });
+  });
+
+  test('서버가 거부할 요청을 보내지 않도록 서버와 같은 최대 길이를 넘는 이름을 거절한다', () => {
+    // When
+    const atLimit = projectNameFormSchema.safeParse({ name: '가'.repeat(PROJECT_NAME_MAX_LENGTH) });
+    const overLimit = projectNameFormSchema.safeParse({
+      name: '가'.repeat(PROJECT_NAME_MAX_LENGTH + 1),
+    });
+
+    // Then
+    expect(atLimit.success).toBe(true);
+    expect(overLimit.success).toBe(false);
   });
 });

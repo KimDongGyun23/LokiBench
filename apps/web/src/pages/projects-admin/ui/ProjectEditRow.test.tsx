@@ -191,7 +191,7 @@ describe('프로젝트 이름 고치는 행', () => {
 
     // Then
     expect(
-      await screen.findByText('이름을 변경하지 못했습니다. 다시 시도해 주세요.'),
+      await screen.findByText('이름을 저장하지 못했습니다. 다시 시도해 주세요.'),
     ).toBeInTheDocument();
     expect(input).toHaveValue('생활비');
   });

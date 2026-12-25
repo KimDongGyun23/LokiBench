@@ -76,7 +76,7 @@ export function ProjectEditRow({
       return;
     }
 
-    notify.error('이름을 변경하지 못했습니다. 다시 시도해 주세요.');
+    notify.error('이름을 저장하지 못했습니다. 다시 시도해 주세요.');
   };
 
   const handleValidSubmit = ({ name }: ProjectNameFormValues) => {

@@ -49,7 +49,7 @@ export function ProjectRow({
   const handleColorChange = (color: ProjectColor) => {
     changeColor(
       { projectId: project.id, color },
-      { onError: () => notify.error('색을 변경하지 못했습니다. 다시 시도해 주세요.') },
+      { onError: () => notify.error('색을 저장하지 못했습니다. 다시 시도해 주세요.') },
     );
   };
 

@@ -1,4 +1,4 @@
-import { buildIssueModel } from '@/pages/dashboard/test-data';
+import { buildIssueModel } from '@/test/test-data';
 
 import { countDueThisWeek } from './count-due-this-week';
 

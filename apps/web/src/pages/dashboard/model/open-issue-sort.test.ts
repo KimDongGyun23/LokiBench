@@ -1,4 +1,4 @@
-import { buildIssueModel, buildMilestoneModel, PROJECT_MODELS } from '@/pages/dashboard/test-data';
+import { buildIssueModel, buildMilestoneModel, PROJECT_MODELS } from '@/test/test-data';
 
 import { DEFAULT_OPEN_ISSUE_SORT, type OpenIssueRow, sortOpenIssueRows } from './open-issue-sort';
 

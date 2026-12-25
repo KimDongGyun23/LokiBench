@@ -3,6 +3,7 @@ import { TypeOrmModule } from '@nestjs/typeorm';
 
 import { createDataSourceOptions } from './database/data-source-options';
 import { HealthController } from './health/health.controller';
+import { DailyMemosModule } from './modules/daily-memos/daily-memos.module';
 import { IssuesModule } from './modules/issues/issues.module';
 import { MilestonesModule } from './modules/milestones/milestones.module';
 import { ProjectsModule } from './modules/projects/projects.module';
@@ -30,6 +31,7 @@ export class AppModule {
         ProjectsModule,
         IssuesModule,
         MilestonesModule,
+        DailyMemosModule,
       ],
       controllers: [HealthController],
     };

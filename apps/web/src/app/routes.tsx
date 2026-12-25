@@ -1,5 +1,6 @@
 import { replace, type RouteObject } from 'react-router';
 
+import { DashboardPage } from '@/pages/dashboard/DashboardPage';
 import { ErrorPage } from '@/pages/error/ErrorPage';
 import { MilestoneDetailPage } from '@/pages/milestone-detail/MilestoneDetailPage';
 import { MilestonesPage } from '@/pages/milestones/MilestonesPage';
@@ -20,7 +21,6 @@ interface PlaceholderPageEntry {
 
 // 아직 만들지 않은 화면. 화면을 만드는 기능에서 여기서 빼고 경로 표에 한 줄을 더함
 const PLACEHOLDER_PAGES: PlaceholderPageEntry[] = [
-  { path: 'dashboard', title: '대시보드', featureNumber: 9 },
   { path: 'today', title: '오늘', featureNumber: 8 },
   { path: 'week', title: '주간', featureNumber: 8 },
   { path: 'month', title: '월간', featureNumber: 8 },
@@ -62,6 +62,7 @@ export const routes: RouteObject[] = [
         errorElement: <ErrorPage />,
         children: [
           { index: true, loader: () => replace('/dashboard') },
+          { path: 'dashboard', element: <DashboardPage /> },
           { path: 'projects/:projectId', element: <ProjectPage view="board" /> },
           { path: 'projects/:projectId/table', element: <ProjectPage view="table" /> },
           { path: 'projects-admin', element: <ProjectsAdminPage /> },

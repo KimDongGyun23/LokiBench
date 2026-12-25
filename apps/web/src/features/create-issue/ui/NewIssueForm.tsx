@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Issue } from '@lokibench/shared/contracts';
-import { ISSUE_TITLE_MAX_LENGTH } from '@lokibench/shared/values';
+import { ISSUE_TITLE_MAX_LENGTH } from '@lokibench/shared/domain';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Dialog } from 'radix-ui';
 import { type KeyboardEvent, useEffect, useId } from 'react';

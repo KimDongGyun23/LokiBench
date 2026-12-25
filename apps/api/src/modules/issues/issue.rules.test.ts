@@ -1,4 +1,4 @@
-import type { OpenIssueStatus } from '@lokibench/shared/values';
+import type { OpenIssueStatus } from '@lokibench/shared/domain';
 
 import type { ClosedIssue, OpenIssue } from './issue.model';
 import { applyIssueUpdate, assertIssueFitsMilestone } from './issue.rules';

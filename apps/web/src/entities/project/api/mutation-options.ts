@@ -3,7 +3,7 @@ import {
   projectSchema,
   type UpdateProjectRequest,
 } from '@lokibench/shared/contracts';
-import type { ProjectColor } from '@lokibench/shared/values';
+import type { ProjectColor } from '@lokibench/shared/domain';
 import { mutationOptions } from '@tanstack/react-query';
 
 import { apiRequest } from '@/shared/api/api-client';

@@ -1,4 +1,4 @@
-import type { ProjectColor } from '@lokibench/shared/values';
+import type { ProjectColor } from '@lokibench/shared/domain';
 
 // service와 repository가 다루는 프로젝트
 export interface Project {

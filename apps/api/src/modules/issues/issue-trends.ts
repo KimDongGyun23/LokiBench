@@ -1,4 +1,4 @@
-import { CLOSED_ISSUE_STATUS, type OpenIssueStatus } from '@lokibench/shared/values';
+import { CLOSED_ISSUE_STATUS, type OpenIssueStatus } from '@lokibench/shared/domain';
 
 import type { Issue, IssueTrends, StatusEvent } from './issue.model';
 

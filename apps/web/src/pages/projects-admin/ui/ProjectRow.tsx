@@ -1,5 +1,5 @@
 import type { Project } from '@lokibench/shared/contracts';
-import type { ProjectColor } from '@lokibench/shared/values';
+import type { ProjectColor } from '@lokibench/shared/domain';
 import { useMutation } from '@tanstack/react-query';
 
 import { projectMutations } from '@/entities/project/api/mutation-options';

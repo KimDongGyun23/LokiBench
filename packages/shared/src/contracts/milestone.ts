@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { MILESTONE_TEXT_MAX_LENGTH, MILESTONE_TITLE_MAX_LENGTH } from '../values';
+import { MILESTONE_TEXT_MAX_LENGTH, MILESTONE_TITLE_MAX_LENGTH } from '../domain';
 import { dateOnlySchema } from './date';
 
 // 시작과 마감 중 하나라도 없으면 순서를 따지지 않음 (YYYY-MM-DD라 글자 비교가 날짜 비교와 같음)

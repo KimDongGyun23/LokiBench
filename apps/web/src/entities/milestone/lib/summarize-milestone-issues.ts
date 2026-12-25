@@ -1,5 +1,5 @@
 import type { Issue } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS, type IssueStatus } from '@lokibench/shared/values';
+import { CLOSED_ISSUE_STATUS, type IssueStatus } from '@lokibench/shared/domain';
 
 // 이슈 상자에 놓는 상태 순서 (할 일부터 위에 둠)
 const STATUS_ORDER: Record<IssueStatus, number> = {

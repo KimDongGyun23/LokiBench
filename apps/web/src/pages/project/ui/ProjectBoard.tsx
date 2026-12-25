@@ -1,4 +1,4 @@
-import { ISSUE_STATUSES } from '@lokibench/shared/values';
+import { ISSUE_STATUSES } from '@lokibench/shared/domain';
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';

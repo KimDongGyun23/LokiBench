@@ -1,5 +1,5 @@
 import type { IssueTrends } from '@lokibench/shared/contracts';
-import type { OpenIssueStatus } from '@lokibench/shared/values';
+import type { OpenIssueStatus } from '@lokibench/shared/domain';
 
 import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
 

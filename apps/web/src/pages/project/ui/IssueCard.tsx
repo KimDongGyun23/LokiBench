@@ -1,6 +1,6 @@
 import { useDraggable } from '@dnd-kit/core';
 import type { Issue } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
+import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/domain';
 
 import { cn } from '@/shared/lib/cn';
 import { formatDday } from '@/shared/lib/date';

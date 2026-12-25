@@ -3,7 +3,7 @@ import type {
   IssueErrorCode,
   MilestoneErrorCode,
   ProjectErrorCode,
-} from '@lokibench/shared/values';
+} from '@lokibench/shared/domain';
 import { HttpStatus } from '@nestjs/common';
 
 // 프로젝트 오류 코드별 상태 코드

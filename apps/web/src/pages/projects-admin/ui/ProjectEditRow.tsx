@@ -1,6 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { type Project, projectNameSchema } from '@lokibench/shared/contracts';
-import type { ProjectColor } from '@lokibench/shared/values';
+import type { ProjectColor } from '@lokibench/shared/domain';
 import { useMutation } from '@tanstack/react-query';
 import { type KeyboardEvent, useId } from 'react';
 import { useForm } from 'react-hook-form';

@@ -1,6 +1,6 @@
 import { useDroppable } from '@dnd-kit/core';
 import { type Issue, issueSchema } from '@lokibench/shared/contracts';
-import type { IssueStatus } from '@lokibench/shared/values';
+import type { IssueStatus } from '@lokibench/shared/domain';
 
 import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
 import { type DropTarget, type DropVerdict, judgeDrop } from '@/pages/project/model/board-drop';

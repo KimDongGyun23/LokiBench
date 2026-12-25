@@ -4,7 +4,7 @@ import {
   CLOSED_ISSUE_STATUS,
   INITIAL_ISSUE_STATUS,
   type IssueStatus,
-} from '@lokibench/shared/values';
+} from '@lokibench/shared/domain';
 import { DataSource } from 'typeorm';
 
 import { IssueEntity } from '@/modules/issues/issue.entity';

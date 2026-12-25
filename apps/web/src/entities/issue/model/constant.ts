@@ -1,5 +1,5 @@
 import type { ErrorCode } from '@lokibench/shared/contracts';
-import type { IssueStatus } from '@lokibench/shared/values';
+import type { IssueStatus } from '@lokibench/shared/domain';
 
 // 화면에 보일 상태 이름
 export const ISSUE_STATUS_LABEL: Record<IssueStatus, string> = {

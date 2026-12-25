@@ -1,4 +1,4 @@
-import { ISSUE_STATUSES, type IssueStatus } from '@lokibench/shared/values';
+import { ISSUE_STATUSES, type IssueStatus } from '@lokibench/shared/domain';
 
 import { CLOSED_LANE_CHANGE_MESSAGE, type DropVerdict, judgeDrop } from './board-drop';
 

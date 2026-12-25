@@ -1,5 +1,5 @@
 import type { Issue, Milestone } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS, type IssueStatus } from '@lokibench/shared/values';
+import { CLOSED_ISSUE_STATUS, type IssueStatus } from '@lokibench/shared/domain';
 
 // 레인을 가리키는 키 (마일스톤은 m{id}, 미지정은 none)
 export type LaneKey = `m${number}` | 'none';

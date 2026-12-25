@@ -1,5 +1,5 @@
 import { dateOnlySchema, issueStatusSchema } from '@lokibench/shared/contracts';
-import { ISSUE_TITLE_MAX_LENGTH } from '@lokibench/shared/values';
+import { ISSUE_TITLE_MAX_LENGTH } from '@lokibench/shared/domain';
 import { z } from 'zod';
 
 // 제목이 비었을 때 제목 칸 아래에 보일 문구

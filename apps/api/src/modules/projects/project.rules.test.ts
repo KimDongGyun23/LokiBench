@@ -1,4 +1,4 @@
-import type { ProjectColor } from '@lokibench/shared/values';
+import type { ProjectColor } from '@lokibench/shared/domain';
 
 import { pickProjectColor } from './project.rules';
 

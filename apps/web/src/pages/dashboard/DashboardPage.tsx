@@ -1,4 +1,4 @@
-import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
+import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/domain';
 import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useId, useState } from 'react';
 

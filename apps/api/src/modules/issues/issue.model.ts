@@ -1,4 +1,4 @@
-import type { ClosedIssueStatus, IssueStatus, OpenIssueStatus } from '@lokibench/shared/values';
+import type { ClosedIssueStatus, IssueStatus, OpenIssueStatus } from '@lokibench/shared/domain';
 
 // 열린 이슈와 닫힌 이슈가 함께 갖는 칸
 interface IssueBase {

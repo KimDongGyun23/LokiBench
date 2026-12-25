@@ -1,5 +1,5 @@
 import type { Issue as IssueResponse } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS, ISSUE_STATUSES } from '@lokibench/shared/values';
+import { CLOSED_ISSUE_STATUS, ISSUE_STATUSES } from '@lokibench/shared/domain';
 import { z } from 'zod';
 
 import { parseStoredInstant } from '@/database/utils/parse-stored-instant';

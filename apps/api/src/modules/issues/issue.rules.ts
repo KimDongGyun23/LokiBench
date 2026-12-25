@@ -1,4 +1,4 @@
-import { CLOSED_ISSUE_STATUS, type IssueStatus } from '@lokibench/shared/values';
+import { CLOSED_ISSUE_STATUS, type IssueStatus } from '@lokibench/shared/domain';
 
 import { DomainError } from '@/errors/domain-error';
 import type { MilestoneGuard } from '@/modules/milestones/milestone.model';

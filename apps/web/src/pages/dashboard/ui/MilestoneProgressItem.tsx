@@ -1,4 +1,4 @@
-import { PROJECT_COLORS } from '@lokibench/shared/values';
+import { PROJECT_COLORS } from '@lokibench/shared/domain';
 import { Link, useNavigate } from 'react-router';
 
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';

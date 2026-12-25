@@ -1,5 +1,5 @@
 import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
-import { ISSUE_STATUSES } from '@lokibench/shared/values';
+import { ISSUE_STATUSES } from '@lokibench/shared/domain';
 
 import type { ColumnSort } from '@/shared/ui/SortableHeader';
 

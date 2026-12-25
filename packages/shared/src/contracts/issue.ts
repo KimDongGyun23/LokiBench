@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-import { ISSUE_STATUSES, ISSUE_TITLE_MAX_LENGTH } from '../values';
+import { ISSUE_STATUSES, ISSUE_TITLE_MAX_LENGTH } from '../domain';
 import { dateOnlySchema } from './date';
 
 // 이슈 상태 규칙

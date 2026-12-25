@@ -4,7 +4,7 @@ import {
   CLOSED_ISSUE_STATUS,
   ISSUE_STATUSES,
   ISSUE_TITLE_MAX_LENGTH,
-} from '@lokibench/shared/values';
+} from '@lokibench/shared/domain';
 import { useMutation } from '@tanstack/react-query';
 import { Dialog } from 'radix-ui';
 import { type KeyboardEvent, useEffect, useId } from 'react';

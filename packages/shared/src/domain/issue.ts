@@ -18,3 +18,26 @@ export type IssueErrorCode = (typeof ISSUE_ERROR_CODES)[number];
 
 // 이슈 제목 최대 길이
 export const ISSUE_TITLE_MAX_LENGTH = 200;
+
+/**
+ * 이슈가 닫혔는지 판단한다.
+ *
+ * - 닫힘은 상태 DONE 하나로만 본다 (닫은 시각은 판단에 쓰지 않음)
+ *
+ * @param issue 상태를 가진 이슈
+ * @returns 닫혔으면 true
+ */
+export function isIssueClosed({ status }: { status: IssueStatus }): boolean {
+  return status === CLOSED_ISSUE_STATUS;
+}
+
+/**
+ * 두 상태 중 앞에 놓을 것을 정한다 (할 일, 진행, 검토, 완료 순).
+ *
+ * @param a 비교할 상태
+ * @param b 비교할 상태
+ * @returns a가 앞이면 음수, 뒤면 양수, 같으면 0
+ */
+export function compareIssueStatus(a: IssueStatus, b: IssueStatus): number {
+  return ISSUE_STATUSES.indexOf(a) - ISSUE_STATUSES.indexOf(b);
+}

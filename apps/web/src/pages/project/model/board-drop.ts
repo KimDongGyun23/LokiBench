@@ -1,5 +1,5 @@
 import { type Issue, issueSchema } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
+import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/domain';
 import type { z } from 'zod';
 
 // 열이 끌기 data로 싣는 놓을 자리 (상태와 레인의 마일스톤, 미지정 레인이면 null)

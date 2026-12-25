@@ -1,4 +1,4 @@
-import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
+import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/domain';
 import type { EntityManager } from 'typeorm';
 
 import { IssueEntity } from './issue.entity';

@@ -1,4 +1,4 @@
-import type { IssueStatus } from '@lokibench/shared/values';
+import type { IssueStatus } from '@lokibench/shared/domain';
 import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 /**

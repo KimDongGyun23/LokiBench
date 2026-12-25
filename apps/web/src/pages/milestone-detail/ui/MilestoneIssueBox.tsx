@@ -1,5 +1,5 @@
 import type { Issue, Milestone } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/values';
+import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/domain';
 import { useId, useState } from 'react';
 
 import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';

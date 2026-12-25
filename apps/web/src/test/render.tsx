@@ -9,9 +9,10 @@ interface RenderAppOptions {
   route?: string;
 }
 
-// 렌더 결과와, 주소를 확인할 수 있는 라우터
+// 렌더 결과와, 주소를 확인할 수 있는 라우터, 다시 받기를 일으킬 수 있는 조회 캐시
 interface RenderAppResult extends RenderResult {
   router: ReturnType<typeof createMemoryRouter>;
+  queryClient: ReturnType<typeof createQueryClient>;
 }
 
 /**
@@ -21,7 +22,7 @@ interface RenderAppResult extends RenderResult {
  * - 조회 캐시의 기본 옵션은 실제 앱과 같다
  *
  * @param options.route 처음 열 주소 (기본 `/`)
- * @returns Testing Library의 렌더 결과와 지금 주소를 볼 수 있는 라우터
+ * @returns Testing Library의 렌더 결과, 지금 주소를 볼 수 있는 라우터, 조회 캐시
  */
 export function renderApp({ route = '/' }: RenderAppOptions = {}): RenderAppResult {
   const queryClient = createQueryClient();
@@ -32,5 +33,5 @@ export function renderApp({ route = '/' }: RenderAppOptions = {}): RenderAppResu
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { ...result, router };
+  return { ...result, router, queryClient };
 }

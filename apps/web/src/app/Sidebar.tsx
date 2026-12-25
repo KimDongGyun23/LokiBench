@@ -76,12 +76,12 @@ function SidebarProjectsSkeleton() {
  *
  * - 목록을 받는 동안과 다시 시도하는 동안은 자리 표시 줄을 보인다
  * - 받지 못하면 폭을 채운 다시 시도 버튼만 보인다 (Projects 제목 아래라 무엇을 다시 받는지 알 수 있음)
+ * - 받은 목록이 있으면 다시 받기에 실패해도 그대로 둔다
  */
 function SidebarProjects() {
-  const { data: projects, isPending, isError, refetch } = useQuery(projectQueries.list());
+  const { data: projects, isError, refetch } = useQuery(projectQueries.list());
 
-  if (isPending) return <SidebarProjectsSkeleton />;
-  if (isError) {
+  if (projects === undefined && isError) {
     return (
       <Button
         size="sm"
@@ -92,6 +92,8 @@ function SidebarProjects() {
       </Button>
     );
   }
+
+  if (projects === undefined) return <SidebarProjectsSkeleton />;
 
   return projects.map((project) => (
     <SidebarLink

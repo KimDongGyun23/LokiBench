@@ -19,6 +19,9 @@ export type IssueErrorCode = (typeof ISSUE_ERROR_CODES)[number];
 // 이슈 제목 최대 길이
 export const ISSUE_TITLE_MAX_LENGTH = 200;
 
+// 진행, 검토 중인 이슈를 멈춘 것으로 보는 체류일 (이 날수 이상)
+export const STALLED_ISSUE_DAYS = 7;
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // 처리일 계산에 쓰는 시각

@@ -13,8 +13,8 @@ import { type ReactNode, useState } from 'react';
 import { issueMutations } from '@/entities/issue/api/mutation-options';
 import { toIssueErrorMessage } from '@/entities/issue/lib/to-issue-error-message';
 import { ISSUE_ERROR_MESSAGES } from '@/entities/issue/model/constant';
-import { type Issue, issueModelSchema } from '@/entities/issue/model/schema';
-import { dropTargetSchema, judgeDrop } from '@/pages/project/model/board-drop';
+import type { Issue } from '@/entities/issue/model/schema';
+import { dropTargetSchema, judgeDrop, readDraggedIssue } from '@/pages/project/model/board-drop';
 import { notify } from '@/shared/ui/toast/notify';
 
 import { IssueCardGhost } from './IssueCard';
@@ -44,17 +44,16 @@ export function BoardDnd({ children }: BoardDndProps) {
   const { mutate: moveIssue } = useMutation(issueMutations.move());
 
   const handleDragStart = ({ active }: DragStartEvent) => {
-    const issue = issueModelSchema.safeParse(active.data.current);
-    setDraggingIssue(issue.success ? issue.data : null);
+    setDraggingIssue(readDraggedIssue(active.data.current));
   };
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     setDraggingIssue(null);
-    const issue = issueModelSchema.safeParse(active.data.current);
+    const issue = readDraggedIssue(active.data.current);
     const target = dropTargetSchema.safeParse(over?.data.current);
-    if (!issue.success || !target.success) return;
+    if (issue === null || !target.success) return;
 
-    const verdict = judgeDrop({ issue: issue.data, to: target.data });
+    const verdict = judgeDrop({ issue, to: target.data });
     if (verdict === 'same') return;
     if (verdict === 'closed-lane-change') {
       notify.error(ISSUE_ERROR_MESSAGES.ISSUE_CLOSED, { duration: 'long' });
@@ -62,7 +61,7 @@ export function BoardDnd({ children }: BoardDndProps) {
     }
 
     moveIssue(
-      { issue: issue.data, request: target.data },
+      { issue, request: target.data },
       {
         onError: (error) => {
           const message = toIssueErrorMessage({

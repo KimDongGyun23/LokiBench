@@ -2,7 +2,7 @@ import { issueSchema } from '@lokibench/shared/contracts';
 import { isIssueClosed } from '@lokibench/shared/domain';
 import type { z } from 'zod';
 
-import type { Issue } from '@/entities/issue/model/schema';
+import { type Issue, issueModelSchema } from '@/entities/issue/model/schema';
 
 // 열이 끌기 data로 싣는 놓을 자리 (상태와 레인의 마일스톤, 미지정 레인이면 null)
 export const dropTargetSchema = issueSchema.pick({ status: true, milestoneId: true });
@@ -33,4 +33,24 @@ export function judgeDrop({ issue, to }: JudgeDropParams): DropVerdict {
   if (isIssueClosed(issue) && isLaneChanged) return 'closed-lane-change';
   if (issue.status === to.status && !isLaneChanged) return 'same';
   return 'allowed';
+}
+
+/**
+ * 끌고 있는 카드가 실은 이슈를 읽는다.
+ *
+ * - 끌기 data는 타입 없이 건너오므로 화면용 이슈 스키마로 읽는다
+ * - 실린 값이 이슈 모양이 아니면 끌기가 이유 없이 멈춘 것처럼 보이므로 콘솔에 남긴다
+ *
+ * @param data 끌기 data (끌고 있는 것이 없으면 undefined)
+ * @returns 끌고 있는 이슈, 없거나 읽지 못하면 null
+ */
+export function readDraggedIssue(data: unknown): Issue | null {
+  if (data === undefined) return null;
+
+  const issue = issueModelSchema.safeParse(data);
+  if (!issue.success) {
+    console.error('끌고 있는 카드를 이슈로 읽지 못함', issue.error);
+    return null;
+  }
+  return issue.data;
 }

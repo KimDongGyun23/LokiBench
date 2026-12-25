@@ -1,6 +1,8 @@
 import { ISSUE_STATUSES, type IssueStatus } from '@lokibench/shared/domain';
 
-import { type DropVerdict, judgeDrop } from './board-drop';
+import { toIssue } from '@/entities/issue/lib/to-issue';
+
+import { type DropVerdict, judgeDrop, readDraggedIssue } from './board-drop';
 
 // 같은 레인에서 상태끼리 옮길 때의 판단 (행이 지금 상태, 열이 놓은 상태)
 const SAME_LANE_TABLE: Record<IssueStatus, Record<IssueStatus, DropVerdict>> = {
@@ -55,4 +57,47 @@ describe('다른 레인에 놓기', () => {
       ).toBe('closed-lane-change');
     },
   );
+});
+
+describe('끌고 있는 카드 읽기', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // 화면이 받은 뒤의 이슈 (카드가 끌기 data로 싣는 값)
+  const CARD = toIssue({
+    id: 4,
+    projectId: 2,
+    number: 1,
+    title: '카드 내역 옮기기',
+    due: null,
+    milestoneId: null,
+    status: 'TODO',
+    statusChangedAt: '2026-11-01T00:00:00.000Z',
+    createdAt: '2026-11-01T00:00:00.000Z',
+    closedAt: null,
+  });
+
+  test('카드를 옮길 수 있도록 카드가 실은 화면용 이슈를 그대로 읽는다', () => {
+    expect(readDraggedIssue(CARD)).toEqual(CARD);
+  });
+
+  test('끌지 않을 때는 아무것도 읽지 않고 알리지도 않는다', () => {
+    // Given
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    // Then
+    expect(readDraggedIssue(undefined)).toBeNull();
+    expect(logError).not.toHaveBeenCalled();
+  });
+
+  test('끌기가 이유 없이 멈춘 것처럼 보이지 않도록 실린 값이 이슈 모양이 아니면 콘솔에 남긴다', () => {
+    // Given: 시각이 Date가 아닌 서버 응답 모양
+    const logError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const response = { ...CARD, createdAt: '2026-11-01T00:00:00.000Z' };
+
+    // Then
+    expect(readDraggedIssue(response)).toBeNull();
+    expect(logError).toHaveBeenCalledOnce();
+  });
 });

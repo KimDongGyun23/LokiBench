@@ -39,7 +39,7 @@ interface SummarizePeriodParams {
  * - 새로 생김은 지금 상태와 상관없이 기간 안에 만든 이슈다
  * - 평균 처리일은 이슈마다 일 단위로 반올림한 처리일의 평균이다
  * - 닫은 이슈는 닫은 시각이 늦은 것부터, 같으면 번호가 큰 것부터 놓는다
- * - 프로젝트를 찾지 못한 이슈는 숫자와 목록 모두에서 뺀다 (카드의 수와 목록의 줄 수가 어긋나지 않게 함)
+ * - 프로젝트를 찾지 못한 이슈는 닫음 수와 목록에서 함께 뺀다 (카드의 수와 목록의 줄 수가 어긋나지 않게 함). 새로 생김에는 센다
  *
  * @param params.period 셀 기간
  * @param params.issues 모든 이슈
@@ -59,13 +59,12 @@ export function summarizePeriod({
   const closedRows: ClosedIssueRow[] = [];
 
   for (const issue of issues) {
-    const project = projects.find(({ id }) => id === issue.projectId);
-    if (project === undefined) continue;
-
     if (isInPeriod(issue.createdAt)) createdCount += 1;
 
     const { closedAt } = issue;
     if (!isIssueClosed(issue) || closedAt === null || !isInPeriod(closedAt)) continue;
+    const project = projects.find(({ id }) => id === issue.projectId);
+    if (project === undefined) continue;
     closedRows.push({
       issue,
       project,

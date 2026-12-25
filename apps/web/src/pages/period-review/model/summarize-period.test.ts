@@ -123,6 +123,27 @@ describe('닫음과 새로 생김', () => {
     expect(summary.createdCount).toBe(2);
   });
 
+  test('대시보드의 주간 막대와 같은 수가 나오도록 프로젝트를 찾지 못한 이슈도 새로 생김에는 센다', () => {
+    // Given
+    const issues = [
+      { ...closedIssue(1, new Date(2026, 9, 22, 10)), projectId: 99 },
+      buildIssueModel({
+        id: 2,
+        title: '서평 2',
+        projectId: 99,
+        createdAt: new Date(2026, 9, 21, 9).toISOString(),
+      }),
+    ];
+
+    // When
+    const summary = summarize(WEEK, issues);
+
+    // Then
+    expect(summary.createdCount).toBe(2);
+    expect(summary.closedCount).toBe(0);
+    expect(summary.closedRows).toEqual([]);
+  });
+
   test('최근에 끝낸 일부터 읽도록 닫은 이슈는 닫은 시각이 늦은 것부터 놓는다', () => {
     // Given
     const issues = [

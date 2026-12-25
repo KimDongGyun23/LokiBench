@@ -8,7 +8,7 @@ import { servePeriodReview } from '@/pages/period-review/test-data';
 import { renderApp } from '@/test/render';
 import { createResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';
-import { buildIssue, buildMilestone } from '@/test/test-data';
+import { buildIssue, buildMilestone, PROJECTS } from '@/test/test-data';
 
 beforeEach(() => {
   // Given: 오늘은 로컬 2026-10-25 일요일, 이번 주는 10/19 ~ 10/25
@@ -131,12 +131,20 @@ describe('주간', () => {
   test('지난 기간을 그때의 기록으로 읽도록 지난주로 옮기면 그 주의 숫자와 목록만 보이고 새로 받지 않는다', async () => {
     // Given
     const user = userEvent.setup();
-    let issueRequestCount = 0;
-    servePeriodReview({ issues: ISSUES, milestones: MILESTONES });
+    const requestCounts = { issues: 0, milestones: 0, projects: 0 };
+    servePeriodReview();
     server.use(
       http.get('/api/issues', () => {
-        issueRequestCount += 1;
+        requestCounts.issues += 1;
         return HttpResponse.json(ISSUES);
+      }),
+      http.get('/api/milestones', () => {
+        requestCounts.milestones += 1;
+        return HttpResponse.json(MILESTONES);
+      }),
+      http.get('/api/projects', () => {
+        requestCounts.projects += 1;
+        return HttpResponse.json(PROJECTS);
       }),
     );
     const { router } = renderApp({ route: '/week' });
@@ -158,7 +166,9 @@ describe('주간', () => {
     expect(within(closed).queryByText('#12')).not.toBeInTheDocument();
     expect(screen.queryByRole('region', { name: '7일 이상 멈춘 이슈' })).not.toBeInTheDocument();
     expect(router.state.location.search).toBe('?date=2026-10-12');
-    expect(issueRequestCount).toBe(1);
+    // 늦게 떠나는 요청까지 세도록 한 틱 기다림
+    await act(() => new Promise((resolve) => setTimeout(resolve, 0)));
+    expect(requestCounts).toEqual({ issues: 1, milestones: 1, projects: 1 });
   });
 
   test('아직 오지 않은 주는 기록이 없으므로 이번 주에서는 다음주로 가지 않는다', async () => {

@@ -3,7 +3,7 @@ import { DataSource } from 'typeorm';
 
 import { createDataSourceOptions } from '@/database/data-source-options';
 import { runExclusive } from '@/database/utils/run-exclusive';
-import { TypeOrmMilestoneRepository } from '@/modules/milestones/milestone.repository.typeorm';
+import { MilestoneRepository } from '@/modules/milestones/milestone.repository';
 
 import type { Issue, IssueChanges } from './issue.model';
 import { TypeOrmIssueRepository } from './issue.repository.typeorm';
@@ -427,10 +427,10 @@ describe('프로젝트별 열린 이슈 수 읽기', () => {
 });
 
 describe('마일스톤과 함께 쓰기', () => {
-  let milestones: TypeOrmMilestoneRepository;
+  let milestones: MilestoneRepository;
 
   beforeEach(() => {
-    milestones = new TypeOrmMilestoneRepository(dataSource);
+    milestones = new MilestoneRepository(dataSource);
   });
 
   // 프로젝트 1에 빈 칸의 마일스톤을 만듦

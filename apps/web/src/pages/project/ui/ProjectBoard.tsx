@@ -1,11 +1,16 @@
 import { ISSUE_STATUSES } from '@lokibench/shared/values';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router';
 
 import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { buildBoardLanes, type LaneKey } from '@/pages/project/model/board-lanes';
-import { readCollapsedLanes, writeCollapsedLanes } from '@/pages/project/model/lane-collapse';
+import {
+  readCollapsedLanes,
+  readExpandLane,
+  writeCollapsedLanes,
+} from '@/pages/project/model/lane-collapse';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
@@ -24,6 +29,7 @@ interface ProjectBoardProps {
  * 프로젝트의 열린 마일스톤 레인을 상태 4열 보드로 그린다.
  *
  * - 카드를 끌어 다른 열이나 레인으로 옮긴다
+ * - 다른 화면이 주소 이동에 펼칠 레인을 실어 보내면 그 레인을 펼쳐서 연다
  * - 접힘은 보드와 테이블이 같은 저장 값을 쓰고, 처음 그릴 때만 읽으므로 프로젝트가 바뀌면 새로 그려야 한다 (부르는 쪽이 key로 줌)
  * - 이슈나 마일스톤 목록을 받는 동안은 회색 막대, 받지 못하면 다시 시도 안내를 보인다
  *
@@ -32,7 +38,17 @@ interface ProjectBoardProps {
 export function ProjectBoard({ projectId }: ProjectBoardProps) {
   const issuesQuery = useQuery(issueQueries.list(projectId));
   const milestonesQuery = useQuery(milestoneQueries.list(projectId));
-  const [collapsedLanes, setCollapsedLanes] = useState(() => readCollapsedLanes(projectId));
+  const location = useLocation();
+  const navigate = useNavigate();
+  const expandLane = readExpandLane(location.state);
+
+  // 다른 화면이 고른 레인은 펼친 채로 시작함
+  const [collapsedLanes, setCollapsedLanes] = useState(() => {
+    const lanes = readCollapsedLanes(projectId);
+    if (expandLane !== null) lanes.delete(expandLane);
+    return lanes;
+  });
+
   const [issueFormTarget, setIssueFormTarget] = useState<IssueFormTarget | null>(null);
   const openIssue = (issueId: number) => setIssueFormTarget({ kind: 'edit', issueId });
 
@@ -50,6 +66,13 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     if (issuesQuery.isError) void issuesQuery.refetch();
     if (milestonesQuery.isError) void milestonesQuery.refetch();
   };
+
+  // 펼친 상태를 기억하고, 뒤로 가기나 새로고침 때 다시 펼치지 않도록 주소에 실린 요청을 지움
+  useEffect(() => {
+    if (expandLane === null) return;
+    writeCollapsedLanes({ projectId, lanes: collapsedLanes });
+    void navigate(location.pathname, { replace: true, state: null });
+  }, [expandLane, projectId, collapsedLanes, navigate, location.pathname]);
 
   if (issuesQuery.isError || milestonesQuery.isError) {
     return (

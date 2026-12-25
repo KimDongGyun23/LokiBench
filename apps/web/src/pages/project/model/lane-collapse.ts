@@ -2,10 +2,28 @@ import { z } from 'zod';
 
 import type { LaneKey } from './board-lanes';
 
+// 레인 키 (미지정 또는 m{마일스톤 id}, 글자 틀은 숫자의 범위를 보지 않아 id가 양수인지 따로 봄)
+const laneKeySchema = z.union([
+  z.literal('none'),
+  z.templateLiteral(['m', z.number().int()]).refine((key) => Number(key.slice(1)) > 0),
+]);
+
 // 저장한 접힌 레인 키 배열
-const collapsedLanesSchema = z.array(
-  z.union([z.literal('none'), z.templateLiteral(['m', z.number().int().positive()])]),
-);
+const collapsedLanesSchema = z.array(laneKeySchema);
+
+// 다른 화면이 주소 이동에 실어 보내는 "이 레인을 펼쳐서 열기" 요청
+const expandLaneStateSchema = z.object({ expandLane: laneKeySchema });
+
+/**
+ * 주소 이동에 실린 값에서 펼쳐서 열 레인을 읽는다.
+ *
+ * @param state 주소 이동에 실린 값 (모양을 모름)
+ * @returns 펼칠 레인 키, 요청이 없거나 모양이 다르면 null
+ */
+export function readExpandLane(state: unknown): LaneKey | null {
+  const parsed = expandLaneStateSchema.safeParse(state);
+  return parsed.success ? parsed.data.expandLane : null;
+}
 
 /**
  * 프로젝트의 레인 접힘을 기억하는 저장소 키를 만든다.

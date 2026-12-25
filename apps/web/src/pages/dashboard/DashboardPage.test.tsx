@@ -1,5 +1,5 @@
 import type { Issue } from '@lokibench/shared/contracts';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
@@ -105,6 +105,50 @@ describe('열린 마일스톤 진행률', () => {
     expect(rows[1]).toHaveTextContent('D-6');
     expect(rows[2]).toHaveTextContent('0/0');
     expect(rows[2]).toHaveTextContent('-');
+  });
+
+  test('그 묶음의 일을 바로 보도록 행을 누르면 그 프로젝트 보드로 가서 접혀 있던 레인을 펼친다', async () => {
+    // Given: 책 고르기 레인을 접어 둠
+    const user = userEvent.setup();
+    localStorage.setItem('lokibench.board.collapsed.1', '["m1"]');
+    serveDashboard({ milestones: MILESTONES, issues: ISSUES });
+    const { router } = renderApp({ route: '/dashboard' });
+    const card = await screen.findByRole('list', { name: '열린 마일스톤 진행률' });
+
+    // When
+    await user.click(within(card).getByText('1/2'));
+
+    // Then
+    const lane = await screen.findByRole('region', { name: '책 고르기' });
+    expect(router.state.location.pathname).toBe('/projects/1');
+    expect(within(lane).getByRole('button', { name: /책 고르기/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    );
+    expect(localStorage.getItem('lokibench.board.collapsed.1')).toBe('[]');
+  });
+
+  test('사용자가 다시 접은 레인을 지키도록 보드에서 접고 다른 탭에 갔다 돌아오면 그 레인은 접혀 있다', async () => {
+    // Given: 진행률 행으로 보드에 와서 펼쳐진 레인을 다시 접음
+    const user = userEvent.setup();
+    serveDashboard({ milestones: MILESTONES, issues: ISSUES });
+    const { router } = renderApp({ route: '/dashboard' });
+    const card = await screen.findByRole('list', { name: '열린 마일스톤 진행률' });
+    await user.click(within(card).getByText('1/2'));
+    const lane = await screen.findByRole('region', { name: '책 고르기' });
+    await user.click(within(lane).getByRole('button', { name: /책 고르기/ }));
+
+    // When
+    await user.click(screen.getByRole('link', { name: '테이블' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/projects/1/table'));
+    await act(() => router.navigate(-1));
+
+    // Then
+    const backLane = await screen.findByRole('region', { name: '책 고르기' });
+    expect(within(backLane).getByRole('button', { name: /책 고르기/ })).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
   });
 
   test('빈 카드로 오해하지 않도록 열린 마일스톤이 없으면 없음을 보인다', async () => {

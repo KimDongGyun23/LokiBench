@@ -5,12 +5,14 @@ import { ProjectRepository } from '@/modules/projects/project.repository';
 
 import type {
   CreateIssueCommand,
+  DailyIssueChanges,
   Issue,
   IssueChanges,
   IssueTrends,
   OpenIssueCount,
 } from './issue.model';
 import { IssueRepository } from './issue.repository';
+import { summarizeDailyIssueChanges, toDayRange } from './issue-daily-changes';
 import { summarizeIssueTrends } from './issue-trends';
 
 /**
@@ -107,5 +109,14 @@ export class IssuesService {
       this.repository.findStatusEvents(),
     ]);
     return summarizeIssueTrends({ issues, statusEvents, now: new Date() });
+  }
+
+  async getDailyChanges(date: string): Promise<DailyIssueChanges> {
+    const range = toDayRange(date);
+    const [issues, statusEvents] = await Promise.all([
+      this.repository.findAll(),
+      this.repository.findStatusEventsBetween(range),
+    ]);
+    return summarizeDailyIssueChanges({ issues, statusEvents, range });
   }
 }

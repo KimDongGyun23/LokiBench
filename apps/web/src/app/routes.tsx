@@ -8,6 +8,7 @@ import { NewMilestonePage } from '@/pages/new-milestone/NewMilestonePage';
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage';
 import { ProjectPage } from '@/pages/project/ProjectPage';
 import { ProjectsAdminPage } from '@/pages/projects-admin/ProjectsAdminPage';
+import { TodayPage } from '@/pages/today/TodayPage';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { TopBar } from '@/shared/ui/TopBar';
 
@@ -20,7 +21,6 @@ interface PlaceholderPageEntry {
 
 // 아직 만들지 않은 화면. 화면을 만드는 기능에서 여기서 빼고 경로 표에 한 줄을 더함
 const PLACEHOLDER_PAGES: PlaceholderPageEntry[] = [
-  { path: 'today', title: '오늘' },
   { path: 'week', title: '주간' },
   { path: 'month', title: '월간' },
 ];
@@ -59,6 +59,7 @@ export const routes: RouteObject[] = [
         children: [
           { index: true, loader: () => replace('/dashboard') },
           { path: 'dashboard', element: <DashboardPage /> },
+          { path: 'today', element: <TodayPage /> },
           { path: 'projects/:projectId', element: <ProjectPage view="board" /> },
           { path: 'projects/:projectId/table', element: <ProjectPage view="table" /> },
           { path: 'projects-admin', element: <ProjectsAdminPage /> },

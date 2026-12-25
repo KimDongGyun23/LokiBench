@@ -1,4 +1,4 @@
-import { buildIssueModel, buildMilestoneModel, PROJECT_MODELS } from '@/pages/dashboard/test-data';
+import { buildIssueModel, buildMilestoneModel, PROJECT_MODELS } from '@/test/test-data';
 
 import { buildMilestoneProgressRows } from './build-milestone-progress-rows';
 

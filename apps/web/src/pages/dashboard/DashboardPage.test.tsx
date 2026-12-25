@@ -3,14 +3,10 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
-import {
-  buildIssue,
-  buildMilestone,
-  buildTrends,
-  serveDashboard,
-} from '@/pages/dashboard/test-data';
+import { buildTrends, serveDashboard } from '@/pages/dashboard/test-data';
 import { renderApp } from '@/test/render';
 import { server } from '@/test/server';
+import { buildIssue, buildMilestone } from '@/test/test-data';
 
 beforeEach(() => {
   // Given: 오늘은 로컬 2026-12-09 수요일 (이번 주는 12/7부터 12/13까지)

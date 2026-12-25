@@ -91,3 +91,21 @@ export const issueTrendsSchema = z.object({
   }),
 });
 export type IssueTrends = z.infer<typeof issueTrendsSchema>;
+
+// 하루 변화 조회의 쿼리
+export const dailyIssueChangesQuerySchema = z.object({ date: dateOnlySchema });
+export type DailyIssueChangesQuery = z.infer<typeof dailyIssueChangesQuerySchema>;
+
+// 그날 상태가 바뀐 이슈 한 줄 (statuses는 그날 거쳐 온 상태, 첫 칸이 첫 상태, 끝 칸이 끝 상태)
+const dailyStatusChangeSchema = z.object({
+  issueId: z.number().int().positive(),
+  statuses: z.array(issueStatusSchema).min(2),
+});
+
+// 하루 동안 이슈에 일어난 일 (목록마다 화면에 그릴 순서)
+export const dailyIssueChangesSchema = z.object({
+  closed: z.array(dailyStatusChangeSchema.extend({ leadDays: z.number().int().positive() })),
+  progressed: z.array(dailyStatusChangeSchema),
+  created: z.array(z.object({ issueId: z.number().int().positive(), status: issueStatusSchema })),
+});
+export type DailyIssueChanges = z.infer<typeof dailyIssueChangesSchema>;

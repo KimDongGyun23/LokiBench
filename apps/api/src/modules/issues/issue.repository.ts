@@ -1,7 +1,7 @@
 import { CLOSED_ISSUE_STATUS, INITIAL_ISSUE_STATUS } from '@lokibench/shared/domain';
 import { Injectable } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, type EntityManager } from 'typeorm';
+import { And, DataSource, type EntityManager, LessThan, MoreThanOrEqual } from 'typeorm';
 
 import { runExclusive } from '@/database/utils/run-exclusive';
 import { readMilestoneGuard } from '@/modules/milestones/milestone.reader';
@@ -20,6 +20,7 @@ import {
 } from './issue.entity';
 import type {
   CreateIssueInput,
+  DayRange,
   Issue,
   IssueEvent,
   OpenIssueCount,
@@ -141,6 +142,23 @@ export class IssueRepository {
     const entities = await this.read((manager) =>
       manager.find(IssueEventEntity, {
         where: { kind: 'STATUS' },
+        order: { at: 'ASC', id: 'ASC' },
+      }),
+    );
+    return entities
+      .map(toIssueEventModel)
+      .filter((event): event is StatusEvent => event.kind === 'STATUS');
+  }
+
+  // 범위 안의 상태 변경 이력을 시각 오름차순으로 줌 (같으면 id순, 시작 시각은 넣고 끝 시각은 뺌)
+  async findStatusEventsBetween({ start, end }: DayRange): Promise<StatusEvent[]> {
+    // 시각을 UTC ISO 글자로 저장해서 글자 비교가 시각 비교와 같음
+    const entities = await this.read((manager) =>
+      manager.find(IssueEventEntity, {
+        where: {
+          kind: 'STATUS',
+          at: And(MoreThanOrEqual(start.toISOString()), LessThan(end.toISOString())),
+        },
         order: { at: 'ASC', id: 'ASC' },
       }),
     );

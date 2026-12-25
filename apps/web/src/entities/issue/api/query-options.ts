@@ -1,4 +1,5 @@
 import {
+  dailyIssueChangesSchema,
   type Issue as IssueResponse,
   issueSchema,
   issueTrendsSchema,
@@ -31,6 +32,11 @@ export const issueQueries = {
     queryOptions({
       queryKey: [...issueQueries.all(), 'trends'],
       queryFn: () => apiRequest('/issues/trends', issueTrendsSchema),
+    }),
+  dailyChanges: (date: string) =>
+    queryOptions({
+      queryKey: [...issueQueries.all(), 'daily-changes', date],
+      queryFn: () => apiRequest(`/issues/daily-changes?date=${date}`, dailyIssueChangesSchema),
     }),
   list: (projectId: number) =>
     queryOptions({

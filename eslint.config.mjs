@@ -16,7 +16,8 @@ const NO_FC_IMPORT = {
 };
 
 // 플러그인을 한 곳에서 켜려고 dayjs는 앱의 설정 파일에서만 직접 가져옴
-const DAYJS_SETUP_FILES = ['apps/web/src/shared/lib/dayjs.ts', 'apps/api/src/utils/dayjs.ts'];
+const WEB_DAYJS_SETUP_FILE = 'apps/web/src/shared/lib/dayjs.ts';
+const API_DAYJS_SETUP_FILE = 'apps/api/src/utils/dayjs.ts';
 const NO_DAYJS_IMPORT = {
   name: 'dayjs',
   message: 'dayjs는 앱의 설정 파일에서 가져옴 (web: @/shared/lib/dayjs, api: @/utils/dayjs)',
@@ -35,11 +36,21 @@ const NO_CONTRACT_ENTITY_TYPES = {
 // 한 조각 안에서 다른 하위 폴더(ui, api, model, lib)는 @/<층>/<조각>/ 경로로 가져옴
 // import()는 이 규칙이 검사하지 않으므로 지연 로딩은 맨 위 층인 app/에서만 함
 // 화면이 계약 타입을 그대로 받는 자리(엔티티, 테스트)는 isBoundary로 계약 타입을 열어 둠
-function webLayerRule(patterns, { isBoundary = false } = {}) {
-  const paths = [NO_FC_IMPORT, NO_DAYJS_IMPORT];
+// dayjs 설정 파일은 isDayjsSetup으로 dayjs 직접 가져오기만 열어 둠 (방향 규칙은 그대로 걸림)
+function webLayerRule(patterns, { isBoundary = false, isDayjsSetup = false } = {}) {
+  const paths = [NO_FC_IMPORT];
+  if (!isDayjsSetup) paths.push(NO_DAYJS_IMPORT);
   if (!isBoundary) paths.push(NO_CONTRACT_ENTITY_TYPES);
   return ['error', { paths, patterns }];
 }
+
+// 공용 코드가 가져오지 못하는 경로
+const WEB_SHARED_PATTERNS = [
+  {
+    regex: '^(@/|(\\./)*(\\.\\./)+)(app|pages|features|entities)(/|$)',
+    message: '공용 코드는 엔티티, 기능, 화면을 모름',
+  },
+];
 
 // 테스트와 테스트 데이터는 서버 응답 모양(계약 타입)을 직접 만듦
 const WEB_TEST_FILES = ['**/*.test.{ts,tsx}', '**/test-data.ts'];
@@ -215,14 +226,7 @@ export default defineConfig(
   ),
   {
     files: ['apps/web/src/shared/**/*.{ts,tsx}'],
-    rules: {
-      'no-restricted-imports': webLayerRule([
-        {
-          regex: '^(@/|(\\./)*(\\.\\./)+)(app|pages|features|entities)(/|$)',
-          message: '공용 코드는 엔티티, 기능, 화면을 모름',
-        },
-      ]),
-    },
+    rules: { 'no-restricted-imports': webLayerRule(WEB_SHARED_PATTERNS) },
   },
   {
     // app은 맨 위 층이라 방향 제한은 없고, 화면이므로 계약 타입만 막음 (테스트는 서버 응답을 직접 만듦)
@@ -236,7 +240,13 @@ export default defineConfig(
     },
   },
   {
-    files: DAYJS_SETUP_FILES,
+    files: [WEB_DAYJS_SETUP_FILE],
+    rules: {
+      'no-restricted-imports': webLayerRule(WEB_SHARED_PATTERNS, { isDayjsSetup: true }),
+    },
+  },
+  {
+    files: [API_DAYJS_SETUP_FILE],
     rules: {
       'no-restricted-imports': ['error', { paths: [NO_FC_IMPORT] }],
     },

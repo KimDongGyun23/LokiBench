@@ -5,7 +5,7 @@ import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
 import { IssueDueCell } from '@/entities/issue/ui/IssueDueCell';
 import { IssueNumber } from '@/entities/issue/ui/IssueNumber';
 import { cn } from '@/shared/lib/cn';
-import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
+import { formatMonthDay } from '@/shared/lib/date';
 
 interface IssueTableRowProps {
   issue: Issue;
@@ -47,7 +47,7 @@ export function IssueTableRow({ issue, onOpen }: IssueTableRowProps) {
       </td>
       <td className="text-center">{ISSUE_STATUS_LABEL[issue.status]}</td>
       <td className="text-muted-fg text-center tabular-nums">
-        {formatMonthDay({ date: toDateOnly(new Date(issue.createdAt)), today })}
+        {formatMonthDay({ date: issue.createdAt, today })}
       </td>
       <td className="text-center">
         <IssueDueCell issue={issue} />

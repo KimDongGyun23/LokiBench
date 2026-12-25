@@ -1,7 +1,10 @@
 import type { Issue } from '@lokibench/shared/contracts';
 import { isIssueClosed } from '@lokibench/shared/domain';
+import dayjs from 'dayjs';
+import isoWeek from 'dayjs/plugin/isoWeek';
 
-import { toDateOnly } from '@/shared/lib/date';
+// 월요일에 시작하는 주를 쓰려고 넣음 (기본 주는 일요일 시작)
+dayjs.extend(isoWeek);
 
 interface CountDueThisWeekParams {
   issues: Issue[];
@@ -19,9 +22,7 @@ interface CountDueThisWeekParams {
  * @returns 마감이 이번 주 일요일 이하인 열린 이슈 수
  */
 export function countDueThisWeek({ issues, today }: CountDueThisWeekParams): number {
-  const sunday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  sunday.setDate(sunday.getDate() + ((7 - sunday.getDay()) % 7));
-  const lastDay = toDateOnly(sunday);
+  const lastDay = dayjs(today).endOf('isoWeek').format('YYYY-MM-DD');
 
   return issues.filter(
     (issue) => !isIssueClosed(issue) && issue.due !== null && issue.due <= lastDay,

@@ -1,10 +1,11 @@
+import dayjs from 'dayjs';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { type KeyboardEvent, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 
 import { cn } from '@/shared/lib/cn';
-import { formatMonthDay, toDateOnly, toDateParts } from '@/shared/lib/date';
+import { formatMonthDay } from '@/shared/lib/date';
 
 import { type ControlSize, controlVariants } from './control-variants';
 
@@ -43,38 +44,18 @@ interface DatePickerProps {
 }
 
 /**
- * 날짜 문자열을 로컬 자정의 Date로 바꾼다.
- */
-function toLocalDate(date: string): Date {
-  const { year, month, day } = toDateParts(date);
-  return new Date(year, month - 1, day);
-}
-
-/**
- * 날짜를 주어진 날 수만큼 옮긴다.
- */
-function addDays(date: Date, days: number): Date {
-  return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-}
-
-/**
- * 날짜를 주어진 달 수만큼 옮긴다. (옮긴 달에 그 날이 없으면 그 달의 마지막 날)
- */
-function addMonths(date: Date, months: number): Date {
-  const lastDay = new Date(date.getFullYear(), date.getMonth() + months + 1, 0).getDate();
-  return new Date(date.getFullYear(), date.getMonth() + months, Math.min(date.getDate(), lastDay));
-}
-
-/**
  * 키보드 이동 뒤의 날짜를 정한다. 다루지 않는 키면 null이다.
+ *
+ * - 한 달을 옮겼는데 그 달에 같은 날이 없으면 그 달의 마지막 날로 간다
  */
 function moveByKey(date: Date, key: string): Date | null {
+  const day = dayjs(date);
   const step = DAY_STEP[key];
-  if (step !== undefined) return addDays(date, step);
-  if (key === 'PageUp') return addMonths(date, -1);
-  if (key === 'PageDown') return addMonths(date, 1);
-  if (key === 'Home') return addDays(date, -date.getDay());
-  if (key === 'End') return addDays(date, 6 - date.getDay());
+  if (step !== undefined) return day.add(step, 'day').toDate();
+  if (key === 'PageUp') return day.subtract(1, 'month').toDate();
+  if (key === 'PageDown') return day.add(1, 'month').toDate();
+  if (key === 'Home') return day.startOf('week').toDate();
+  if (key === 'End') return day.endOf('week').startOf('day').toDate();
   return null;
 }
 
@@ -82,9 +63,8 @@ function moveByKey(date: Date, key: string): Date | null {
  * 달력에 그릴 42칸의 날짜를 만든다. 첫 칸은 그 달 1일이 있는 주의 일요일이다.
  */
 function buildMonthGrid({ year, month }: ViewMonth): Date[] {
-  const first = new Date(year, month, 1);
-  const start = addDays(first, -first.getDay());
-  return Array.from({ length: CALENDAR_CELLS }, (_, index) => addDays(start, index));
+  const start = dayjs(new Date(year, month, 1)).startOf('week');
+  return Array.from({ length: CALENDAR_CELLS }, (_, index) => start.add(index, 'day').toDate());
 }
 
 /**
@@ -131,8 +111,8 @@ export function DatePicker({
   const [active, setActive] = useState<Date>(today);
   const gridRef = useRef<HTMLDivElement>(null);
 
-  const todayKey = toDateOnly(today);
-  const activeKey = toDateOnly(active);
+  const todayKey = dayjs(today).format('YYYY-MM-DD');
+  const activeKey = dayjs(active).format('YYYY-MM-DD');
 
   // 그 날의 칸으로 포커스를 옮김
   const focusDay = (key: string) => {
@@ -142,7 +122,7 @@ export function DatePicker({
   // 열 때는 값이 있으면 그 달, 없으면 오늘의 달에서 시작함
   const handleOpenChange = (open: boolean) => {
     if (open) {
-      const start = value === null ? today : toLocalDate(value);
+      const start = value === null ? today : dayjs(value).toDate();
       setActive(start);
       setView(toViewMonth(start));
     }
@@ -185,7 +165,7 @@ export function DatePicker({
       setActive(next);
       setView(toViewMonth(next));
     });
-    focusDay(toDateOnly(next));
+    focusDay(dayjs(next).format('YYYY-MM-DD'));
   };
 
   // 펼친 동안 ESC가 바깥(이슈 폼 등)까지 올라가지 않게 막음 (닫는 일은 radix가 먼저 함)
@@ -195,8 +175,10 @@ export function DatePicker({
 
   const days = buildMonthGrid(view);
   // 키보드 위치가 보이는 달에 없으면 그 달 1일로 들어오게 함
-  const isActiveVisible = days.some((day) => toDateOnly(day) === activeKey);
-  const tabStopKey = isActiveVisible ? activeKey : toDateOnly(new Date(view.year, view.month, 1));
+  const isActiveVisible = days.some((day) => dayjs(day).isSame(active, 'day'));
+  const tabStopKey = isActiveVisible
+    ? activeKey
+    : dayjs(new Date(view.year, view.month, 1)).format('YYYY-MM-DD');
 
   return (
     <Popover.Root
@@ -275,7 +257,7 @@ export function DatePicker({
             className="grid grid-cols-7 gap-0.5"
           >
             {days.map((day) => {
-              const key = toDateOnly(day);
+              const key = dayjs(day).format('YYYY-MM-DD');
               const isSelected = key === value;
               const isOutside = day.getMonth() !== view.month;
 

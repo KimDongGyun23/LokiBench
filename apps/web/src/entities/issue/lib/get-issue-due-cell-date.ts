@@ -1,7 +1,6 @@
 import type { Issue } from '@lokibench/shared/contracts';
 import { isIssueClosed } from '@lokibench/shared/domain';
-
-import { toDateOnly } from '@/shared/lib/date';
+import dayjs from 'dayjs';
 
 /**
  * 이슈의 마감 칸에 보일 날짜를 고른다.
@@ -15,6 +14,6 @@ export function getIssueDueCellDate(issue: Issue): string | null {
   const { closedAt, due } = issue;
   const hasClosedDate = isIssueClosed(issue) && closedAt !== null;
 
-  if (hasClosedDate) return toDateOnly(new Date(closedAt));
+  if (hasClosedDate) return dayjs(closedAt).format('YYYY-MM-DD');
   return due;
 }

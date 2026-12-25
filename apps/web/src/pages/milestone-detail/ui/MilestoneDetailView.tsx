@@ -6,7 +6,7 @@ import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { MilestoneCloseButton } from '@/features/close-milestone/ui/MilestoneCloseButton';
 import { MilestoneDeleteButton } from '@/features/delete-milestone/ui/MilestoneDeleteButton';
 import { MilestoneReopenButton } from '@/features/reopen-milestone/ui/MilestoneReopenButton';
-import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
+import { formatMonthDay } from '@/shared/lib/date';
 import { Button } from '@/shared/ui/Button';
 
 import { MilestoneDateSummary } from './MilestoneDateSummary';
@@ -48,9 +48,7 @@ export function MilestoneDetailView({
 }: MilestoneDetailViewProps) {
   const { id, closedAt } = milestone;
   const closedLabel =
-    closedAt === null
-      ? undefined
-      : formatMonthDay({ date: toDateOnly(new Date(closedAt)), today: new Date() });
+    closedAt === null ? undefined : formatMonthDay({ date: closedAt, today: new Date() });
   const summary = issues && summarizeMilestoneIssues({ issues, milestoneId: id });
   const openIssueNumbers = summary?.openIssueNumbers ?? [];
   const issueCount = summary?.totalCount ?? 0;

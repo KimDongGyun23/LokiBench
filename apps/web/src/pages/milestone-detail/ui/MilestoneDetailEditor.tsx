@@ -15,7 +15,7 @@ import { MilestoneDateBox } from '@/entities/milestone/ui/MilestoneDateBox';
 import { MilestoneEditorFields } from '@/entities/milestone/ui/MilestoneEditorFields';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { ApiError } from '@/shared/api/api-client';
-import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
+import { formatMonthDay } from '@/shared/lib/date';
 import { isSaveKey } from '@/shared/lib/keyboard';
 import { useLeaveGuard } from '@/shared/lib/useLeaveGuard';
 import { Button } from '@/shared/ui/Button';
@@ -55,9 +55,7 @@ export function MilestoneDetailEditor({
 }: MilestoneDetailEditorProps) {
   const { id, createdAt, closedAt } = milestone;
   const closedLabel =
-    closedAt === null
-      ? undefined
-      : formatMonthDay({ date: toDateOnly(new Date(closedAt)), today: new Date() });
+    closedAt === null ? undefined : formatMonthDay({ date: closedAt, today: new Date() });
   const { mutateAsync: updateMilestone, isPending: isSaving } = useMutation(
     milestoneMutations.update(),
   );

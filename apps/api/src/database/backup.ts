@@ -4,6 +4,7 @@ import { join } from 'node:path';
 
 import { Logger } from '@nestjs/common';
 import Database from 'better-sqlite3';
+import dayjs from 'dayjs';
 
 export const BACKUP_KEEP_COUNT = 7;
 
@@ -27,12 +28,9 @@ const TEMPORARY_FILE_PATTERN = new RegExp(`${BACKUP_FILE_NAME}\\${TEMPORARY_SUFF
  * @returns `app-YYYY-MM-DD.db` 또는 `app-YYYY-MM-DD-pre-<시각>.db` 모양의 파일 이름
  */
 export function backupFileName(date: Date, migrationTimestamp: number | null): string {
-  const year = String(date.getFullYear());
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
   const suffix =
     migrationTimestamp === null ? '' : `${PRE_MIGRATION_MARKER}${String(migrationTimestamp)}`;
-  return `${BACKUP_FILE_PREFIX}${year}-${month}-${day}${suffix}.db`;
+  return `${BACKUP_FILE_PREFIX}${dayjs(date).format('YYYY-MM-DD')}${suffix}.db`;
 }
 
 /**

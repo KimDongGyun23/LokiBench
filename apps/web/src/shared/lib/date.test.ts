@@ -1,4 +1,4 @@
-import { formatDday, formatMonthDay, toDateOnly } from './date';
+import { formatDday, formatMonthDay } from './date';
 
 // 테스트의 오늘 (로컬 2026-11-28)
 const TODAY = new Date(2026, 10, 28);
@@ -11,11 +11,15 @@ describe('날짜 표기', () => {
   test('다른 해의 날짜를 올해로 읽지 않도록 올해가 아니면 YYYY/M/D로 쓴다', () => {
     expect(formatMonthDay({ date: '2025-12-20', today: TODAY })).toBe('2025/12/20');
   });
-});
 
-describe('날짜만 남기기', () => {
-  test('자정 근처에도 하루가 밀리지 않도록 UTC가 아니라 로컬 날짜로 YYYY-MM-DD를 만든다', () => {
-    expect(toDateOnly(new Date(2026, 0, 5, 0, 30))).toBe('2026-01-05');
+  test('자정 근처에도 하루가 밀리지 않도록 시각을 주면 UTC가 아니라 로컬 날짜로 쓴다', () => {
+    // 한국 시간 2026-01-05 00:30 (UTC로는 1월 4일)
+    const justAfterMidnight = new Date(2026, 0, 5, 0, 30);
+
+    expect(formatMonthDay({ date: justAfterMidnight, today: new Date(2026, 0, 5) })).toBe('1/5');
+    expect(
+      formatMonthDay({ date: justAfterMidnight.toISOString(), today: new Date(2026, 0, 5) }),
+    ).toBe('1/5');
   });
 });
 

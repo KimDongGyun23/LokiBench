@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
@@ -74,10 +74,16 @@ export function PeriodReviewPage({ unit }: PeriodReviewPageProps) {
   const dateParam = searchParams.get(DATE_PARAM);
   // 지금은 화면을 열 때와 창으로 돌아올 때만 잡음 (아래 effect)
   const [now, setNow] = useState(() => new Date());
-  const period = readReviewPeriod({ unit, value: dateParam, today: now });
-  const latestStart = readReviewPeriod({ unit, value: null, today: now }).start;
+  // 집계를 다시 세지 않도록 주소나 지금이 바뀔 때만 기간을 새로 만듦
+  const { period, previousPeriod, latestStart } = useMemo(() => {
+    const viewedPeriod = readReviewPeriod({ unit, value: dateParam, today: now });
+    return {
+      period: viewedPeriod,
+      previousPeriod: shiftReviewPeriod({ unit, period: viewedPeriod, step: -1, today: now }),
+      latestStart: readReviewPeriod({ unit, value: null, today: now }).start,
+    };
+  }, [unit, dateParam, now]);
   const isLatest = period.start === latestStart;
-  const previousPeriod = shiftReviewPeriod({ unit, period, step: -1, today: now });
 
   const data = usePeriodReviewData({
     period,

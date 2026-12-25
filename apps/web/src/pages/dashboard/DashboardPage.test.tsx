@@ -136,6 +136,32 @@ describe('추이 최근 12주', () => {
     expect(weeks[11]).toHaveTextContent(/^312\/7$/);
   });
 
+  test('좁은 칸에서도 날짜가 넘치지 않도록 해가 바뀐 뒤에도 작년 주를 연도 없이 M/D로 보인다', async () => {
+    // Given: 오늘은 2027-01-06, 12주는 2026-10-19부터 2027-01-04까지
+    vi.setSystemTime(new Date(2027, 0, 6, 9));
+    const weekStarts = Array.from({ length: 12 }, (_, index) => {
+      const weekStart = new Date(2026, 9, 19 + 7 * index);
+      const month = String(weekStart.getMonth() + 1).padStart(2, '0');
+      const day = String(weekStart.getDate()).padStart(2, '0');
+      return `${weekStart.getFullYear()}-${month}-${day}`;
+    });
+    serveDashboard({
+      trends: buildTrends({
+        weeks: weekStarts.map((weekStart) => ({ weekStart, createdCount: 0, closedCount: 0 })),
+      }),
+    });
+
+    // When
+    renderApp({ route: '/dashboard' });
+
+    // Then
+    const chart = await screen.findByRole('list', { name: '주간 생성 vs 닫음' });
+    const weeks = within(chart).getAllByRole('listitem');
+    expect(weeks[0]).toHaveTextContent(/^10\/19$/);
+    expect(weeks[10]).toHaveTextContent(/^12\/28$/);
+    expect(weeks[11]).toHaveTextContent(/^1\/4$/);
+  });
+
   test('어느 단계에서 오래 머무는지 보도록 상태마다 평균 체류일을 보인다', async () => {
     // Given
     serveDashboard({

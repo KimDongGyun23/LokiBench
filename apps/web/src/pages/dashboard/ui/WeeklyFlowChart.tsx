@@ -1,6 +1,6 @@
 import type { IssueTrends } from '@lokibench/shared/contracts';
 
-import { formatMonthDay } from '@/shared/lib/date';
+import { toDateParts } from '@/shared/lib/date';
 
 // 가장 큰 막대의 높이 (px)
 const BAR_MAX_HEIGHT = 96;
@@ -13,12 +13,11 @@ interface WeeklyFlowChartProps {
  * 주마다 만든 이슈 수와 닫은 이슈 수를 나란한 막대 둘로 그린다.
  *
  * - 높이는 두 계열을 통틀은 최댓값 대비이고, 0이면 2px 선만 보인다
- * - 막대 위에 값을 두되 0이면 숨기고, 막대 아래에 그 주 월요일 날짜를 둔다
+ * - 막대 위에 값을 두되 0이면 숨기고, 막대 아래에 그 주 월요일 날짜를 둔다 (좁은 칸이라 해가 달라도 M/D)
  *
  * @param props.weeks 오래된 주부터 12주
  */
 export function WeeklyFlowChart({ weeks }: WeeklyFlowChartProps) {
-  const today = new Date();
   const maxCount = Math.max(...weeks.flatMap((week) => [week.createdCount, week.closedCount]));
 
   // 최댓값 대비 막대 높이 (0이어도 2px 선은 보임)
@@ -44,36 +43,44 @@ export function WeeklyFlowChart({ weeks }: WeeklyFlowChartProps) {
         aria-label="주간 생성 vs 닫음"
         className="flex items-end gap-1"
       >
-        {weeks.map((week) => (
-          <li
-            key={week.weekStart}
-            className="flex flex-1 flex-col items-center gap-1.5"
-          >
-            <span className="flex items-end gap-0.5">
-              <span className="flex flex-col items-center gap-0.5">
-                {week.createdCount > 0 && (
-                  <span className="text-faint text-[10.5px] tabular-nums">{week.createdCount}</span>
-                )}
-                <span
-                  className="bg-muted block w-2.5 rounded-t-[2px]"
-                  style={{ height: toBarHeight(week.createdCount) }}
-                />
+        {weeks.map((week) => {
+          const { month, day } = toDateParts(week.weekStart);
+
+          return (
+            <li
+              key={week.weekStart}
+              className="flex flex-1 flex-col items-center gap-1.5"
+            >
+              <span className="flex items-end gap-0.5">
+                <span className="flex flex-col items-center gap-0.5">
+                  {week.createdCount > 0 && (
+                    <span className="text-faint text-[10.5px] tabular-nums">
+                      {week.createdCount}
+                    </span>
+                  )}
+                  <span
+                    className="bg-muted block w-2.5 rounded-t-[2px]"
+                    style={{ height: toBarHeight(week.createdCount) }}
+                  />
+                </span>
+                <span className="flex flex-col items-center gap-0.5">
+                  {week.closedCount > 0 && (
+                    <span className="text-faint text-[10.5px] tabular-nums">
+                      {week.closedCount}
+                    </span>
+                  )}
+                  <span
+                    className="bg-lime block w-2.5 rounded-t-[2px]"
+                    style={{ height: toBarHeight(week.closedCount) }}
+                  />
+                </span>
               </span>
-              <span className="flex flex-col items-center gap-0.5">
-                {week.closedCount > 0 && (
-                  <span className="text-faint text-[10.5px] tabular-nums">{week.closedCount}</span>
-                )}
-                <span
-                  className="bg-lime block w-2.5 rounded-t-[2px]"
-                  style={{ height: toBarHeight(week.closedCount) }}
-                />
+              <span className="text-muted-fg text-[10.5px] tabular-nums">
+                {month}/{day}
               </span>
-            </span>
-            <span className="text-muted-fg text-[10.5px] tabular-nums">
-              {formatMonthDay({ date: week.weekStart, today })}
-            </span>
-          </li>
-        ))}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

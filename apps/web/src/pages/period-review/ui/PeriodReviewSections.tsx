@@ -1,3 +1,5 @@
+import { STALLED_ISSUE_DAYS } from '@lokibench/shared/domain';
+
 import type { StalledIssueRow } from '@/pages/period-review/model/pick-stalled-issues';
 import type { ReviewUnit } from '@/pages/period-review/model/review-period';
 import type { PeriodSummary } from '@/pages/period-review/model/summarize-period';
@@ -79,7 +81,7 @@ export function PeriodReviewSections({
       </CountedSection>
       {stalledRows !== null && (
         <CountedSection
-          title="7일 이상 멈춘 이슈"
+          title={`${STALLED_ISSUE_DAYS}일 이상 멈춘 이슈`}
           count={stalledRows.length}
         >
           {stalledRows.length === 0 ? (

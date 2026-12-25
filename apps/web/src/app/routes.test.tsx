@@ -106,7 +106,7 @@ describe('사이드바', () => {
     const user = userEvent.setup();
     server.use(http.get('/api/projects', () => HttpResponse.error()));
     // 대시보드도 프로젝트 목록을 받아 같은 버튼을 그리므로 프로젝트 목록을 받지 않는 화면에서 봄
-    renderApp({ route: '/week' });
+    renderApp({ route: '/no-such-page' });
     const retryButton = await screen.findByRole('button', { name: '다시 시도' });
     const gate = createResponseGate();
     server.use(
@@ -128,7 +128,7 @@ describe('사이드바', () => {
 
   test('다른 화면으로 갈 길을 잃지 않도록 받은 프로젝트 목록은 다시 받기가 실패해도 그대로 둔다', async () => {
     // Given
-    const { queryClient } = renderApp({ route: '/week' });
+    const { queryClient } = renderApp({ route: '/no-such-page' });
     expect(await screen.findByRole('link', { name: '가계부' })).toBeInTheDocument();
     server.use(http.get('/api/projects', () => HttpResponse.error()));
 

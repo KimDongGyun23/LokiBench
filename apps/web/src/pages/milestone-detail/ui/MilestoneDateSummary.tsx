@@ -1,8 +1,8 @@
-import dayjs from 'dayjs';
 import { useId } from 'react';
 
 import type { Milestone } from '@/entities/milestone/model/types';
 import { MilestoneDateText } from '@/entities/milestone/ui/MilestoneDateText';
+import { dayjs } from '@/shared/lib/dayjs';
 
 interface DateRowProps {
   label: string;

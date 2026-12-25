@@ -1,4 +1,3 @@
-import dayjs, { type Dayjs } from 'dayjs';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { type KeyboardEvent, useRef, useState } from 'react';
@@ -6,6 +5,7 @@ import { flushSync } from 'react-dom';
 
 import { cn } from '@/shared/lib/cn';
 import { formatMonthDay } from '@/shared/lib/date';
+import { type Dayjs, dayjs } from '@/shared/lib/dayjs';
 
 import { type ControlSize, controlVariants } from './control-variants';
 

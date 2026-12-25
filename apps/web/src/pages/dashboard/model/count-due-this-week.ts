@@ -1,11 +1,7 @@
 import { isIssueClosed } from '@lokibench/shared/domain';
-import dayjs from 'dayjs';
-import isoWeek from 'dayjs/plugin/isoWeek';
 
 import type { Issue } from '@/entities/issue/model/schema';
-
-// 월요일에 시작하는 주를 쓰려고 넣음 (기본 주는 일요일 시작)
-dayjs.extend(isoWeek);
+import { dayjs } from '@/shared/lib/dayjs';
 
 interface CountDueThisWeekParams {
   issues: Issue[];

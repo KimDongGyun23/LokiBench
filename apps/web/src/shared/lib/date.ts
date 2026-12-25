@@ -3,7 +3,7 @@
  *
  * - 날짜 문자열은 `new Date()`가 아닌 `dayjs()`로 읽는다 (`new Date('YYYY-MM-DD')`는 UTC 자정이라 로컬에서 하루가 밀릴 수 있음)
  */
-import dayjs from 'dayjs';
+import { dayjs } from '@/shared/lib/dayjs';
 
 // 날짜 표기를 만들 때 넘기는 값
 interface FormatMonthDayParams {

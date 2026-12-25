@@ -4,7 +4,8 @@ import { join } from 'node:path';
 
 import { Logger } from '@nestjs/common';
 import Database from 'better-sqlite3';
-import dayjs from 'dayjs';
+
+import { dayjs } from '@/utils/dayjs';
 
 export const BACKUP_KEEP_COUNT = 7;
 

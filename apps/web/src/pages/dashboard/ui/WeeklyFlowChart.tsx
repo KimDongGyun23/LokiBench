@@ -1,5 +1,6 @@
 import type { IssueTrends } from '@lokibench/shared/contracts';
-import dayjs from 'dayjs';
+
+import { dayjs } from '@/shared/lib/dayjs';
 
 // 가장 큰 막대의 높이 (px)
 const BAR_MAX_HEIGHT = 96;

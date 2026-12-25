@@ -1,9 +1,9 @@
 import type { UpdateMilestoneRequest } from '@lokibench/shared/contracts';
-import dayjs from 'dayjs';
 import { useId } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 
 import { formatMonthDay } from '@/shared/lib/date';
+import { dayjs } from '@/shared/lib/dayjs';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { FieldError } from '@/shared/ui/Field';
 

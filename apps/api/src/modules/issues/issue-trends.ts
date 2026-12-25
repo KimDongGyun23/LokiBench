@@ -1,11 +1,8 @@
 import { CLOSED_ISSUE_STATUS, type OpenIssueStatus } from '@lokibench/shared/domain';
-import dayjs from 'dayjs';
-import isoWeek from 'dayjs/plugin/isoWeek';
+
+import { dayjs } from '@/utils/dayjs';
 
 import type { Issue, IssueTrends, StatusEvent } from './issue.model';
-
-// 월요일에 시작하는 주를 쓰려고 넣음 (기본 주는 일요일 시작)
-dayjs.extend(isoWeek);
 
 // 추이 계산에 쓰는 이슈 칸
 export type TrendIssue = Pick<Issue, 'id' | 'createdAt' | 'closedAt' | 'due'>;

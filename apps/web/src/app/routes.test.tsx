@@ -105,7 +105,8 @@ describe('사이드바', () => {
     // Given
     const user = userEvent.setup();
     server.use(http.get('/api/projects', () => HttpResponse.error()));
-    renderApp({ route: '/dashboard' });
+    // 대시보드도 프로젝트 목록을 받아 같은 버튼을 그리므로 프로젝트 목록을 받지 않는 화면에서 봄
+    renderApp({ route: '/today' });
     const retryButton = await screen.findByRole('button', { name: '다시 시도' });
     const gate = createResponseGate();
     server.use(

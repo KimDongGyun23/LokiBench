@@ -2,19 +2,14 @@ import type { Issue } from '@lokibench/shared/contracts';
 import { ISSUE_STATUSES } from '@lokibench/shared/values';
 
 import { toDateOnly } from '@/shared/lib/date';
+import type { ColumnSort } from '@/shared/ui/SortableHeader';
 
 // 테이블에서 정렬할 수 있는 열
 export const TABLE_SORT_COLUMNS = ['number', 'title', 'status', 'createdAt', 'due'] as const;
 export type TableSortColumn = (typeof TABLE_SORT_COLUMNS)[number];
 
-// 정렬 방향
-export type SortDirection = 'asc' | 'desc';
-
 // 테이블의 정렬 기준
-export interface TableSort {
-  column: TableSortColumn;
-  direction: SortDirection;
-}
+export type TableSort = ColumnSort<TableSortColumn>;
 
 // 처음 보는 테이블의 정렬 (번호 오름차순)
 export const DEFAULT_TABLE_SORT: TableSort = { column: 'number', direction: 'asc' };

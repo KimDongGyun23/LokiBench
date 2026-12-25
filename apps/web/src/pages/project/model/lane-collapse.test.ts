@@ -1,4 +1,4 @@
-import { readCollapsedLanes, writeCollapsedLanes } from './lane-collapse';
+import { readCollapsedLanes, readExpandLane, writeCollapsedLanes } from './lane-collapse';
 
 // 독서 기록 프로젝트
 const PROJECT_ID = 3;
@@ -54,5 +54,21 @@ describe('레인 접힘 기억', () => {
 
     // Then
     expect(write).not.toThrow();
+  });
+});
+
+describe('펼쳐서 열 레인', () => {
+  test('다른 화면이 고른 레인을 펼치도록 주소 이동에 실린 레인 키를 읽는다', () => {
+    expect(readExpandLane({ expandLane: 'm3' })).toBe('m3');
+    expect(readExpandLane({ expandLane: 'none' })).toBe('none');
+  });
+
+  test.each([
+    ['실린 값이 없으면', undefined],
+    ['null이면', null],
+    ['레인 키 모양이 아니면', { expandLane: 'x' }],
+    ['마일스톤 id가 양수가 아니면', { expandLane: 'm0' }],
+  ])('엉뚱한 레인을 건드리지 않도록 %s null을 준다', (_, state) => {
+    expect(readExpandLane(state)).toBeNull();
   });
 });

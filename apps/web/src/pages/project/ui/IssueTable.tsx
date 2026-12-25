@@ -1,9 +1,9 @@
 import type { Issue } from '@lokibench/shared/contracts';
 
 import { sortIssues, type TableSort } from '@/pages/project/model/table-sort';
+import { SortableHeader } from '@/shared/ui/SortableHeader';
 
 import { IssueTableRow } from './IssueTableRow';
-import { SortableHeader } from './SortableHeader';
 
 interface IssueTableProps {
   label: string;

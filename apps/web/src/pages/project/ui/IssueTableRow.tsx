@@ -3,10 +3,9 @@ import { Check } from 'lucide-react';
 
 import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
 import { getIssueDueCellDate } from '@/pages/project/model/table-sort';
-import { DDAY_TONE_CLASS } from '@/pages/project/ui/dday-tone.constant';
 import { cn } from '@/shared/lib/cn';
-import { formatDday, formatMonthDay, toDateOnly } from '@/shared/lib/date';
-import { Tooltip } from '@/shared/ui/Tooltip';
+import { formatMonthDay, toDateOnly } from '@/shared/lib/date';
+import { DdayText } from '@/shared/ui/DdayText';
 
 interface DueCellProps {
   issue: Issue;
@@ -32,12 +31,7 @@ function DueCell({ issue, today }: DueCellProps) {
     );
   }
 
-  const dday = formatDday({ due: date, today });
-  return (
-    <Tooltip content={formatMonthDay({ date, today })}>
-      <span className={cn('tabular-nums', DDAY_TONE_CLASS[dday.tone])}>{dday.label}</span>
-    </Tooltip>
-  );
+  return <DdayText due={date} />;
 }
 
 interface IssueTableRowProps {

@@ -4,7 +4,8 @@ import {
   issueSchema,
   type UpdateIssueRequest,
 } from '@lokibench/shared/contracts';
-import { mutationOptions } from '@tanstack/react-query';
+import { type MutationKey, mutationOptions, type QueryClient } from '@tanstack/react-query';
+import { z } from 'zod';
 
 import { apiRequest } from '@/shared/api/api-client';
 
@@ -20,6 +21,34 @@ interface UpdateIssueVariables {
 interface MoveIssueVariables {
   issue: Issue;
   request: Pick<Issue, 'status' | 'milestoneId'>;
+}
+
+// 이동이 실패했을 때 돌아갈 카드 자리
+const placeSchema = issueSchema.pick({ status: true, milestoneId: true, statusChangedAt: true });
+type Place = z.infer<typeof placeSchema>;
+
+// 아직 끝나지 않은 이동에서 읽는 카드 id와, 그 이동이 기억한 처음 자리
+const pendingMoveSchema = z.object({ issue: z.object({ id: z.number() }) });
+const moveContextSchema = z.object({ original: placeSchema });
+
+// 끝나지 않은 이동을 찾을 캐시와 카드
+interface FindPendingMovesParams {
+  client: QueryClient;
+  mutationKey: MutationKey | undefined;
+  issueId: number;
+}
+
+/**
+ * 같은 카드의 아직 끝나지 않은 이동을 시작한 순서대로 찾는다 (부른 이동 자신도 들어 있음).
+ */
+function findPendingMoves({ client, mutationKey, issueId }: FindPendingMovesParams) {
+  return client
+    .getMutationCache()
+    .findAll({ mutationKey, status: 'pending' })
+    .filter(
+      (mutation) =>
+        pendingMoveSchema.safeParse(mutation.state.variables).data?.issue.id === issueId,
+    );
 }
 
 // 이슈 변경 설정 모음
@@ -52,18 +81,40 @@ export const issueMutations = {
           body: JSON.stringify(request),
         }),
       // 옮긴 자리를 바로 그리고, 먼저 시작한 목록 받기가 예전 자리로 덮지 않게 멈춤
-      onMutate: async ({ issue, request }, { client }) => {
+      onMutate: async (
+        { issue, request },
+        { client, mutationKey },
+      ): Promise<{ original: Place }> => {
+        // 같은 카드를 다시 옮겼으면 앞 이동이 기억한 처음 자리(서버가 아는 자리)를 이어받음
+        const earlierOriginal = findPendingMoves({ client, mutationKey, issueId: issue.id })
+          .map((mutation) => moveContextSchema.safeParse(mutation.state.context).data?.original)
+          .find((original) => original !== undefined);
+        const { status, milestoneId, statusChangedAt } = issue;
+        const original = earlierOriginal ?? { status, milestoneId, statusChangedAt };
+
         const { queryKey } = issueQueries.list(issue.projectId);
         await client.cancelQueries({ queryKey });
 
         // 상태가 바뀔 때만 바뀐 시각을 지금으로 바꿔 새 열 맨 아래에 그림 (레인만 옮기면 제자리)
-        const statusChangedAt =
+        const movedAt =
           issue.status === request.status ? issue.statusChangedAt : new Date().toISOString();
 
         client.setQueryData(queryKey, (issues) =>
           issues?.map((item) =>
-            item.id === issue.id ? { ...item, ...request, statusChangedAt } : item,
+            item.id === issue.id ? { ...item, ...request, statusChangedAt: movedAt } : item,
           ),
+        );
+        return { original };
+      },
+      // 서버가 응답하지 않으면 다시 받기도 실패하므로 옮긴 카드 하나만 먼저 처음 자리로 돌림
+      // 같은 카드의 뒤 이동이 남아 있으면 그 이동의 자리를 지키고, 마지막 이동이 실패할 때 돌림
+      onError: (_error, { issue }, onMutateResult, { client, mutationKey }) => {
+        if (findPendingMoves({ client, mutationKey, issueId: issue.id }).length > 1) return;
+
+        const original = onMutateResult?.original;
+        if (original === undefined) return;
+        client.setQueryData(issueQueries.list(issue.projectId).queryKey, (issues) =>
+          issues?.map((item) => (item.id === issue.id ? { ...item, ...original } : item)),
         );
       },
       // 실패한 이동도 다시 받은 서버 목록으로 되돌림

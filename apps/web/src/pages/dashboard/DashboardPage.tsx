@@ -22,16 +22,18 @@ import { TopBar } from '@/shared/ui/TopBar';
 import { MilestoneProgressCard } from './ui/MilestoneProgressCard';
 import { OpenIssueTable } from './ui/OpenIssueTable';
 import { StatCard } from './ui/StatCard';
+import { TrendSection } from './ui/TrendSection';
 
 interface DashboardSectionProps {
   title: string;
+  hint?: string;
   children: ReactNode;
 }
 
 /**
  * 같은 모양의 제목을 단 대시보드 섹션 하나를 그린다.
  */
-function DashboardSection({ title, children }: DashboardSectionProps) {
+function DashboardSection({ title, hint, children }: DashboardSectionProps) {
   const titleId = useId();
 
   return (
@@ -39,11 +41,14 @@ function DashboardSection({ title, children }: DashboardSectionProps) {
       aria-labelledby={titleId}
       className="flex flex-col gap-3"
     >
-      <h2
-        id={titleId}
-        className="text-[15px] font-semibold"
-      >
-        {title}
+      <h2 className="flex items-baseline gap-2">
+        <span
+          id={titleId}
+          className="text-[15px] font-semibold"
+        >
+          {title}
+        </span>
+        {hint && <span className="text-muted-fg text-xs">{hint}</span>}
       </h2>
       {children}
     </section>
@@ -144,6 +149,13 @@ export function DashboardPage() {
             />
           </div>
           <MilestoneProgressCard rows={progressRows} />
+        </DashboardSection>
+
+        <DashboardSection
+          title="추이"
+          hint="최근 12주"
+        >
+          <TrendSection trends={trendsQuery.data} />
         </DashboardSection>
 
         <DashboardSection title="열린 이슈">

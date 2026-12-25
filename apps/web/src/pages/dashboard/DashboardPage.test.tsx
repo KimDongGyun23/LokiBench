@@ -83,6 +83,78 @@ describe('현황', () => {
   });
 });
 
+describe('추이 최근 12주', () => {
+  test('최근 흐름을 숫자로 보도록 주 평균 처리량, 평균 처리일, 마감 준수율을 보인다', async () => {
+    // Given: 12주 동안 10건 닫음
+    const trends = buildTrends({ averageLeadDays: 5.83, dueComplianceRate: 0.75 });
+    trends.weeks[3] = { ...trends.weeks[3], closedCount: 4 };
+    trends.weeks[11] = { ...trends.weeks[11], closedCount: 6 };
+    serveDashboard({ trends });
+
+    // When
+    renderApp({ route: '/dashboard' });
+
+    // Then
+    const trend = await screen.findByRole('region', { name: '추이' });
+    expect(within(trend).getByRole('group', { name: '주 평균 처리량' })).toHaveTextContent('0.8');
+    expect(within(trend).getByRole('group', { name: '평균 처리일' })).toHaveTextContent('5.8d');
+    expect(within(trend).getByRole('group', { name: '마감 준수율' })).toHaveTextContent('75%');
+  });
+
+  test('기준이 없는 값을 0으로 오해하지 않도록 닫은 이슈가 없으면 평균 처리일과 마감 준수율은 - 다', async () => {
+    // Given
+    serveDashboard();
+
+    // When
+    renderApp({ route: '/dashboard' });
+
+    // Then
+    const trend = await screen.findByRole('region', { name: '추이' });
+    expect(within(trend).getByRole('group', { name: '주 평균 처리량' })).toHaveTextContent('0.0');
+    expect(within(trend).getByRole('group', { name: '평균 처리일' })).toHaveTextContent(
+      /^평균 처리일-$/,
+    );
+    expect(within(trend).getByRole('group', { name: '마감 준수율' })).toHaveTextContent(
+      /^마감 준수율-$/,
+    );
+  });
+
+  test('어느 주인지 알도록 막대 아래 주 월요일 날짜를 두고 0인 막대 위 값은 숨긴다', async () => {
+    // Given
+    const trends = buildTrends();
+    trends.weeks[11] = { ...trends.weeks[11], createdCount: 3, closedCount: 0 };
+    serveDashboard({ trends });
+
+    // When
+    renderApp({ route: '/dashboard' });
+
+    // Then
+    const chart = await screen.findByRole('list', { name: '주간 생성 vs 닫음' });
+    const weeks = within(chart).getAllByRole('listitem');
+    expect(weeks).toHaveLength(12);
+    expect(weeks[0]).toHaveTextContent(/^9\/21$/);
+    expect(weeks[11]).toHaveTextContent(/^312\/7$/);
+  });
+
+  test('어느 단계에서 오래 머무는지 보도록 상태마다 평균 체류일을 보인다', async () => {
+    // Given
+    serveDashboard({
+      trends: buildTrends({ averageDwellDays: { TODO: 3.4, IN_PROGRESS: 1.94, IN_REVIEW: 0 } }),
+    });
+
+    // When
+    renderApp({ route: '/dashboard' });
+
+    // Then
+    const chart = await screen.findByRole('list', { name: '구간별 평균 체류일' });
+    expect(
+      within(chart)
+        .getAllByRole('listitem')
+        .map((row) => row.textContent),
+    ).toEqual(['To do3.4d', 'In progress1.9d', 'In review0.0d']);
+  });
+});
+
 describe('열린 마일스톤 진행률', () => {
   test('급한 묶음부터 보도록 마감 빠른 순으로 닫힌 수 / 전체 수와 D-n을 보이고 마감 없으면 - 를 보인다', async () => {
     // Given

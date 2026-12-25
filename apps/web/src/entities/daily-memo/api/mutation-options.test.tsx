@@ -22,7 +22,7 @@ function renderMemo() {
   return renderHook(
     () => ({
       memo: useQuery(dailyMemoQueries.detail(DATE)),
-      save: useMutation(dailyMemoMutations.save()),
+      save: useMutation(dailyMemoMutations.save(DATE)),
     }),
     { wrapper },
   );
@@ -50,7 +50,7 @@ describe('그날 메모 저장', () => {
     });
 
     // When
-    await act(() => result.current.save.mutateAsync({ date: DATE, text: '책장 정리는 내일' }));
+    await act(() => result.current.save.mutateAsync('책장 정리는 내일'));
 
     // Then
     expect(result.current.memo.data).toEqual({ date: DATE, text: '책장 정리는 내일' });
@@ -77,8 +77,8 @@ describe('그날 메모 저장', () => {
 
     // When: 첫 저장이 끝나기 전에 한 번 더 저장함
     act(() => {
-      result.current.save.mutate({ date: DATE, text: '첫 글' });
-      result.current.save.mutate({ date: DATE, text: '고친 글' });
+      result.current.save.mutate('첫 글');
+      result.current.save.mutate('고친 글');
     });
     await waitFor(() => {
       expect(received).toEqual(['첫 글']);
@@ -112,7 +112,7 @@ describe('그날 메모 저장', () => {
     const { result } = renderMemo();
 
     // When: 조회가 끝나기 전에 저장이 먼저 끝나고, 그 뒤에 조회 응답이 도착함
-    await act(() => result.current.save.mutateAsync({ date: DATE, text: '새 글' }));
+    await act(() => result.current.save.mutateAsync('새 글'));
     gate.release();
     await new Promise((resolve) => setTimeout(resolve, 50));
 

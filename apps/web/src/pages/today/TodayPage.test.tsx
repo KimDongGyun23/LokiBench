@@ -525,6 +525,25 @@ describe('메모', () => {
     gate.release();
   });
 
+  test('저장되지 않은 것을 놓치지 않도록 화면을 떠난 뒤 저장에 실패해도 어느 날의 메모인지와 함께 알린다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveToday();
+    server.use(
+      http.put('/api/daily-memos/:date', () =>
+        HttpResponse.json({ code: 'INTERNAL', message: '서버 오류' }, { status: 500 }),
+      ),
+    );
+    const { router } = renderApp({ route: '/today' });
+    await user.type(await screen.findByRole('textbox', { name: '메모' }), '배포는 내일');
+
+    // When: 입력칸에서 나가지 않고 주소만 바뀐 뒤, 기다리던 저장이 실패함
+    await act(() => router.navigate('/week'));
+
+    // Then
+    expect(await screen.findByText('10/25 메모를 저장하지 못했습니다')).toBeInTheDocument();
+  });
+
   test('한 화면에서 읽을 분량으로 묶기 위해 2,000자를 넘겨 칠 수 없다', async () => {
     // Given
     serveToday();
@@ -629,6 +648,50 @@ describe('마크다운 복사', () => {
     await waitFor(() => {
       expect(screen.getByRole('button', { name: '마크다운 복사' })).toBeEnabled();
     });
+  });
+});
+
+describe('자정을 넘길 때', () => {
+  test('치던 글이 끊기지 않도록 메모를 치는 동안 날짜가 바뀌어도 보던 날을 그대로 둔다', async () => {
+    // Given: 밤 11시 59분에 열어 둠
+    const user = userEvent.setup();
+    vi.setSystemTime(new Date(2026, 9, 25, 23, 59));
+    serveToday();
+    server.use(
+      http.put('/api/daily-memos/:date', ({ params }) =>
+        HttpResponse.json({ date: String(params.date), text: '' }),
+      ),
+    );
+    renderApp({ route: '/today' });
+    const memo = await screen.findByRole('textbox', { name: '메모' });
+    await user.type(memo, '배포는');
+
+    // When: 자정이 지난 뒤 이어서 침
+    vi.setSystemTime(new Date(2026, 9, 26, 0, 1));
+    await user.type(memo, ' 내일');
+
+    // Then
+    expect(screen.getByText('10월 25일 (일)')).toBeInTheDocument();
+    expect(memo).toHaveValue('배포는 내일');
+    expect(memo).toHaveFocus();
+  });
+
+  test('다음 날 다시 봤을 때 어제를 오늘로 보이지 않도록 창으로 돌아오면 오늘을 새로 잡는다', async () => {
+    // Given
+    vi.setSystemTime(new Date(2026, 9, 25, 23, 59));
+    serveToday();
+    renderApp({ route: '/today' });
+    expect(await screen.findByText('10월 25일 (일)')).toBeInTheDocument();
+
+    // When
+    vi.setSystemTime(new Date(2026, 9, 26, 9));
+    act(() => {
+      window.dispatchEvent(new Event('focus'));
+    });
+
+    // Then
+    expect(await screen.findByText('10월 26일 (월)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '내일 →' })).toHaveAttribute('aria-disabled', 'true');
   });
 });
 

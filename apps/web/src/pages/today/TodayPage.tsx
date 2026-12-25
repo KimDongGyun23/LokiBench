@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
 import { dailyMemoQueries } from '@/entities/daily-memo/api/query-options';
@@ -11,6 +11,7 @@ import { buildDailyReportMarkdown } from '@/pages/today/model/build-daily-report
 import { buildTodayRows, type TodayRow } from '@/pages/today/model/build-today-rows';
 import { pickDueByTomorrow } from '@/pages/today/model/pick-due-by-tomorrow';
 import { readViewedDate } from '@/pages/today/model/read-viewed-date';
+import { dayjs } from '@/shared/lib/dayjs';
 import { Button } from '@/shared/ui/Button';
 import { DdayText } from '@/shared/ui/DdayText';
 import { FormDialog } from '@/shared/ui/FormDialog';
@@ -38,9 +39,9 @@ const DATE_PARAM = 'date';
 export function TodayPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const dateParam = searchParams.get(DATE_PARAM);
-  const now = new Date();
-  const today = readViewedDate({ value: null, today: now });
-  const date = readViewedDate({ value: dateParam, today: now });
+  // 메모를 치는 동안 자정이 지나도 보던 날이 바뀌지 않도록, 오늘은 화면을 열 때와 창으로 돌아올 때만 잡음 (아래 effect)
+  const [today, setToday] = useState(() => dayjs().format('YYYY-MM-DD'));
+  const date = readViewedDate({ value: dateParam, today: dayjs(today).toDate() });
   const isToday = date === today;
 
   const changesQuery = useQuery(issueQueries.dailyChanges(date));
@@ -51,18 +52,14 @@ export function TodayPage() {
   const queries = [changesQuery, issuesQuery, milestonesQuery, projectsQuery, memoQuery];
   const [editingIssueId, setEditingIssueId] = useState<number | null>(null);
   // 아직 저장 전인 글까지 복사할 수 있도록 입력칸이 알려 준 글을 날짜와 함께 둠
-  const [memoDraft, setMemoDraft] = useState<{ date: string; text: string } | null>(null);
+  const memoDraftRef = useRef<{ date: string; text: string }>(null);
 
   // 오늘을 볼 때는 주소에 날짜를 두지 않음
   const moveTo = (nextDate: string, options?: { replace: boolean }) => {
     setSearchParams(nextDate === today ? {} : { [DATE_PARAM]: nextDate }, options);
   };
 
-  // 읽을 수 없거나 오늘보다 뒤인 날짜, 그리고 오늘 날짜가 주소에 남지 않게 함
   const hasStaleDateParam = dateParam !== null && (dateParam !== date || isToday);
-  useEffect(() => {
-    if (hasStaleDateParam) setSearchParams({}, { replace: true });
-  }, [hasStaleDateParam, setSearchParams]);
 
   // 받지 못한 목록만 다시 받음
   const retry = () => {
@@ -76,9 +73,35 @@ export function TodayPage() {
   const { data: milestones } = milestonesQuery;
   const { data: projects } = projectsQuery;
 
+  const { data: memo } = memoQuery;
+  const canCopy =
+    changes !== undefined &&
+    issues !== undefined &&
+    milestones !== undefined &&
+    projects !== undefined &&
+    memo !== undefined;
+
+  const copyReport = async () => {
+    if (!canCopy) return;
+
+    const { closed, progressed } = buildTodayRows({ changes, issues, projects, milestones });
+    const memoDraft = memoDraftRef.current;
+    const markdown = buildDailyReportMarkdown({
+      date,
+      closed,
+      progressed,
+      memo: memoDraft?.date === date ? memoDraft.text : memo.text,
+    });
+
+    try {
+      await navigator.clipboard.writeText(markdown);
+      notify.success('클립보드에 복사했습니다');
+    } catch {
+      notify.error('복사하지 못했습니다');
+    }
+  };
+
   let content: ReactNode;
-  // 목록을 다 받았을 때만 복사할 수 있음
-  let copyReport: (() => Promise<void>) | null = null;
   // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
   if (queries.some((query) => query.data === undefined && query.isError)) {
     content = (
@@ -101,7 +124,7 @@ export function TodayPage() {
     issues === undefined ||
     milestones === undefined ||
     projects === undefined ||
-    memoQuery.data === undefined
+    memo === undefined
   ) {
     content = (
       <Skeleton
@@ -115,30 +138,13 @@ export function TodayPage() {
     );
   } else {
     const rows = buildTodayRows({ changes, issues, projects, milestones });
-    const dueIssues = isToday ? pickDueByTomorrow({ issues, today: now }) : [];
+    const dueIssues = isToday ? pickDueByTomorrow({ issues, today: dayjs(today).toDate() }) : [];
     const dueRows = dueIssues.flatMap((issue) => {
       const project = projects.find(({ id }) => id === issue.projectId);
       if (project === undefined || issue.due === null) return [];
       const milestone = milestones.find(({ id }) => id === issue.milestoneId) ?? null;
       return [{ issue, project, milestone, due: issue.due }];
     });
-
-    const savedMemo = memoQuery.data.text;
-    copyReport = async () => {
-      const markdown = buildDailyReportMarkdown({
-        date,
-        closed: rows.closed,
-        progressed: rows.progressed,
-        memo: memoDraft?.date === date ? memoDraft.text : savedMemo,
-      });
-
-      try {
-        await navigator.clipboard.writeText(markdown);
-        notify.success('클립보드에 복사했습니다');
-      } catch {
-        notify.error('복사하지 못했습니다');
-      }
-    };
 
     const renderRows = (sectionRows: TodayRow[]) =>
       sectionRows.length === 0 ? (
@@ -201,13 +207,27 @@ export function TodayPage() {
           <MemoField
             key={date}
             date={date}
-            savedText={savedMemo}
-            onTextChange={(text) => setMemoDraft({ date, text })}
+            savedText={memo.text}
+            onTextChange={(text) => {
+              memoDraftRef.current = { date, text };
+            }}
           />
         </TodaySection>
       </div>
     );
   }
+
+  // 창으로 돌아오면 오늘을 새로 잡음
+  useEffect(() => {
+    const refreshToday = () => setToday(dayjs().format('YYYY-MM-DD'));
+    window.addEventListener('focus', refreshToday);
+    return () => window.removeEventListener('focus', refreshToday);
+  }, []);
+
+  // 읽을 수 없거나 오늘보다 뒤인 날짜, 그리고 오늘 날짜가 주소에 남지 않게 함
+  useEffect(() => {
+    if (hasStaleDateParam) setSearchParams({}, { replace: true });
+  }, [hasStaleDateParam, setSearchParams]);
 
   return (
     <>
@@ -218,8 +238,8 @@ export function TodayPage() {
         onMove={moveTo}
         action={
           <Button
-            disabled={copyReport === null}
-            onClick={() => void copyReport?.()}
+            disabled={!canCopy}
+            onClick={() => void copyReport()}
           >
             마크다운 복사
           </Button>

@@ -1,4 +1,3 @@
-import { dailyMemoSchema } from '@lokibench/shared/contracts';
 import { DAILY_MEMO_MAX_LENGTH } from '@lokibench/shared/domain';
 import { useMutation, useMutationState } from '@tanstack/react-query';
 import { useId, useRef, useState } from 'react';
@@ -32,18 +31,14 @@ interface MemoFieldProps {
  */
 export function MemoField({ date, savedText, onTextChange }: MemoFieldProps) {
   const errorId = useId();
-  const { mutate: saveMemo } = useMutation(dailyMemoMutations.save());
+  const { mutate: saveMemo } = useMutation(dailyMemoMutations.save(date));
   // 이 날짜로 보낸 저장 기록 (보낸 순서). 입력칸이 다시 만들어져도 남아 있음
   const saves = useMutationState({
-    filters: {
-      mutationKey: dailyMemoMutations.saveKey(),
-      // 저장에 넘긴 값은 타입이 남지 않아서 날짜와 글의 모양으로 읽음
-      predicate: (mutation) =>
-        dailyMemoSchema.safeParse(mutation.state.variables).data?.date === date,
-    },
-    select: (mutation) => ({
-      status: mutation.state.status,
-      text: dailyMemoSchema.safeParse(mutation.state.variables).data?.text ?? '',
+    filters: { mutationKey: dailyMemoMutations.saveKey(date) },
+    select: ({ state }) => ({
+      status: state.status,
+      // 저장에 넘긴 값은 타입이 남지 않아서 글인지 확인하고 읽음
+      text: typeof state.variables === 'string' ? state.variables : '',
     }),
   });
   const lastSave = saves.at(-1);
@@ -66,15 +61,12 @@ export function MemoField({ date, savedText, onTextChange }: MemoFieldProps) {
     if (textToSave === previousText) return;
 
     sentTextRef.current = textToSave;
-    saveMemo(
-      { date, text: textToSave },
-      {
-        // 실패한 글은 받지 못한 글이므로, 같은 글도 다시 보낼 수 있게 되돌림
-        onError: () => {
-          if (sentTextRef.current === textToSave) sentTextRef.current = previousText;
-        },
+    saveMemo(textToSave, {
+      // 실패한 글은 받지 못한 글이므로, 같은 글도 다시 보낼 수 있게 되돌림
+      onError: () => {
+        if (sentTextRef.current === textToSave) sentTextRef.current = previousText;
       },
-    );
+    });
   };
 
   const changeText = (nextText: string) => {

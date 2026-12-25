@@ -52,3 +52,28 @@ describe('마감 D-n 표기', () => {
     expect(formatDday({ due: '2026-11-29', today: lateToday }).label).toBe('D-1');
   });
 });
+
+describe('마감 D-n 표기: 서머타임', () => {
+  const originalTimeZone = process.env.TZ;
+
+  beforeEach(() => {
+    // 3월 8일에 하루가 23시간, 11월 1일에 25시간인 시간대
+    process.env.TZ = 'America/New_York';
+  });
+
+  afterEach(() => {
+    process.env.TZ = originalTimeZone;
+  });
+
+  test('하루가 23시간인 날을 끼어도 날 수가 줄지 않도록 달력 날짜로 센다', () => {
+    const today = new Date(2026, 2, 7, 23, 30);
+
+    expect(formatDday({ due: '2026-03-09', today }).label).toBe('D-2');
+  });
+
+  test('하루가 25시간인 날을 끼어도 날 수가 늘지 않도록 달력 날짜로 센다', () => {
+    const today = new Date(2026, 9, 31, 10);
+
+    expect(formatDday({ due: '2026-11-02', today }).label).toBe('D-2');
+  });
+});

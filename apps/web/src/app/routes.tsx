@@ -6,42 +6,12 @@ import { MilestoneDetailPage } from '@/pages/milestone-detail/MilestoneDetailPag
 import { MilestonesPage } from '@/pages/milestones/MilestonesPage';
 import { NewMilestonePage } from '@/pages/new-milestone/NewMilestonePage';
 import { NotFoundPage } from '@/pages/not-found/NotFoundPage';
+import { PeriodReviewPage } from '@/pages/period-review/PeriodReviewPage';
 import { ProjectPage } from '@/pages/project/ProjectPage';
 import { ProjectsAdminPage } from '@/pages/projects-admin/ProjectsAdminPage';
 import { TodayPage } from '@/pages/today/TodayPage';
-import { PageNotice } from '@/shared/ui/PageNotice';
-import { TopBar } from '@/shared/ui/TopBar';
 
 import { AppLayout } from './AppLayout';
-
-interface PlaceholderPageEntry {
-  path: string;
-  title: string;
-}
-
-// 아직 만들지 않은 화면. 화면을 만드는 기능에서 여기서 빼고 경로 표에 한 줄을 더함
-const PLACEHOLDER_PAGES: PlaceholderPageEntry[] = [
-  { path: 'week', title: '주간' },
-  { path: 'month', title: '월간' },
-];
-
-/**
- * 아직 만들지 않은 화면 한 줄을 제목과 준비 중 안내만 있는 경로로 바꾼다.
- *
- * @param page 주소와 제목
- * @returns 자리 화면 경로
- */
-function toPlaceholderRoute({ path, title }: PlaceholderPageEntry): RouteObject {
-  return {
-    path,
-    element: (
-      <>
-        <TopBar title={title} />
-        <PageNotice title="준비 중인 화면" />
-      </>
-    ),
-  };
-}
 
 /**
  * 주소마다 보일 화면
@@ -60,13 +30,31 @@ export const routes: RouteObject[] = [
           { index: true, loader: () => replace('/dashboard') },
           { path: 'dashboard', element: <DashboardPage /> },
           { path: 'today', element: <TodayPage /> },
+          // 주간과 월간을 오갈 때 지금 시각과 열어 둔 창이 넘어가지 않도록 key로 따로 그림
+          {
+            path: 'week',
+            element: (
+              <PeriodReviewPage
+                key="week"
+                unit="week"
+              />
+            ),
+          },
+          {
+            path: 'month',
+            element: (
+              <PeriodReviewPage
+                key="month"
+                unit="month"
+              />
+            ),
+          },
           { path: 'projects/:projectId', element: <ProjectPage view="board" /> },
           { path: 'projects/:projectId/table', element: <ProjectPage view="table" /> },
           { path: 'projects-admin', element: <ProjectsAdminPage /> },
           { path: 'milestones', element: <MilestonesPage /> },
           { path: 'milestones/new', element: <NewMilestonePage /> },
           { path: 'milestones/:milestoneId', element: <MilestoneDetailPage /> },
-          ...PLACEHOLDER_PAGES.map(toPlaceholderRoute),
           { path: '*', element: <NotFoundPage /> },
         ],
       },

@@ -1,7 +1,8 @@
 import type { IssueTrends } from '@lokibench/shared/contracts';
 
+import { StatCard } from '@/shared/ui/StatCard';
+
 import { DwellChart } from './DwellChart';
-import { StatCard } from './StatCard';
 import { WeeklyFlowChart } from './WeeklyFlowChart';
 
 interface TrendSectionProps {

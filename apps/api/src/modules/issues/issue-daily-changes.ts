@@ -1,4 +1,8 @@
-import { CLOSED_ISSUE_STATUS, INITIAL_ISSUE_STATUS } from '@lokibench/shared/domain';
+import {
+  calculateLeadDays,
+  CLOSED_ISSUE_STATUS,
+  INITIAL_ISSUE_STATUS,
+} from '@lokibench/shared/domain';
 
 import { dayjs } from '@/utils/dayjs';
 
@@ -6,8 +10,6 @@ import type { DailyIssueChanges, DayRange, Issue, StatusEvent } from './issue.mo
 
 // 하루 변화 계산에 쓰는 이슈 칸
 export type DailyIssue = Pick<Issue, 'id' | 'createdAt'>;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * 날짜 하루를 서버 로컬 시간대의 시각 범위로 바꾼다.
@@ -62,8 +64,7 @@ export function summarizeDailyIssueChanges({
     const statuses = [firstEvent.from, ...events.map((event) => event.to)];
 
     if (lastEvent.to === CLOSED_ISSUE_STATUS) {
-      const elapsedMs = lastEvent.at.getTime() - issue.createdAt.getTime();
-      const leadDays = Math.max(1, Math.round(elapsedMs / DAY_MS));
+      const leadDays = calculateLeadDays({ createdAt: issue.createdAt, closedAt: lastEvent.at });
       changes.closed.push({ issueId, statuses, leadDays });
     } else if (lastEvent.to !== INITIAL_ISSUE_STATUS) {
       changes.progressed.push({ issueId, statuses });

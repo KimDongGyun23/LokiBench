@@ -1,6 +1,6 @@
 import { type ReactNode, useId } from 'react';
 
-interface TodaySectionProps {
+interface CountedSectionProps {
   title: string;
   // 머리에 적을 항목 수 (메모처럼 세지 않는 섹션은 넘기지 않음)
   count?: number;
@@ -8,13 +8,13 @@ interface TodaySectionProps {
 }
 
 /**
- * 오늘 화면의 한 섹션. 이름과 개수를 머리에 적고 그 아래에 내용을 둔다.
+ * 이름과 개수를 머리에 적고 그 아래에 내용을 두는 섹션.
  *
  * @param props.title 섹션 이름
  * @param props.count 항목 수
  * @param props.children 목록이나 입력칸
  */
-export function TodaySection({ title, count, children }: TodaySectionProps) {
+export function CountedSection({ title, count, children }: CountedSectionProps) {
   const titleId = useId();
 
   return (

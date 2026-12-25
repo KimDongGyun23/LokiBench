@@ -8,13 +8,13 @@ import {
 import { DataSource } from 'typeorm';
 
 import { IssueEntity } from '@/modules/issues/issue.entity';
-import { TypeOrmIssueRepository } from '@/modules/issues/issue.repository.typeorm';
+import { IssueRepository } from '@/modules/issues/issue.repository';
 import { MilestoneEntity } from '@/modules/milestones/milestone.entity';
 import type { MilestoneFields } from '@/modules/milestones/milestone.model';
-import { TypeOrmMilestoneRepository } from '@/modules/milestones/milestone.repository.typeorm';
+import { MilestoneRepository } from '@/modules/milestones/milestone.repository';
 import { ProjectEntity } from '@/modules/projects/project.entity';
 import type { Project } from '@/modules/projects/project.model';
-import { TypeOrmProjectRepository } from '@/modules/projects/project.repository.typeorm';
+import { ProjectRepository } from '@/modules/projects/project.repository';
 
 import { createDataSourceOptions } from './data-source-options';
 import { DATA_DIR, resolveDatabaseLocation } from './database-location';
@@ -130,9 +130,9 @@ const SEED_ISSUES: ReadonlyArray<SeedIssue> = [
 
 // 시드가 쓰는 repository 묶음
 interface SeedRepositories {
-  projects: TypeOrmProjectRepository;
-  issues: TypeOrmIssueRepository;
-  milestones: TypeOrmMilestoneRepository;
+  projects: ProjectRepository;
+  issues: IssueRepository;
+  milestones: MilestoneRepository;
 }
 
 // 이번 실행에서 만든 마일스톤의 id ("프로젝트 이름/제목"으로 찾음)
@@ -153,9 +153,9 @@ async function seed(): Promise<void> {
 
   const dataSource = await new DataSource(createDataSourceOptions(databasePath)).initialize();
   const repositories: SeedRepositories = {
-    projects: new TypeOrmProjectRepository(dataSource.getRepository(ProjectEntity)),
-    issues: new TypeOrmIssueRepository(dataSource),
-    milestones: new TypeOrmMilestoneRepository(dataSource),
+    projects: new ProjectRepository(dataSource.getRepository(ProjectEntity)),
+    issues: new IssueRepository(dataSource),
+    milestones: new MilestoneRepository(dataSource),
   };
 
   try {

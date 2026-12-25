@@ -1,8 +1,6 @@
 import type { DataSourceOptions } from 'typeorm';
 
-import { IssueEntity } from '@/modules/issues/issue.entity';
-import { IssueCounterEntity } from '@/modules/issues/issue-counter.entity';
-import { IssueEventEntity } from '@/modules/issues/issue-event.entity';
+import { IssueCounterEntity, IssueEntity, IssueEventEntity } from '@/modules/issues/issue.entity';
 import { MilestoneEntity } from '@/modules/milestones/milestone.entity';
 import { ProjectEntity } from '@/modules/projects/project.entity';
 

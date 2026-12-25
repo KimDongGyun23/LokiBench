@@ -3,15 +3,15 @@ import { DataSource } from 'typeorm';
 
 import { createDataSourceOptions } from '@/database/data-source-options';
 import { runExclusive } from '@/database/utils/run-exclusive';
-import { TypeOrmMilestoneRepository } from '@/modules/milestones/milestone.repository.typeorm';
+import { MilestoneRepository } from '@/modules/milestones/milestone.repository';
 
 import type { Issue, IssueChanges } from './issue.model';
-import { TypeOrmIssueRepository } from './issue.repository.typeorm';
+import { IssueRepository } from './issue.repository';
 
 const NOW = new Date('2026-11-22T09:00:00.000Z');
 
 let dataSource: DataSource;
-let repository: TypeOrmIssueRepository;
+let repository: IssueRepository;
 
 beforeEach(async () => {
   // HTTP와 service 없이 repository만 확인하려고 인메모리 DB에 프로젝트 하나만 넣고 시작함
@@ -20,7 +20,7 @@ beforeEach(async () => {
     `INSERT INTO projects (name, color, created_at)
      VALUES ('독서 기록', 'indigo', '2026-11-01T00:00:00.000Z')`,
   );
-  repository = new TypeOrmIssueRepository(dataSource);
+  repository = new IssueRepository(dataSource);
 });
 
 afterEach(async () => {
@@ -427,10 +427,10 @@ describe('프로젝트별 열린 이슈 수 읽기', () => {
 });
 
 describe('마일스톤과 함께 쓰기', () => {
-  let milestones: TypeOrmMilestoneRepository;
+  let milestones: MilestoneRepository;
 
   beforeEach(() => {
-    milestones = new TypeOrmMilestoneRepository(dataSource);
+    milestones = new MilestoneRepository(dataSource);
   });
 
   // 프로젝트 1에 빈 칸의 마일스톤을 만듦

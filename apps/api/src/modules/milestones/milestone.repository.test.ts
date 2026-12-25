@@ -3,7 +3,7 @@ import { DataSource } from 'typeorm';
 import { createDataSourceOptions } from '@/database/data-source-options';
 
 import type { CreateMilestoneInput, Milestone, MilestoneFields } from './milestone.model';
-import { TypeOrmMilestoneRepository } from './milestone.repository.typeorm';
+import { MilestoneRepository } from './milestone.repository';
 
 const NOW = new Date('2026-11-28T09:00:00.000Z');
 const LATER = new Date('2026-11-28T09:05:00.000Z');
@@ -20,7 +20,7 @@ const EMPTY_FIELDS: MilestoneFields = {
 };
 
 let dataSource: DataSource;
-let repository: TypeOrmMilestoneRepository;
+let repository: MilestoneRepository;
 
 beforeEach(async () => {
   // HTTP와 service 없이 repository만 확인하려고 인메모리 DB에 프로젝트 둘만 넣고 시작함
@@ -30,7 +30,7 @@ beforeEach(async () => {
        ('독서 기록', 'indigo', '2026-11-01T00:00:00.000Z'),
        ('가계부', 'teal', '2026-11-01T00:00:00.000Z')`,
   );
-  repository = new TypeOrmMilestoneRepository(dataSource);
+  repository = new MilestoneRepository(dataSource);
 });
 
 afterEach(async () => {

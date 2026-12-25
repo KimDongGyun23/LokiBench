@@ -19,7 +19,7 @@ import {
 } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 
-import { toMilestoneResponse } from './milestone.mapper';
+import { toMilestoneResponse } from './milestone.response';
 import { MilestonesService } from './milestones.service';
 
 // 전역 ZodValidationPipe가 계약 스키마로 본문과 쿼리를 검증하도록 DTO 클래스로 감쌈

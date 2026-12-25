@@ -4,7 +4,6 @@ import { DomainError } from '@/errors/domain-error';
 
 import type { CreateProjectCommand, Project, UpdateProjectCommand } from './project.model';
 import { ProjectRepository } from './project.repository';
-import { pickProjectColor } from './project.rules';
 
 /**
  * 프로젝트의 이름 유일, 색 자동 배정 규칙을 지켜 목록, 추가, 수정을 처리한다.
@@ -28,14 +27,8 @@ export class ProjectsService {
    * @param command 공백이 지워진 이름
    * @returns 저장된 프로젝트
    */
-  async create(command: CreateProjectCommand): Promise<Project> {
-    if (await this.repository.findByName(command.name)) {
-      throw new DomainError('PROJECT_NAME_TAKEN');
-    }
-
-    const projects = await this.repository.findAll();
-    const color = pickProjectColor(projects);
-    return this.repository.create({ ...command, color });
+  create(command: CreateProjectCommand): Promise<Project> {
+    return this.repository.create(command);
   }
 
   /**

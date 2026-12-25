@@ -8,8 +8,9 @@ import { DomainError } from '@/errors/domain-error';
 
 import { ProjectEntity } from './project.entity';
 import { toProjectModel } from './project.mapper';
-import type { CreateProjectInput, Project, UpdateProjectInput } from './project.model';
+import type { CreateProjectCommand, Project, UpdateProjectCommand } from './project.model';
 import { ProjectRepository } from './project.repository';
+import { pickProjectColor } from './project.rules';
 
 /**
  * sqlite에 프로젝트를 읽고 쓰는 repository 구현체다.
@@ -41,17 +42,23 @@ export class TypeOrmProjectRepository extends ProjectRepository {
     return entity && toProjectModel(entity);
   }
 
-  async create(input: CreateProjectInput): Promise<Project> {
-    const entity = this.repository.create({
-      name: input.name,
-      color: input.color,
-      createdAt: new Date().toISOString(),
-    });
-    await this.run(() => this.saveOrThrowNameTaken(entity));
-    return toProjectModel(entity);
+  async create(input: CreateProjectCommand): Promise<Project> {
+    // 색은 지금 목록을 읽은 같은 작업 안에서 골라, 함께 들어온 추가와 같은 색을 받지 않음
+    const createProject = async (): Promise<Project> => {
+      const projects = await this.repository.find();
+      const entity = this.repository.create({
+        name: input.name,
+        color: pickProjectColor(projects.map(toProjectModel)),
+        createdAt: new Date().toISOString(),
+      });
+      await this.saveOrThrowNameTaken(entity);
+      return toProjectModel(entity);
+    };
+
+    return this.run(createProject);
   }
 
-  async update(id: number, changes: UpdateProjectInput): Promise<Project | null> {
+  async update(id: number, changes: UpdateProjectCommand): Promise<Project | null> {
     const updateProject = async (): Promise<Project | null> => {
       const entity = await this.repository.findOneBy({ id });
       if (!entity) return null;

@@ -13,13 +13,14 @@ import { MilestoneEntity } from '@/modules/milestones/milestone.entity';
 import type { MilestoneFields } from '@/modules/milestones/milestone.model';
 import { TypeOrmMilestoneRepository } from '@/modules/milestones/milestone.repository.typeorm';
 import { ProjectEntity } from '@/modules/projects/project.entity';
-import type { CreateProjectInput } from '@/modules/projects/project.model';
+import type { Project } from '@/modules/projects/project.model';
 import { TypeOrmProjectRepository } from '@/modules/projects/project.repository.typeorm';
 
 import { createDataSourceOptions } from './data-source-options';
 import { DATA_DIR, resolveDatabaseLocation } from './database-location';
 
-const SEED_PROJECTS: ReadonlyArray<CreateProjectInput> = [
+// 시드 프로젝트와 고정 색 (만들 때 고른 색을 이 색으로 바꿈)
+const SEED_PROJECTS: ReadonlyArray<Pick<Project, 'name' | 'color'>> = [
   { name: '독서 기록', color: 'indigo' },
   { name: '가계부', color: 'teal' },
   { name: '블로그', color: 'rose' },
@@ -160,7 +161,8 @@ async function seed(): Promise<void> {
   try {
     for (const project of SEED_PROJECTS) {
       if (await repositories.projects.findByName(project.name)) continue;
-      await repositories.projects.create(project);
+      const created = await repositories.projects.create({ name: project.name });
+      await repositories.projects.update(created.id, { color: project.color });
     }
 
     // 손으로 넣은 마일스톤과 섞이지 않도록 마일스톤이 하나라도 있으면 건너뜀

@@ -107,7 +107,7 @@ export default defineConfig(
   {
     // 3층 분리: 계약(HTTP 모양)은 controller와 응답 변환만 알고, service와 repository는 도메인 타입만 씀
     files: ['apps/api/src/modules/**/*.ts'],
-    ignores: ['**/*.controller.ts', '**/*.mapper.ts', '**/*.response.ts', '**/*.test.ts'],
+    ignores: ['**/*.controller.ts', '**/*.response.ts', '**/*.test.ts'],
     rules: {
       'no-restricted-imports': [
         'error',

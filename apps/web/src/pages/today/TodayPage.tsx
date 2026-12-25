@@ -1,29 +1,20 @@
-import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { dailyMemoQueries } from '@/entities/daily-memo/api/query-options';
-import { issueQueries } from '@/entities/issue/api/query-options';
-import { milestoneQueries } from '@/entities/milestone/api/query-options';
-import { projectQueries } from '@/entities/project/api/query-options';
 import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
 import { buildDailyReportMarkdown } from '@/pages/today/model/build-daily-report-markdown';
-import { buildTodayRows, type TodayRow } from '@/pages/today/model/build-today-rows';
-import { pickDueByTomorrow } from '@/pages/today/model/pick-due-by-tomorrow';
 import { readViewedDate } from '@/pages/today/model/read-viewed-date';
+import { useTodayData } from '@/pages/today/model/useTodayData';
 import { copyText } from '@/shared/lib/copy-text';
 import { dayjs } from '@/shared/lib/dayjs';
 import { Button } from '@/shared/ui/Button';
-import { CountedSection } from '@/shared/ui/CountedSection';
-import { DdayText } from '@/shared/ui/DdayText';
 import { FormDialog } from '@/shared/ui/FormDialog';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { PeriodToolbar } from '@/shared/ui/PeriodToolbar';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
 import { TopBar } from '@/shared/ui/TopBar';
 
-import { MemoField } from './ui/MemoField';
-import { TodayRowItem } from './ui/TodayRowItem';
+import { TodaySections } from './ui/TodaySections';
 
 // 주소에서 보는 날짜를 담는 이름
 const DATE_PARAM = 'date';
@@ -42,20 +33,13 @@ const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
 export function TodayPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const dateParam = searchParams.get(DATE_PARAM);
-  // 메모를 치는 동안 자정이 지나도 보던 날이 바뀌지 않도록, 오늘은 화면을 열 때와 창으로 돌아올 때만 잡음 (아래 effect)
   const [today, setToday] = useState(() => dayjs().format('YYYY-MM-DD'));
   const date = readViewedDate({ value: dateParam, today: dayjs(today).toDate() });
   const isToday = date === today;
   const viewedDay = dayjs(date);
 
-  const changesQuery = useQuery(issueQueries.dailyChanges(date));
-  const issuesQuery = useQuery(issueQueries.listAll());
-  const milestonesQuery = useQuery(milestoneQueries.listAll());
-  const projectsQuery = useQuery(projectQueries.list());
-  const memoQuery = useQuery(dailyMemoQueries.detail(date));
-  const queries = [changesQuery, issuesQuery, milestonesQuery, projectsQuery, memoQuery];
+  const data = useTodayData({ date, today });
   const [editingIssueId, setEditingIssueId] = useState<number | null>(null);
-  // 아직 저장 전인 글까지 복사할 수 있도록 입력칸이 알려 준 글을 날짜와 함께 둠
   const memoDraftRef = useRef<{ date: string; text: string }>(null);
 
   // 오늘을 볼 때는 주소에 날짜를 두지 않음
@@ -65,44 +49,22 @@ export function TodayPage() {
 
   const hasStaleDateParam = dateParam !== null && (dateParam !== date || isToday);
 
-  // 받지 못한 목록만 다시 받음
-  const retry = () => {
-    for (const query of queries) {
-      if (query.isError) void query.refetch();
-    }
-  };
-
-  const { data: changes } = changesQuery;
-  const { data: issues } = issuesQuery;
-  const { data: milestones } = milestonesQuery;
-  const { data: projects } = projectsQuery;
-
-  const { data: memo } = memoQuery;
-  const canCopy =
-    changes !== undefined &&
-    issues !== undefined &&
-    milestones !== undefined &&
-    projects !== undefined &&
-    memo !== undefined;
-
   const copyReport = async () => {
-    if (!canCopy) return;
+    if (data.status !== 'ready') return;
 
-    const { closed, progressed } = buildTodayRows({ changes, issues, projects, milestones });
     const memoDraft = memoDraftRef.current;
     await copyText(
       buildDailyReportMarkdown({
         date,
-        closed,
-        progressed,
-        memo: memoDraft?.date === date ? memoDraft.text : memo.text,
+        closed: data.rows.closed,
+        progressed: data.rows.progressed,
+        memo: memoDraft?.date === date ? memoDraft.text : data.savedMemo,
       }),
     );
   };
 
   let content: ReactNode;
-  // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
-  if (queries.some((query) => query.data === undefined && query.isError)) {
+  if (data.status === 'error') {
     content = (
       <PageNotice
         title="오늘을 불러오지 못했습니다"
@@ -110,21 +72,15 @@ export function TodayPage() {
         action={
           <Button
             variant="primary"
-            disabled={queries.some((query) => query.isFetching)}
-            onClick={retry}
+            disabled={data.isRetrying}
+            onClick={data.retry}
           >
             다시 시도
           </Button>
         }
       />
     );
-  } else if (
-    changes === undefined ||
-    issues === undefined ||
-    milestones === undefined ||
-    projects === undefined ||
-    memo === undefined
-  ) {
+  } else if (data.status === 'pending') {
     content = (
       <Skeleton
         label="오늘 불러오는 중"
@@ -136,83 +92,17 @@ export function TodayPage() {
       </Skeleton>
     );
   } else {
-    const rows = buildTodayRows({ changes, issues, projects, milestones });
-    const dueIssues = isToday ? pickDueByTomorrow({ issues, today: dayjs(today).toDate() }) : [];
-    const dueRows = dueIssues.flatMap((issue) => {
-      const project = projects.find(({ id }) => id === issue.projectId);
-      if (project === undefined || issue.due === null) return [];
-      const milestone = milestones.find(({ id }) => id === issue.milestoneId) ?? null;
-      return [{ issue, project, milestone, due: issue.due }];
-    });
-
-    const renderRows = (sectionRows: TodayRow[]) =>
-      sectionRows.length === 0 ? (
-        <EmptyRow />
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {sectionRows.map((row) => (
-            <TodayRowItem
-              key={row.issue.id}
-              row={row}
-              trailing={row.change}
-              onOpen={setEditingIssueId}
-            />
-          ))}
-        </ul>
-      );
-
     content = (
-      <div className="flex flex-col gap-6 px-7 pt-5 pb-10">
-        <CountedSection
-          title="닫음"
-          count={rows.closed.length}
-        >
-          {renderRows(rows.closed)}
-        </CountedSection>
-        <CountedSection
-          title="진행"
-          count={rows.progressed.length}
-        >
-          {renderRows(rows.progressed)}
-        </CountedSection>
-        <CountedSection
-          title="새로 생김"
-          count={rows.created.length}
-        >
-          {renderRows(rows.created)}
-        </CountedSection>
-        {isToday && (
-          <CountedSection
-            title="내일까지 마감"
-            count={dueRows.length}
-          >
-            {dueRows.length === 0 ? (
-              <EmptyRow />
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {dueRows.map((row) => (
-                  <TodayRowItem
-                    key={row.issue.id}
-                    row={row}
-                    trailing={<DdayText due={row.due} />}
-                    onOpen={setEditingIssueId}
-                  />
-                ))}
-              </ul>
-            )}
-          </CountedSection>
-        )}
-        <CountedSection title="메모">
-          <MemoField
-            key={date}
-            date={date}
-            savedText={memo.text}
-            onTextChange={(text) => {
-              memoDraftRef.current = { date, text };
-            }}
-          />
-        </CountedSection>
-      </div>
+      <TodaySections
+        date={date}
+        rows={data.rows}
+        dueRows={data.dueRows}
+        savedMemo={data.savedMemo}
+        onMemoChange={(text) => {
+          memoDraftRef.current = { date, text };
+        }}
+        onOpenIssue={setEditingIssueId}
+      />
     );
   }
 
@@ -240,7 +130,7 @@ export function TodayPage() {
         onNext={() => moveTo(viewedDay.add(1, 'day').format('YYYY-MM-DD'))}
         action={
           <Button
-            disabled={!canCopy}
+            disabled={data.status !== 'ready'}
             onClick={() => void copyReport()}
           >
             마크다운 복사
@@ -261,8 +151,4 @@ export function TodayPage() {
       </FormDialog>
     </>
   );
-}
-
-function EmptyRow() {
-  return <p className="text-faint text-control-md px-3.5 py-2">없음</p>;
 }

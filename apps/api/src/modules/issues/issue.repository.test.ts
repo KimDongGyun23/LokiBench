@@ -401,6 +401,32 @@ describe('상태 변경 이력 읽기', () => {
   });
 });
 
+describe('하루의 상태 변경 이력 읽기', () => {
+  test('하루의 경계가 겹치지 않도록 시작 시각의 이력은 주고 끝 시각의 이력은 주지 않는다', async () => {
+    // Given: 범위는 2026-11-22 09:00부터 10:00 전까지 (UTC)
+    const issue = await createIssue();
+    await dataSource.query(
+      `INSERT INTO issue_events (issue_id, at, kind, payload) VALUES
+       (${issue.id}, '2026-11-22T10:00:00.000Z', 'STATUS', '{"from":"IN_REVIEW","to":"DONE"}'),
+       (${issue.id}, '2026-11-22T09:30:00.000Z', 'STATUS', '{"from":"IN_PROGRESS","to":"IN_REVIEW"}'),
+       (${issue.id}, '2026-11-22T09:00:00.000Z', 'STATUS', '{"from":"TODO","to":"IN_PROGRESS"}'),
+       (${issue.id}, '2026-11-22T08:59:59.999Z', 'STATUS', '{"from":"DONE","to":"TODO"}')`,
+    );
+
+    // When
+    const events = await repository.findStatusEventsBetween({
+      start: new Date('2026-11-22T09:00:00.000Z'),
+      end: new Date('2026-11-22T10:00:00.000Z'),
+    });
+
+    // Then: 만든 이력은 빠지고 시각 순서로 옴
+    expect(events.map(({ from, to }) => ({ from, to }))).toEqual([
+      { from: 'TODO', to: 'IN_PROGRESS' },
+      { from: 'IN_PROGRESS', to: 'IN_REVIEW' },
+    ]);
+  });
+});
+
 describe('프로젝트별 열린 이슈 수 읽기', () => {
   test('약속한 순서를 지키도록 행을 넣은 순서와 상관없이 프로젝트 id 오름차순으로 준다', async () => {
     // Given: 프로젝트 2의 이슈를 먼저 넣고 프로젝트 1의 이슈를 나중에 넣음

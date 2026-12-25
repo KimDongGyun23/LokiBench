@@ -1,6 +1,7 @@
 import type { Server } from 'node:net';
 
 import {
+  dailyIssueChangesSchema,
   errorResponseSchema,
   issueSchema,
   issueTrendsSchema,
@@ -567,6 +568,65 @@ describe('이슈 추이', () => {
     expect(trends.weeks.at(-1)?.closedCount).toBe(1);
     expect(trends.averageLeadDays).toBe(1);
   });
+});
+
+describe('하루 변화', () => {
+  // 서버와 같은 로컬 날짜로 오늘을 적음
+  function today(): string {
+    const now = new Date();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    return `${now.getFullYear()}-${month}-${day}`;
+  }
+
+  test('오늘 화면이 그날 한 일을 그리도록 오늘 만들어 진행하고 닫은 이슈를 목록별로 준다', async () => {
+    // Given
+    const project = await addProject('블로그');
+    const closed = await addIssue(project.id, '글 목록 페이지 나누기');
+    const progressed = await addIssue(project.id, '댓글 알림 메일');
+    await changeIssue(closed.id, { status: 'IN_PROGRESS' });
+    await changeIssue(closed.id, { status: 'DONE' });
+    await changeIssue(progressed.id, { status: 'IN_REVIEW' });
+
+    // When
+    const response = await request(server).get(`/api/issues/daily-changes?date=${today()}`);
+
+    // Then
+    expect(response.status).toBe(200);
+    expect(dailyIssueChangesSchema.parse(response.body)).toEqual({
+      closed: [{ issueId: closed.id, statuses: ['TODO', 'IN_PROGRESS', 'DONE'], leadDays: 1 }],
+      progressed: [{ issueId: progressed.id, statuses: ['TODO', 'IN_REVIEW'] }],
+      created: [
+        { issueId: closed.id, status: 'DONE' },
+        { issueId: progressed.id, status: 'IN_REVIEW' },
+      ],
+    });
+  });
+
+  test('다른 날의 일이 섞이지 않도록 아무 일도 없던 날은 빈 목록을 준다', async () => {
+    // Given
+    const project = await addProject('블로그');
+    await addIssue(project.id, '글 목록 페이지 나누기');
+
+    // When
+    const response = await request(server).get('/api/issues/daily-changes?date=2020-01-01');
+
+    // Then
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ closed: [], progressed: [], created: [] });
+  });
+
+  test.each(['', '?date=abc', '?date=2026-02-30'])(
+    '없는 날짜로 묻지 못하도록 날짜가 틀리면 VALIDATION으로 준다 (%s)',
+    async (query) => {
+      // When
+      const response = await request(server).get(`/api/issues/daily-changes${query}`);
+
+      // Then
+      expect(response.status).toBe(400);
+      expect(errorResponseSchema.parse(response.body).code).toBe('VALIDATION');
+    },
+  );
 });
 
 describe('이슈의 마일스톤', () => {

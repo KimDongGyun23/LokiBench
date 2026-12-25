@@ -1,7 +1,17 @@
-import { issueSchema, issueTrendsSchema, openIssueCountSchema } from '@lokibench/shared/contracts';
+import {
+  dailyIssueChangesSchema,
+  issueSchema,
+  issueTrendsSchema,
+  openIssueCountSchema,
+} from '@lokibench/shared/contracts';
 
 import { type IssueEntity, toIssueModel } from './issue.entity';
-import { toIssueResponse, toIssueTrendsResponse, toOpenIssueCountResponse } from './issue.response';
+import {
+  toDailyIssueChangesResponse,
+  toIssueResponse,
+  toIssueTrendsResponse,
+  toOpenIssueCountResponse,
+} from './issue.response';
 
 // DB에서 읽은 닫힌 이슈 행
 const CLOSED_ENTITY = {
@@ -84,5 +94,20 @@ describe('집계 응답 모양', () => {
     // Then
     expect(openIssueCountSchema.parse(count)).toEqual({ projectId: 2, count: 3 });
     expect(issueTrendsSchema.parse(response)).toEqual(trends);
+  });
+
+  test('하루 변화는 계약 모양 그대로 나간다', () => {
+    // Given
+    const changes = {
+      closed: [{ issueId: 1, statuses: ['IN_REVIEW' as const, 'DONE' as const], leadDays: 2 }],
+      progressed: [{ issueId: 2, statuses: ['TODO' as const, 'IN_PROGRESS' as const] }],
+      created: [{ issueId: 3, status: 'TODO' as const }],
+    };
+
+    // When
+    const response = toDailyIssueChangesResponse(changes);
+
+    // Then
+    expect(dailyIssueChangesSchema.parse(response)).toEqual(changes);
   });
 });

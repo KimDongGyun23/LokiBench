@@ -1,5 +1,7 @@
 import {
   createIssueRequestSchema,
+  type DailyIssueChanges as DailyIssueChangesResponse,
+  dailyIssueChangesQuerySchema,
   type Issue as IssueResponse,
   type IssueTrends as IssueTrendsResponse,
   listIssuesQuerySchema,
@@ -9,11 +11,17 @@ import {
 import { Body, Controller, Get, Param, ParseIntPipe, Patch, Post, Query } from '@nestjs/common';
 import { createZodDto } from 'nestjs-zod';
 
-import { toIssueResponse, toIssueTrendsResponse, toOpenIssueCountResponse } from './issue.response';
+import {
+  toDailyIssueChangesResponse,
+  toIssueResponse,
+  toIssueTrendsResponse,
+  toOpenIssueCountResponse,
+} from './issue.response';
 import { IssuesService } from './issues.service';
 
 // 전역 ZodValidationPipe가 계약 스키마로 본문과 쿼리를 검증하도록 DTO 클래스로 감쌈
 class CreateIssueDto extends createZodDto(createIssueRequestSchema) {}
+class DailyIssueChangesQueryDto extends createZodDto(dailyIssueChangesQuerySchema) {}
 class ListIssuesQueryDto extends createZodDto(listIssuesQuerySchema) {}
 class UpdateIssueDto extends createZodDto(updateIssueRequestSchema) {}
 
@@ -48,6 +56,15 @@ export class IssuesController {
   async getTrends(): Promise<IssueTrendsResponse> {
     const trends = await this.service.getTrends();
     return toIssueTrendsResponse(trends);
+  }
+
+  // 'open-counts'와 같은 까닭으로 :id보다 먼저 둠
+  @Get('daily-changes')
+  async getDailyChanges(
+    @Query() query: DailyIssueChangesQueryDto,
+  ): Promise<DailyIssueChangesResponse> {
+    const changes = await this.service.getDailyChanges(query.date);
+    return toDailyIssueChangesResponse(changes);
   }
 
   @Get(':id')

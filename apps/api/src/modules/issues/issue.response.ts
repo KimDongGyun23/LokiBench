@@ -1,10 +1,11 @@
 import type {
+  DailyIssueChanges as DailyIssueChangesResponse,
   Issue as IssueResponse,
   IssueTrends as IssueTrendsResponse,
   OpenIssueCount as OpenIssueCountResponse,
 } from '@lokibench/shared/contracts';
 
-import type { Issue, IssueTrends, OpenIssueCount } from './issue.model';
+import type { DailyIssueChanges, Issue, IssueTrends, OpenIssueCount } from './issue.model';
 
 /**
  * 도메인 이슈를 계약의 응답 모양으로 바꾼다.
@@ -60,5 +61,26 @@ export function toIssueTrendsResponse(trends: IssueTrends): IssueTrendsResponse 
     averageLeadDays: trends.averageLeadDays,
     dueComplianceRate: trends.dueComplianceRate,
     averageDwellDays: { ...trends.averageDwellDays },
+  };
+}
+
+/**
+ * 도메인의 하루 변화를 계약의 응답 모양으로 바꾼다.
+ *
+ * @param changes 도메인의 하루 변화
+ * @returns 응답에 그대로 실을 값
+ */
+export function toDailyIssueChangesResponse(changes: DailyIssueChanges): DailyIssueChangesResponse {
+  return {
+    closed: changes.closed.map(({ issueId, statuses, leadDays }) => ({
+      issueId,
+      statuses: [...statuses],
+      leadDays,
+    })),
+    progressed: changes.progressed.map(({ issueId, statuses }) => ({
+      issueId,
+      statuses: [...statuses],
+    })),
+    created: changes.created.map(({ issueId, status }) => ({ issueId, status })),
   };
 }

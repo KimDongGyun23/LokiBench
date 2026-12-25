@@ -24,6 +24,8 @@ interface PeriodStatCardsProps {
  */
 export function PeriodStatCards({ summary, previous, previousName }: PeriodStatCardsProps) {
   const { closedMilestoneTitles } = summary;
+  const closedMilestoneNames =
+    closedMilestoneTitles.length === 0 ? undefined : closedMilestoneTitles.join(', ');
 
   return (
     <div className="grid grid-cols-4 gap-2.5">
@@ -45,7 +47,8 @@ export function PeriodStatCards({ summary, previous, previousName }: PeriodStatC
       <StatCard
         label="닫은 마일스톤"
         value={String(closedMilestoneTitles.length)}
-        hint={closedMilestoneTitles.length === 0 ? '없음' : closedMilestoneTitles.join(', ')}
+        hint={closedMilestoneNames ?? '없음'}
+        hintTooltip={closedMilestoneNames}
       />
     </div>
   );

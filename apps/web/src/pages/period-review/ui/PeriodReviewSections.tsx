@@ -93,7 +93,12 @@ export function PeriodReviewSections({
                   project={project}
                   trailing={
                     <Tooltip content="현재 구간 체류일">
-                      <span className="text-coral font-semibold">{dwellDays}d</span>
+                      <span
+                        tabIndex={0}
+                        className="text-coral focus-visible:ring-ring rounded-sm font-semibold outline-none focus-visible:ring-3"
+                      >
+                        {dwellDays}d
+                      </span>
                     </Tooltip>
                   }
                   onOpen={onOpenIssue}

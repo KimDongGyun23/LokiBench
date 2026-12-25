@@ -342,6 +342,38 @@ describe('월간', () => {
   });
 });
 
+describe('키보드로 보는 설명', () => {
+  test('잘린 이름을 키보드로도 읽도록 닫은 마일스톤 이름에 포커스가 가면 전체 이름을 띄운다', async () => {
+    // Given
+    servePeriodReview({ issues: ISSUES, milestones: MILESTONES });
+    renderApp({ route: '/week' });
+    await findSection('닫은 이슈');
+
+    // When
+    act(() => {
+      getCard('닫은 마일스톤').getByText('책 상세 개편').focus();
+    });
+
+    // Then
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('책 상세 개편');
+  });
+
+  test('숫자의 뜻을 키보드로도 알 수 있도록 멈춘 이슈의 체류일에 포커스가 가면 설명을 띄운다', async () => {
+    // Given
+    servePeriodReview({ issues: ISSUES, milestones: MILESTONES });
+    renderApp({ route: '/week' });
+    const stalled = await findSection('7일 이상 멈춘 이슈');
+
+    // When
+    act(() => {
+      within(stalled).getByText('8d').focus();
+    });
+
+    // Then
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('현재 구간 체류일');
+  });
+});
+
 describe('주간과 월간 오가기', () => {
   test('화면을 열 때의 지금으로 보도록 주간을 열어 둔 채 달이 바뀐 뒤 월간으로 가면 새 달을 이번 달로 보인다', async () => {
     // Given

@@ -1,4 +1,4 @@
-import type { Issue } from '@lokibench/shared/contracts';
+import type { Issue } from '@/entities/issue/model/schema';
 
 import { getIssueDueCellDate } from './get-issue-due-cell-date';
 
@@ -13,8 +13,8 @@ function buildIssue(fields: Partial<Issue> & Pick<Issue, 'id'>): Issue {
     due: null,
     milestoneId: null,
     status: 'TODO',
-    statusChangedAt: '2026-11-01T03:00:00.000Z',
-    createdAt: '2026-11-01T03:00:00.000Z',
+    statusChangedAt: new Date('2026-11-01T03:00:00.000Z'),
+    createdAt: new Date('2026-11-01T03:00:00.000Z'),
     closedAt: null,
     ...fields,
   };
@@ -27,7 +27,7 @@ describe('마감 칸 날짜', () => {
       id: 1,
       due: '2026-12-20',
       status: 'DONE',
-      closedAt: '2026-11-02T15:30:00.000Z',
+      closedAt: new Date('2026-11-02T15:30:00.000Z'),
     });
 
     // Then

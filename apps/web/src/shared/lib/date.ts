@@ -7,7 +7,7 @@ import dayjs from 'dayjs';
 
 // 날짜 표기를 만들 때 넘기는 값
 interface FormatMonthDayParams {
-  // 날짜 문자열(YYYY-MM-DD)이나 시각
+  // 날짜는 문자열(YYYY-MM-DD), 시각은 Date
   date: string | Date;
   today: Date;
 }
@@ -18,7 +18,7 @@ interface FormatMonthDayParams {
  * - 올해면 M/D, 아니면 YYYY/M/D (올해는 로컬 날짜 기준)
  * - 시각을 주면 그 시각의 로컬 날짜를 쓴다 (UTC 날짜로 쓰면 자정 근처에 하루가 밀림)
  *
- * @param params.date 날짜 문자열 (YYYY-MM-DD) 또는 시각 (ISO 문자열, Date)
+ * @param params.date 날짜 문자열 (YYYY-MM-DD) 또는 시각 (Date)
  * @param params.today 오늘 (올해를 정함)
  * @returns 날짜 표기
  * @example

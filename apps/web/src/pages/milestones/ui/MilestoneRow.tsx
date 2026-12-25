@@ -1,9 +1,10 @@
-import type { Issue, Milestone } from '@lokibench/shared/contracts';
 import { Link2 } from 'lucide-react';
 import { Link } from 'react-router';
 
+import type { Issue } from '@/entities/issue/model/schema';
 import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
 import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
+import type { Milestone } from '@/entities/milestone/model/types';
 import { MilestoneDateText } from '@/entities/milestone/ui/MilestoneDateText';
 import { MilestoneProgress } from '@/entities/milestone/ui/MilestoneProgress';
 import { MilestoneCloseButton } from '@/features/close-milestone/ui/MilestoneCloseButton';

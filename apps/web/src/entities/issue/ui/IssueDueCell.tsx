@@ -1,8 +1,8 @@
-import type { Issue } from '@lokibench/shared/contracts';
 import { isIssueClosed } from '@lokibench/shared/domain';
 import { Check } from 'lucide-react';
 
 import { getIssueDueCellDate } from '@/entities/issue/lib/get-issue-due-cell-date';
+import type { Issue } from '@/entities/issue/model/schema';
 import { formatMonthDay } from '@/shared/lib/date';
 import { DdayText } from '@/shared/ui/DdayText';
 

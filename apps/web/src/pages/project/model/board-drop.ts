@@ -1,6 +1,8 @@
-import { type Issue, issueSchema } from '@lokibench/shared/contracts';
+import { issueSchema } from '@lokibench/shared/contracts';
 import { isIssueClosed } from '@lokibench/shared/domain';
 import type { z } from 'zod';
+
+import type { Issue } from '@/entities/issue/model/schema';
 
 // 열이 끌기 data로 싣는 놓을 자리 (상태와 레인의 마일스톤, 미지정 레인이면 null)
 export const dropTargetSchema = issueSchema.pick({ status: true, milestoneId: true });

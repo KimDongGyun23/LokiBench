@@ -1,4 +1,4 @@
-import type { Milestone } from '@lokibench/shared/contracts';
+import type { Milestone } from '@/entities/milestone/model/types';
 
 import { filterMilestones } from './filter-milestones';
 
@@ -14,7 +14,7 @@ function buildMilestone(fields: Pick<Milestone, 'id' | 'title'> & Partial<Milest
     solution: '',
     expectedEffect: '',
     memo: '',
-    createdAt: '2026-10-01T00:00:00.000Z',
+    createdAt: new Date('2026-10-01T00:00:00.000Z'),
     closedAt: null,
     ...fields,
   };
@@ -24,7 +24,11 @@ function buildMilestone(fields: Pick<Milestone, 'id' | 'title'> & Partial<Milest
 const MILESTONES: Milestone[] = [
   buildMilestone({ id: 7, title: '가계부 카테고리 정리' }),
   buildMilestone({ id: 8, title: '블로그 댓글 버그 수정' }),
-  buildMilestone({ id: 9, title: '독서 기록 검색', closedAt: '2026-10-20T00:00:00.000Z' }),
+  buildMilestone({
+    id: 9,
+    title: '독서 기록 검색',
+    closedAt: new Date('2026-10-20T00:00:00.000Z'),
+  }),
 ];
 
 describe('마일스톤 필터', () => {

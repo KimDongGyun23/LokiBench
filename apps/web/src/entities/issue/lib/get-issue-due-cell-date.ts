@@ -1,6 +1,7 @@
-import type { Issue } from '@lokibench/shared/contracts';
 import { isIssueClosed } from '@lokibench/shared/domain';
 import dayjs from 'dayjs';
+
+import type { Issue } from '@/entities/issue/model/schema';
 
 /**
  * 이슈의 마감 칸에 보일 날짜를 고른다.

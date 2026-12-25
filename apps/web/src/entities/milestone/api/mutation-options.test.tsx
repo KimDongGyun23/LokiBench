@@ -4,6 +4,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 
+import { toMilestone } from '@/entities/milestone/lib/to-milestone';
 import { createQueryClient } from '@/shared/api/query-client';
 import { server } from '@/test/server';
 
@@ -12,6 +13,13 @@ import { milestoneQueries } from './query-options';
 
 // 독서 기록 프로젝트
 const PROJECT_ID = 1;
+
+/**
+ * 서버가 준 값을 화면이 받은 모양으로 바꾼다. (시각이 Date)
+ */
+function received(items: Milestone[]) {
+  return items.map((item) => toMilestone(item));
+}
 
 const REVIEWS: Milestone = {
   id: 7,
@@ -88,7 +96,7 @@ describe('마일스톤 변경', () => {
 
     // Then
     await waitFor(() => {
-      expect(result.current.milestones.data).toEqual([REVIEWS, created]);
+      expect(result.current.milestones.data).toEqual(received([REVIEWS, created]));
     });
   });
 
@@ -108,7 +116,7 @@ describe('마일스톤 변경', () => {
 
     // Then
     await waitFor(() => {
-      expect(result.current.milestones.data).toEqual([closed]);
+      expect(result.current.milestones.data).toEqual(received([closed]));
     });
   });
 
@@ -127,7 +135,7 @@ describe('마일스톤 변경', () => {
 
     // Then
     await waitFor(() => {
-      expect(result.current.milestones.data).toEqual([]);
+      expect(result.current.milestones.data).toEqual(received([]));
     });
   });
 });

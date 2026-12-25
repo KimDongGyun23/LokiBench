@@ -1,8 +1,9 @@
-import type { Issue, Milestone } from '@lokibench/shared/contracts';
 import { CLOSED_ISSUE_STATUS, type IssueStatus } from '@lokibench/shared/domain';
 
+import type { Issue } from '@/entities/issue/model/schema';
 import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
 import { toMilestoneKey } from '@/entities/milestone/lib/milestone-key';
+import type { Milestone } from '@/entities/milestone/model/types';
 import type { MilestoneKey } from '@/entities/milestone/model/types';
 
 // 보드의 레인 하나
@@ -31,7 +32,7 @@ interface BuildBoardLanesParams {
  */
 function buildLane(key: MilestoneKey, milestone: Milestone | null, issues: Issue[]): BoardLane {
   const ordered = [...issues].sort(
-    (a, b) => a.statusChangedAt.localeCompare(b.statusChangedAt) || a.id - b.id,
+    (a, b) => a.statusChangedAt.getTime() - b.statusChangedAt.getTime() || a.id - b.id,
   );
   const columns: Record<IssueStatus, Issue[]> = {
     TODO: [],

@@ -1,8 +1,9 @@
 import { useDroppable } from '@dnd-kit/core';
-import { type Issue, issueSchema } from '@lokibench/shared/contracts';
+import { issueSchema } from '@lokibench/shared/contracts';
 import type { IssueStatus } from '@lokibench/shared/domain';
 
 import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
+import type { Issue } from '@/entities/issue/model/schema';
 import { toMilestoneKey } from '@/entities/milestone/lib/milestone-key';
 import { type DropTarget, type DropVerdict, judgeDrop } from '@/pages/project/model/board-drop';
 import { cn } from '@/shared/lib/cn';

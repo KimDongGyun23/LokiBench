@@ -6,8 +6,8 @@ import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { projectQueries } from '@/entities/project/api/query-options';
 import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
-import { countDueThisWeek } from '@/pages/dashboard/model/due-this-week';
-import { buildMilestoneProgressRows } from '@/pages/dashboard/model/milestone-progress';
+import { buildMilestoneProgressRows } from '@/pages/dashboard/model/build-milestone-progress-rows';
+import { countDueThisWeek } from '@/pages/dashboard/model/count-due-this-week';
 import type { OpenIssueRow, OpenIssueSort } from '@/pages/dashboard/model/open-issue-sort';
 import {
   readOpenIssueSort,

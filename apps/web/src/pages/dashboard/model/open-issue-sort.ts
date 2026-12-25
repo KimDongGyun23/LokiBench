@@ -1,6 +1,8 @@
-import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
 import { compareIssueStatus } from '@lokibench/shared/domain';
 
+import type { Issue } from '@/entities/issue/model/schema';
+import type { Milestone } from '@/entities/milestone/model/types';
+import type { Project } from '@/entities/project/model/types';
 import type { ColumnSort } from '@/shared/ui/SortableHeader';
 
 // 열린 이슈 표에서 정렬할 수 있는 열

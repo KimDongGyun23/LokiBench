@@ -1,6 +1,5 @@
-import type { Milestone } from '@lokibench/shared/contracts';
-
 import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
+import type { Milestone } from '@/entities/milestone/model/types';
 import { DdayText } from '@/shared/ui/DdayText';
 
 interface MilestoneDueDdayProps {

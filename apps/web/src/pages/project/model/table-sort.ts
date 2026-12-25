@@ -1,7 +1,7 @@
-import type { Issue } from '@lokibench/shared/contracts';
 import { compareIssueStatus } from '@lokibench/shared/domain';
 
 import { getIssueDueCellDate } from '@/entities/issue/lib/get-issue-due-cell-date';
+import type { Issue } from '@/entities/issue/model/schema';
 import type { ColumnSort } from '@/shared/ui/SortableHeader';
 
 // 테이블에서 정렬할 수 있는 열
@@ -19,7 +19,7 @@ const COMPARE_BY_COLUMN: Record<TableSortColumn, (a: Issue, b: Issue) => number>
   number: (a, b) => a.number - b.number,
   title: (a, b) => a.title.localeCompare(b.title, 'ko'),
   status: (a, b) => compareIssueStatus(a.status, b.status),
-  createdAt: (a, b) => a.createdAt.localeCompare(b.createdAt),
+  createdAt: (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
   due: (a, b) => (getIssueDueCellDate(a) ?? '').localeCompare(getIssueDueCellDate(b) ?? ''),
 };
 

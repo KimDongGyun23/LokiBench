@@ -1,8 +1,8 @@
-import type { Project } from '@lokibench/shared/contracts';
 import type { ProjectColor } from '@lokibench/shared/domain';
 import { useMutation } from '@tanstack/react-query';
 
 import { projectMutations } from '@/entities/project/api/mutation-options';
+import type { Project } from '@/entities/project/model/types';
 import { notify } from '@/shared/ui/toast/notify';
 
 import { ProjectEditRow } from './ProjectEditRow';

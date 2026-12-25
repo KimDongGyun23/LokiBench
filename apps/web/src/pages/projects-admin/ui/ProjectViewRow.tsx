@@ -1,6 +1,6 @@
-import type { Project } from '@lokibench/shared/contracts';
 import type { ProjectColor } from '@lokibench/shared/domain';
 
+import type { Project } from '@/entities/project/model/types';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { Button } from '@/shared/ui/Button';
 

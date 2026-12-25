@@ -3,7 +3,7 @@ import { ChevronRight, Plus } from 'lucide-react';
 import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
 import { MilestoneDueDday } from '@/entities/milestone/ui/MilestoneDueDday';
 import { MilestoneProgress } from '@/entities/milestone/ui/MilestoneProgress';
-import type { BoardLane } from '@/pages/project/model/board-lanes';
+import type { BoardLane } from '@/pages/project/model/build-board-lanes';
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
 

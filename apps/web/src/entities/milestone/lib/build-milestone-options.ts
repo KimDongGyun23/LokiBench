@@ -1,8 +1,7 @@
-import type { Milestone } from '@lokibench/shared/contracts';
-
 import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
 import { toMilestoneKey } from '@/entities/milestone/lib/milestone-key';
 import { NO_MILESTONE_LABEL } from '@/entities/milestone/model/constant';
+import type { Milestone } from '@/entities/milestone/model/types';
 import type { MilestoneKey } from '@/entities/milestone/model/types';
 import type { SelectOption } from '@/shared/ui/Select';
 

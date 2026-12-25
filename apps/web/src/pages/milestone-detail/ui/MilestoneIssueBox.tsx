@@ -1,10 +1,11 @@
-import type { Issue, Milestone } from '@lokibench/shared/contracts';
 import { isIssueClosed } from '@lokibench/shared/domain';
 import { useId, useState } from 'react';
 
+import type { Issue } from '@/entities/issue/model/schema';
 import { IssueNumber } from '@/entities/issue/ui/IssueNumber';
 import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
 import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
+import type { Milestone } from '@/entities/milestone/model/types';
 import { MilestoneProgress } from '@/entities/milestone/ui/MilestoneProgress';
 import { NewIssueForm } from '@/features/create-issue/ui/NewIssueForm';
 import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';

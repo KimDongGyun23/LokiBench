@@ -6,7 +6,7 @@ import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { NO_MILESTONE_LABEL } from '@/entities/milestone/model/constant';
 import type { MilestoneKey } from '@/entities/milestone/model/types';
-import { buildBoardLanes } from '@/pages/project/model/board-lanes';
+import { buildBoardLanes } from '@/pages/project/model/build-board-lanes';
 import { readCollapsedLanes, writeCollapsedLanes } from '@/pages/project/model/lane-collapse';
 import type { TableSort } from '@/pages/project/model/table-sort';
 import { readTableSort, writeTableSort } from '@/pages/project/model/table-sort-storage';

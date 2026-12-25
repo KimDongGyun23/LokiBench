@@ -6,7 +6,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import type { MilestoneKey } from '@/entities/milestone/model/types';
-import { buildBoardLanes } from '@/pages/project/model/board-lanes';
+import { buildBoardLanes } from '@/pages/project/model/build-board-lanes';
 import {
   readCollapsedLanes,
   readExpandLane,

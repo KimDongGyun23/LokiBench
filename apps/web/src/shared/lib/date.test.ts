@@ -17,9 +17,6 @@ describe('날짜 표기', () => {
     const justAfterMidnight = new Date(2026, 0, 5, 0, 30);
 
     expect(formatMonthDay({ date: justAfterMidnight, today: new Date(2026, 0, 5) })).toBe('1/5');
-    expect(
-      formatMonthDay({ date: justAfterMidnight.toISOString(), today: new Date(2026, 0, 5) }),
-    ).toBe('1/5');
   });
 });
 

@@ -1,4 +1,4 @@
-import type { Issue } from '@lokibench/shared/contracts';
+import type { Issue } from '@/entities/issue/model/schema';
 
 import { sortIssues, type TableSort } from './table-sort';
 
@@ -13,8 +13,8 @@ function buildIssue(fields: Partial<Issue> & Pick<Issue, 'id'>): Issue {
     due: null,
     milestoneId: null,
     status: 'TODO',
-    statusChangedAt: '2026-11-01T03:00:00.000Z',
-    createdAt: '2026-11-01T03:00:00.000Z',
+    statusChangedAt: new Date('2026-11-01T03:00:00.000Z'),
+    createdAt: new Date('2026-11-01T03:00:00.000Z'),
     closedAt: null,
     ...fields,
   };
@@ -29,14 +29,29 @@ function sortNumbers(issues: Issue[], sort: TableSort): number[] {
 
 describe('테이블 정렬', () => {
   const issues = [
-    buildIssue({ id: 3, title: '다', status: 'IN_REVIEW', createdAt: '2026-11-03T03:00:00.000Z' }),
-    buildIssue({ id: 1, title: '나', status: 'DONE', createdAt: '2026-11-02T03:00:00.000Z' }),
-    buildIssue({ id: 2, title: '가', status: 'TODO', createdAt: '2026-11-04T03:00:00.000Z' }),
+    buildIssue({
+      id: 3,
+      title: '다',
+      status: 'IN_REVIEW',
+      createdAt: new Date('2026-11-03T03:00:00.000Z'),
+    }),
+    buildIssue({
+      id: 1,
+      title: '나',
+      status: 'DONE',
+      createdAt: new Date('2026-11-02T03:00:00.000Z'),
+    }),
+    buildIssue({
+      id: 2,
+      title: '가',
+      status: 'TODO',
+      createdAt: new Date('2026-11-04T03:00:00.000Z'),
+    }),
     buildIssue({
       id: 4,
       title: '라',
       status: 'IN_PROGRESS',
-      createdAt: '2026-11-01T03:00:00.000Z',
+      createdAt: new Date('2026-11-01T03:00:00.000Z'),
     }),
   ];
 
@@ -68,7 +83,7 @@ describe('테이블 정렬', () => {
         id: 2,
         due: '2026-12-20',
         status: 'DONE',
-        closedAt: new Date(2026, 10, 3, 12).toISOString(),
+        closedAt: new Date(2026, 10, 3, 12),
       }),
     ];
 

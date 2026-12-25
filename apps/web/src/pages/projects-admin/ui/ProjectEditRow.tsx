@@ -1,11 +1,12 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type Project, projectNameSchema } from '@lokibench/shared/contracts';
+import { projectNameSchema } from '@lokibench/shared/contracts';
 import type { ProjectColor } from '@lokibench/shared/domain';
 import { useMutation } from '@tanstack/react-query';
 import { type KeyboardEvent, useId } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { projectMutations } from '@/entities/project/api/mutation-options';
+import type { Project } from '@/entities/project/model/types';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import {
   NAME_TAKEN_MESSAGE,

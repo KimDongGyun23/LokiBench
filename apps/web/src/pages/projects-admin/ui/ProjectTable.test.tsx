@@ -1,9 +1,9 @@
-import type { Project } from '@lokibench/shared/contracts';
 import { QueryClientProvider } from '@tanstack/react-query';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 
+import type { Project } from '@/entities/project/model/types';
 import { createQueryClient } from '@/shared/api/query-client';
 import { server } from '@/test/server';
 
@@ -14,10 +14,10 @@ const PROJECTS: Project[] = [
     id: 1,
     name: '독서 기록',
     color: 'indigo',
-    createdAt: '2026-10-01T00:00:00.000Z',
+    createdAt: new Date('2026-10-01T00:00:00.000Z'),
   },
-  { id: 2, name: '가계부', color: 'teal', createdAt: '2026-10-02T00:00:00.000Z' },
-  { id: 3, name: '블로그', color: 'rose', createdAt: '2026-10-03T00:00:00.000Z' },
+  { id: 2, name: '가계부', color: 'teal', createdAt: new Date('2026-10-02T00:00:00.000Z') },
+  { id: 3, name: '블로그', color: 'rose', createdAt: new Date('2026-10-03T00:00:00.000Z') },
 ];
 
 /**

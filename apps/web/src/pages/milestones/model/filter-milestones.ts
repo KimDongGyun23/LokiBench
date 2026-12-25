@@ -1,6 +1,5 @@
-import type { Milestone } from '@lokibench/shared/contracts';
-
 import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
+import type { Milestone } from '@/entities/milestone/model/types';
 
 // 마일스톤 관리 표의 필터 탭
 export type MilestoneFilter = 'all' | 'open' | 'closed';

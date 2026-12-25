@@ -7,13 +7,13 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import { type Issue, issueSchema } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 
 import { issueMutations } from '@/entities/issue/api/mutation-options';
 import { toIssueErrorMessage } from '@/entities/issue/lib/to-issue-error-message';
 import { ISSUE_ERROR_MESSAGES } from '@/entities/issue/model/constant';
+import { type Issue, issueModelSchema } from '@/entities/issue/model/schema';
 import { dropTargetSchema, judgeDrop } from '@/pages/project/model/board-drop';
 import { notify } from '@/shared/ui/toast/notify';
 
@@ -44,13 +44,13 @@ export function BoardDnd({ children }: BoardDndProps) {
   const { mutate: moveIssue } = useMutation(issueMutations.move());
 
   const handleDragStart = ({ active }: DragStartEvent) => {
-    const issue = issueSchema.safeParse(active.data.current);
+    const issue = issueModelSchema.safeParse(active.data.current);
     setDraggingIssue(issue.success ? issue.data : null);
   };
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     setDraggingIssue(null);
-    const issue = issueSchema.safeParse(active.data.current);
+    const issue = issueModelSchema.safeParse(active.data.current);
     const target = dropTargetSchema.safeParse(over?.data.current);
     if (!issue.success || !target.success) return;
 

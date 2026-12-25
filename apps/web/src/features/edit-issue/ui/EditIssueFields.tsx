@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
 import { isIssueClosed, ISSUE_STATUSES, ISSUE_TITLE_MAX_LENGTH } from '@lokibench/shared/domain';
 import { useMutation } from '@tanstack/react-query';
 import { Dialog } from 'radix-ui';
@@ -10,11 +9,17 @@ import { Link } from 'react-router';
 import { issueMutations } from '@/entities/issue/api/mutation-options';
 import { toIssueErrorMessage } from '@/entities/issue/lib/to-issue-error-message';
 import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
-import { editIssueFormSchema, type EditIssueFormValues } from '@/entities/issue/model/schema';
+import {
+  editIssueFormSchema,
+  type EditIssueFormValues,
+  type Issue,
+} from '@/entities/issue/model/schema';
 import { IssueNumber } from '@/entities/issue/ui/IssueNumber';
 import { buildMilestoneOptions } from '@/entities/milestone/lib/build-milestone-options';
 import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
 import { fromMilestoneKey, toMilestoneKey } from '@/entities/milestone/lib/milestone-key';
+import type { Milestone } from '@/entities/milestone/model/types';
+import type { Project } from '@/entities/project/model/types';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { isSaveKey } from '@/shared/lib/keyboard';
 import { Button } from '@/shared/ui/Button';

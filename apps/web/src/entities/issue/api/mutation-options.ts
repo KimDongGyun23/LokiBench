@@ -1,12 +1,10 @@
-import {
-  type CreateIssueRequest,
-  type Issue,
-  issueSchema,
-  type UpdateIssueRequest,
-} from '@lokibench/shared/contracts';
+import { type CreateIssueRequest, type UpdateIssueRequest } from '@lokibench/shared/contracts';
+import { issueSchema } from '@lokibench/shared/contracts';
 import { type MutationKey, mutationOptions, type QueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 
+import { toIssue } from '@/entities/issue/lib/to-issue';
+import type { Issue } from '@/entities/issue/model/schema';
 import { apiRequest } from '@/shared/api/api-client';
 
 import { issueQueries } from './query-options';
@@ -23,7 +21,7 @@ interface MoveIssueVariables {
   request: Pick<Issue, 'status' | 'milestoneId'>;
 }
 
-// 이동이 실패했을 때 돌아갈 카드 자리
+// 이동이 실패했을 때 돌아갈 카드 자리 (캐시에 다시 넣을 값이라 시각이 서버가 준 문자열 모양)
 const placeSchema = issueSchema.pick({ status: true, milestoneId: true, statusChangedAt: true });
 type Place = z.infer<typeof placeSchema>;
 
@@ -55,19 +53,26 @@ function findPendingMoves({ client, mutationKey, issueId }: FindPendingMovesPara
 export const issueMutations = {
   create: () =>
     mutationOptions({
-      mutationFn: (request: CreateIssueRequest) =>
-        apiRequest('/issues', issueSchema, { method: 'POST', body: JSON.stringify(request) }),
+      mutationFn: async (request: CreateIssueRequest) => {
+        const response = await apiRequest('/issues', issueSchema, {
+          method: 'POST',
+          body: JSON.stringify(request),
+        });
+        return toIssue(response);
+      },
       onSuccess: (_issue, _request, _onMutateResult, { client }) =>
         client.invalidateQueries({ queryKey: issueQueries.all() }),
     }),
 
   update: () =>
     mutationOptions({
-      mutationFn: ({ issueId, request }: UpdateIssueVariables) =>
-        apiRequest(`/issues/${issueId}`, issueSchema, {
+      mutationFn: async ({ issueId, request }: UpdateIssueVariables) => {
+        const response = await apiRequest(`/issues/${issueId}`, issueSchema, {
           method: 'PATCH',
           body: JSON.stringify(request),
-        }),
+        });
+        return toIssue(response);
+      },
       onSuccess: (_issue, _variables, _onMutateResult, { client }) =>
         client.invalidateQueries({ queryKey: issueQueries.all() }),
     }),
@@ -75,11 +80,13 @@ export const issueMutations = {
   move: () =>
     mutationOptions({
       mutationKey: [...issueQueries.all(), 'move'],
-      mutationFn: ({ issue, request }: MoveIssueVariables) =>
-        apiRequest(`/issues/${issue.id}`, issueSchema, {
+      mutationFn: async ({ issue, request }: MoveIssueVariables) => {
+        const response = await apiRequest(`/issues/${issue.id}`, issueSchema, {
           method: 'PATCH',
           body: JSON.stringify(request),
-        }),
+        });
+        return toIssue(response);
+      },
       // 옮긴 자리를 바로 그리고, 먼저 시작한 목록 받기가 예전 자리로 덮지 않게 멈춤
       onMutate: async (
         { issue, request },
@@ -89,7 +96,8 @@ export const issueMutations = {
         const earlierOriginal = findPendingMoves({ client, mutationKey, issueId: issue.id })
           .map((mutation) => moveContextSchema.safeParse(mutation.state.context).data?.original)
           .find((original) => original !== undefined);
-        const { status, milestoneId, statusChangedAt } = issue;
+        const { status, milestoneId } = issue;
+        const statusChangedAt = issue.statusChangedAt.toISOString();
         const original = earlierOriginal ?? { status, milestoneId, statusChangedAt };
 
         const { queryKey } = issueQueries.list(issue.projectId);
@@ -97,7 +105,7 @@ export const issueMutations = {
 
         // 상태가 바뀔 때만 바뀐 시각을 지금으로 바꿔 새 열 맨 아래에 그림 (레인만 옮기면 제자리)
         const movedAt =
-          issue.status === request.status ? issue.statusChangedAt : new Date().toISOString();
+          issue.status === request.status ? statusChangedAt : new Date().toISOString();
 
         client.setQueryData(queryKey, (issues) =>
           issues?.map((item) =>

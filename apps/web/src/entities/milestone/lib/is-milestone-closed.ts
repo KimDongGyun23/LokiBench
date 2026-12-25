@@ -1,4 +1,4 @@
-import type { Milestone } from '@lokibench/shared/contracts';
+import type { Milestone } from '@/entities/milestone/model/types';
 
 /**
  * 마일스톤이 닫혔는지 판단한다.

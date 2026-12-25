@@ -1,7 +1,7 @@
 import { useDraggable } from '@dnd-kit/core';
-import type { Issue } from '@lokibench/shared/contracts';
 import { isIssueClosed } from '@lokibench/shared/domain';
 
+import type { Issue } from '@/entities/issue/model/schema';
 import { IssueDueCell } from '@/entities/issue/ui/IssueDueCell';
 import { IssueNumber } from '@/entities/issue/ui/IssueNumber';
 import { cn } from '@/shared/lib/cn';

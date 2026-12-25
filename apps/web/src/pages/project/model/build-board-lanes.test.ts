@@ -1,6 +1,7 @@
-import type { Issue, Milestone } from '@lokibench/shared/contracts';
+import type { Issue } from '@/entities/issue/model/schema';
+import type { Milestone } from '@/entities/milestone/model/types';
 
-import { buildBoardLanes } from './board-lanes';
+import { buildBoardLanes } from './build-board-lanes';
 
 /**
  * 테스트용 마일스톤을 만든다. id, 마감, 만든 시각, 닫힌 시각만 정하고 나머지는 같은 값을 쓴다.
@@ -8,7 +9,7 @@ import { buildBoardLanes } from './board-lanes';
 function buildMilestone({
   id,
   due = null,
-  createdAt = '2026-11-01T00:00:00.000Z',
+  createdAt = new Date('2026-11-01T00:00:00.000Z'),
   closedAt = null,
 }: Pick<Milestone, 'id'> & Partial<Pick<Milestone, 'due' | 'createdAt' | 'closedAt'>>): Milestone {
   return {
@@ -33,7 +34,7 @@ function buildIssue({
   id,
   status = 'TODO',
   milestoneId = null,
-  statusChangedAt = '2026-11-01T00:00:00.000Z',
+  statusChangedAt = new Date('2026-11-01T00:00:00.000Z'),
 }: Pick<Issue, 'id'> & Partial<Pick<Issue, 'status' | 'milestoneId' | 'statusChangedAt'>>): Issue {
   return {
     id,
@@ -44,8 +45,8 @@ function buildIssue({
     milestoneId,
     status,
     statusChangedAt,
-    createdAt: '2026-11-01T00:00:00.000Z',
-    closedAt: status === 'DONE' ? '2026-11-02T00:00:00.000Z' : null,
+    createdAt: new Date('2026-11-01T00:00:00.000Z'),
+    closedAt: status === 'DONE' ? new Date('2026-11-02T00:00:00.000Z') : null,
   };
 }
 
@@ -70,7 +71,7 @@ describe('보드 레인 순서', () => {
     // Given
     const milestones = [
       buildMilestone({ id: 1 }),
-      buildMilestone({ id: 2, closedAt: '2026-11-20T00:00:00.000Z' }),
+      buildMilestone({ id: 2, closedAt: new Date('2026-11-20T00:00:00.000Z') }),
     ];
 
     // When
@@ -99,8 +100,8 @@ describe('닫힌 마일스톤까지 볼 때', () => {
     const milestones = [
       buildMilestone({ id: 2 }),
       buildMilestone({ id: 1, due: '2026-12-10' }),
-      buildMilestone({ id: 3, closedAt: '2026-11-20T00:00:00.000Z' }),
-      buildMilestone({ id: 4, closedAt: '2026-11-25T00:00:00.000Z' }),
+      buildMilestone({ id: 3, closedAt: new Date('2026-11-20T00:00:00.000Z') }),
+      buildMilestone({ id: 4, closedAt: new Date('2026-11-25T00:00:00.000Z') }),
     ];
     const issues = [buildIssue({ id: 1 })];
 
@@ -116,8 +117,8 @@ describe('보드 레인 안 열', () => {
   test('그 상태로 들어온 순서가 보이도록 열 안은 상태가 바뀐 시각 순으로 놓는다', () => {
     // Given
     const issues = [
-      buildIssue({ id: 1, statusChangedAt: '2026-11-03T00:00:00.000Z' }),
-      buildIssue({ id: 2, statusChangedAt: '2026-11-02T00:00:00.000Z' }),
+      buildIssue({ id: 1, statusChangedAt: new Date('2026-11-03T00:00:00.000Z') }),
+      buildIssue({ id: 2, statusChangedAt: new Date('2026-11-02T00:00:00.000Z') }),
     ];
 
     // When

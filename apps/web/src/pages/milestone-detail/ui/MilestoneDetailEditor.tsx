@@ -1,8 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  type Issue,
-  type Milestone,
-  type Project,
   type UpdateMilestoneRequest,
   updateMilestoneRequestSchema,
 } from '@lokibench/shared/contracts';
@@ -10,9 +7,12 @@ import { useMutation } from '@tanstack/react-query';
 import { type KeyboardEvent, useEffect } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 
+import type { Issue } from '@/entities/issue/model/schema';
 import { milestoneMutations } from '@/entities/milestone/api/mutation-options';
+import type { Milestone } from '@/entities/milestone/model/types';
 import { MilestoneDateBox } from '@/entities/milestone/ui/MilestoneDateBox';
 import { MilestoneEditorFields } from '@/entities/milestone/ui/MilestoneEditorFields';
+import type { Project } from '@/entities/project/model/types';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { ApiError } from '@/shared/api/api-client';
 import { formatMonthDay } from '@/shared/lib/date';
@@ -155,8 +155,8 @@ export function MilestoneDetailEditor({
               )}
             </div>
             <MilestoneDateBox
-              createdAt={new Date(createdAt)}
-              closedAt={closedAt === null ? undefined : new Date(closedAt)}
+              createdAt={createdAt}
+              closedAt={closedAt ?? undefined}
             />
             <MilestoneIssueBox
               milestone={milestone}

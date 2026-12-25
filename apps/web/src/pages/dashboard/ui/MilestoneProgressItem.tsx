@@ -5,7 +5,7 @@ import { toMilestoneKey } from '@/entities/milestone/lib/milestone-key';
 import { MilestoneDueDday } from '@/entities/milestone/ui/MilestoneDueDday';
 import { MilestoneProgress } from '@/entities/milestone/ui/MilestoneProgress';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
-import type { MilestoneProgressRow } from '@/pages/dashboard/model/milestone-progress';
+import type { MilestoneProgressRow } from '@/pages/dashboard/model/build-milestone-progress-rows';
 import { Tooltip } from '@/shared/ui/Tooltip';
 
 interface MilestoneProgressItemProps {

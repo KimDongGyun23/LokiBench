@@ -1,7 +1,7 @@
 import { type ReactNode, useId } from 'react';
 
 import { NO_MILESTONE_LABEL } from '@/entities/milestone/model/constant';
-import type { BoardLane as BoardLaneModel } from '@/pages/project/model/board-lanes';
+import type { BoardLane as BoardLaneModel } from '@/pages/project/model/build-board-lanes';
 import { cn } from '@/shared/lib/cn';
 
 import { BoardLaneHeader } from './BoardLaneHeader';

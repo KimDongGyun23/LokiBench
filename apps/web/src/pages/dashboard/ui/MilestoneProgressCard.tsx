@@ -1,6 +1,6 @@
 import { useId } from 'react';
 
-import type { MilestoneProgressRow } from '@/pages/dashboard/model/milestone-progress';
+import type { MilestoneProgressRow } from '@/pages/dashboard/model/build-milestone-progress-rows';
 
 import { MilestoneProgressItem } from './MilestoneProgressItem';
 

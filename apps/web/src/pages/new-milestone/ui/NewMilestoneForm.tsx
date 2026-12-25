@@ -1,7 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  type Milestone,
-  type Project,
   type UpdateMilestoneRequest,
   updateMilestoneRequestSchema,
 } from '@lokibench/shared/contracts';
@@ -12,8 +10,10 @@ import { useNavigate } from 'react-router';
 
 import { milestoneMutations } from '@/entities/milestone/api/mutation-options';
 import { DEFAULT_MILESTONE_FORM_VALUES } from '@/entities/milestone/model/constant';
+import type { Milestone } from '@/entities/milestone/model/types';
 import { MilestoneDateBox } from '@/entities/milestone/ui/MilestoneDateBox';
 import { MilestoneEditorFields } from '@/entities/milestone/ui/MilestoneEditorFields';
+import type { Project } from '@/entities/project/model/types';
 import { ProjectSelect } from '@/entities/project/ui/ProjectSelect';
 import { ApiError } from '@/shared/api/api-client';
 import { isSaveKey } from '@/shared/lib/keyboard';

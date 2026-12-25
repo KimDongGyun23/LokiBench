@@ -1,5 +1,4 @@
-import type { Issue } from '@lokibench/shared/contracts';
-
+import type { Issue } from '@/entities/issue/model/schema';
 import { sortIssues, type TableSort } from '@/pages/project/model/table-sort';
 import { SortableHeader } from '@/shared/ui/SortableHeader';
 

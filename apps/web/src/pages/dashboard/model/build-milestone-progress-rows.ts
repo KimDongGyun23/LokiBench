@@ -1,7 +1,8 @@
-import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
-
+import type { Issue } from '@/entities/issue/model/schema';
 import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
 import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
+import type { Milestone } from '@/entities/milestone/model/types';
+import type { Project } from '@/entities/project/model/types';
 
 // 진행률 카드의 한 줄
 export interface MilestoneProgressRow {

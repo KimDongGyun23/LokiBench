@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 import type { ReactNode } from 'react';
 import { z } from 'zod';
 
+import { toIssue } from '@/entities/issue/lib/to-issue';
 import { createQueryClient } from '@/shared/api/query-client';
 import { createResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';
@@ -27,6 +28,16 @@ const ISSUE: Issue = {
   createdAt: '2026-11-01T00:00:00.000Z',
   closedAt: null,
 };
+
+/**
+ * 서버가 준 값을 화면이 받은 모양으로 바꾼다. (시각이 Date)
+ */
+function received(items: Issue[]) {
+  return items.map((item) => toIssue(item));
+}
+
+// 화면이 받은 뒤의 같은 이슈 (시각이 Date)
+const CARD = toIssue(ISSUE);
 
 // 서버가 들고 있는 이슈
 let serverIssues: Issue[] = [];
@@ -82,7 +93,7 @@ describe('이슈 변경', () => {
 
     // Then
     await waitFor(() => {
-      expect(result.current.issues.data).toEqual([started]);
+      expect(result.current.issues.data).toEqual(received([started]));
     });
   });
 });
@@ -112,7 +123,7 @@ describe('보드 이동', () => {
     // When
     act(() => {
       result.current.move.mutate({
-        issue: ISSUE,
+        issue: CARD,
         request: { status: 'IN_PROGRESS', milestoneId: 7 },
       });
     });
@@ -142,14 +153,16 @@ describe('보드 이동', () => {
     // When
     act(() => {
       result.current.move.mutate({
-        issue: ISSUE,
+        issue: CARD,
         request: { status: 'IN_PROGRESS', milestoneId: null },
       });
     });
 
     // Then
     await waitFor(() => {
-      expect(result.current.issues.data?.[0]?.statusChangedAt).toBe('2026-12-06T03:00:00.000Z');
+      expect(result.current.issues.data?.[0]?.statusChangedAt).toEqual(
+        new Date('2026-12-06T03:00:00.000Z'),
+      );
     });
     moveGate.release();
   });
@@ -167,7 +180,7 @@ describe('보드 이동', () => {
     // When
     act(() => {
       result.current.move.mutate({
-        issue: ISSUE,
+        issue: CARD,
         request: { status: 'TODO', milestoneId: 7 },
       });
     });
@@ -176,7 +189,7 @@ describe('보드 이동', () => {
     await waitFor(() => {
       expect(result.current.issues.data?.[0]?.milestoneId).toBe(7);
     });
-    expect(result.current.issues.data?.[0]?.statusChangedAt).toBe(ISSUE.statusChangedAt);
+    expect(result.current.issues.data?.[0]?.statusChangedAt).toEqual(CARD.statusChangedAt);
     moveGate.release();
   });
 
@@ -195,7 +208,7 @@ describe('보드 이동', () => {
     // When
     act(() => {
       result.current.move.mutate({
-        issue: ISSUE,
+        issue: CARD,
         request: { status: 'IN_PROGRESS', milestoneId: null },
       });
     });
@@ -204,7 +217,7 @@ describe('보드 이동', () => {
     });
 
     // Then
-    expect(result.current.issues.data).toEqual([ISSUE]);
+    expect(result.current.issues.data).toEqual(received([ISSUE]));
   });
 
   test('서버가 응답하지 않아 다시 받기도 실패해도 저장되지 않은 자리가 남지 않도록 옮긴 카드만 원래 자리로 돌린다', async () => {
@@ -220,7 +233,7 @@ describe('보드 이동', () => {
     // When
     act(() => {
       result.current.move.mutate({
-        issue: ISSUE,
+        issue: CARD,
         request: { status: 'IN_PROGRESS', milestoneId: 3 },
       });
     });
@@ -232,7 +245,7 @@ describe('보드 이동', () => {
     });
 
     // Then
-    expect(result.current.issues.data).toEqual([ISSUE, otherIssue]);
+    expect(result.current.issues.data).toEqual(received([ISSUE, otherIssue]));
   });
 
   test('옮긴 카드가 예전 자리로 튀지 않도록 옮기기 전에 시작한 목록 다시 받기의 응답을 버린다', async () => {
@@ -256,7 +269,7 @@ describe('보드 이동', () => {
     // When: 옮긴 뒤 다시 받기의 응답이 옮기기 응답보다 먼저 옴
     act(() => {
       result.current.move.mutate({
-        issue: ISSUE,
+        issue: CARD,
         request: { status: 'IN_PROGRESS', milestoneId: null },
       });
     });
@@ -292,11 +305,11 @@ describe('보드 이동', () => {
     const { result, queryClient } = await renderIssueHooks();
     act(() => {
       result.current.move.mutate({
-        issue: ISSUE,
+        issue: CARD,
         request: { status: 'IN_PROGRESS', milestoneId: null },
       });
       result.current.move.mutate({
-        issue: second,
+        issue: toIssue(second),
         request: { status: 'IN_PROGRESS', milestoneId: null },
       });
     });
@@ -329,7 +342,7 @@ describe('보드 이동', () => {
     server.use(http.get('/api/issues', () => HttpResponse.error()));
     act(() => {
       result.current.move.mutate({
-        issue: ISSUE,
+        issue: CARD,
         request: { status: 'IN_PROGRESS', milestoneId: null },
       });
     });
@@ -365,7 +378,7 @@ describe('보드 이동', () => {
 
     // Then: 서버가 아는 처음 자리로 돌아감
     await waitFor(() => {
-      expect(result.current.issues.data?.[0]).toEqual(ISSUE);
+      expect(result.current.issues.data?.[0]).toEqual(CARD);
     });
   });
 });

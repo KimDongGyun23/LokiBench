@@ -1,7 +1,7 @@
-import type { Milestone } from '@lokibench/shared/contracts';
 import dayjs from 'dayjs';
 import { useId } from 'react';
 
+import type { Milestone } from '@/entities/milestone/model/types';
 import { MilestoneDateText } from '@/entities/milestone/ui/MilestoneDateText';
 
 interface DateRowProps {

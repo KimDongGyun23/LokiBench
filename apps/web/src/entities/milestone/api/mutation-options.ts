@@ -1,11 +1,12 @@
 import {
   type CreateMilestoneRequest,
-  milestoneSchema,
   type UpdateMilestoneRequest,
 } from '@lokibench/shared/contracts';
+import { milestoneSchema } from '@lokibench/shared/contracts';
 import { mutationOptions } from '@tanstack/react-query';
 import { z } from 'zod';
 
+import { toMilestone } from '@/entities/milestone/lib/to-milestone';
 import { apiRequest } from '@/shared/api/api-client';
 
 import { milestoneQueries } from './query-options';
@@ -20,38 +21,50 @@ interface UpdateMilestoneVariables {
 export const milestoneMutations = {
   create: () =>
     mutationOptions({
-      mutationFn: (request: CreateMilestoneRequest) =>
-        apiRequest('/milestones', milestoneSchema, {
+      mutationFn: async (request: CreateMilestoneRequest) => {
+        const response = await apiRequest('/milestones', milestoneSchema, {
           method: 'POST',
           body: JSON.stringify(request),
-        }),
+        });
+        return toMilestone(response);
+      },
       onSuccess: (_milestone, _request, _onMutateResult, { client }) =>
         client.invalidateQueries({ queryKey: milestoneQueries.lists() }),
     }),
 
   update: () =>
     mutationOptions({
-      mutationFn: ({ milestoneId, request }: UpdateMilestoneVariables) =>
-        apiRequest(`/milestones/${milestoneId}`, milestoneSchema, {
+      mutationFn: async ({ milestoneId, request }: UpdateMilestoneVariables) => {
+        const response = await apiRequest(`/milestones/${milestoneId}`, milestoneSchema, {
           method: 'PUT',
           body: JSON.stringify(request),
-        }),
+        });
+        return toMilestone(response);
+      },
       onSuccess: (_milestone, _variables, _onMutateResult, { client }) =>
         client.invalidateQueries({ queryKey: milestoneQueries.all() }),
     }),
 
   close: () =>
     mutationOptions({
-      mutationFn: (milestoneId: number) =>
-        apiRequest(`/milestones/${milestoneId}/close`, milestoneSchema, { method: 'POST' }),
+      mutationFn: async (milestoneId: number) => {
+        const response = await apiRequest(`/milestones/${milestoneId}/close`, milestoneSchema, {
+          method: 'POST',
+        });
+        return toMilestone(response);
+      },
       onSuccess: (_milestone, _milestoneId, _onMutateResult, { client }) =>
         client.invalidateQueries({ queryKey: milestoneQueries.all() }),
     }),
 
   reopen: () =>
     mutationOptions({
-      mutationFn: (milestoneId: number) =>
-        apiRequest(`/milestones/${milestoneId}/reopen`, milestoneSchema, { method: 'POST' }),
+      mutationFn: async (milestoneId: number) => {
+        const response = await apiRequest(`/milestones/${milestoneId}/reopen`, milestoneSchema, {
+          method: 'POST',
+        });
+        return toMilestone(response);
+      },
       onSuccess: (_milestone, _milestoneId, _onMutateResult, { client }) =>
         client.invalidateQueries({ queryKey: milestoneQueries.all() }),
     }),

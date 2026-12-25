@@ -1,10 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type Project, projectNameSchema } from '@lokibench/shared/contracts';
+import { projectNameSchema } from '@lokibench/shared/contracts';
 import { useMutation } from '@tanstack/react-query';
 import { useId } from 'react';
 import { useForm } from 'react-hook-form';
 
 import { projectMutations } from '@/entities/project/api/mutation-options';
+import type { Project } from '@/entities/project/model/types';
 import {
   NAME_TAKEN_MESSAGE,
   projectNameFormSchema,

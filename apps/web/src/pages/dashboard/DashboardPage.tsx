@@ -17,11 +17,11 @@ import { Button } from '@/shared/ui/Button';
 import { FormDialog } from '@/shared/ui/FormDialog';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
+import { StatCard } from '@/shared/ui/StatCard';
 import { TopBar } from '@/shared/ui/TopBar';
 
 import { MilestoneProgressCard } from './ui/MilestoneProgressCard';
 import { OpenIssueTable } from './ui/OpenIssueTable';
-import { StatCard } from './ui/StatCard';
 import { TrendSection } from './ui/TrendSection';
 
 interface DashboardSectionProps {

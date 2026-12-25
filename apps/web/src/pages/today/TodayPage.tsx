@@ -11,22 +11,25 @@ import { buildDailyReportMarkdown } from '@/pages/today/model/build-daily-report
 import { buildTodayRows, type TodayRow } from '@/pages/today/model/build-today-rows';
 import { pickDueByTomorrow } from '@/pages/today/model/pick-due-by-tomorrow';
 import { readViewedDate } from '@/pages/today/model/read-viewed-date';
+import { copyText } from '@/shared/lib/copy-text';
 import { dayjs } from '@/shared/lib/dayjs';
 import { Button } from '@/shared/ui/Button';
+import { CountedSection } from '@/shared/ui/CountedSection';
 import { DdayText } from '@/shared/ui/DdayText';
 import { FormDialog } from '@/shared/ui/FormDialog';
 import { PageNotice } from '@/shared/ui/PageNotice';
+import { PeriodToolbar } from '@/shared/ui/PeriodToolbar';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
-import { notify } from '@/shared/ui/toast/notify';
 import { TopBar } from '@/shared/ui/TopBar';
 
-import { DateToolbar } from './ui/DateToolbar';
 import { MemoField } from './ui/MemoField';
 import { TodayRowItem } from './ui/TodayRowItem';
-import { TodaySection } from './ui/TodaySection';
 
 // 주소에서 보는 날짜를 담는 이름
 const DATE_PARAM = 'date';
+
+// 요일 한 글자 (dayjs의 day()와 같은 순서, 일요일이 0)
+const WEEKDAY_LABELS = ['일', '월', '화', '수', '목', '금', '토'];
 
 /**
  * 오늘 화면. 하루 동안 닫은 이슈, 진행한 이슈, 새로 생긴 이슈와 곧 마감인 이슈를 보인다.
@@ -43,6 +46,7 @@ export function TodayPage() {
   const [today, setToday] = useState(() => dayjs().format('YYYY-MM-DD'));
   const date = readViewedDate({ value: dateParam, today: dayjs(today).toDate() });
   const isToday = date === today;
+  const viewedDay = dayjs(date);
 
   const changesQuery = useQuery(issueQueries.dailyChanges(date));
   const issuesQuery = useQuery(issueQueries.listAll());
@@ -86,19 +90,14 @@ export function TodayPage() {
 
     const { closed, progressed } = buildTodayRows({ changes, issues, projects, milestones });
     const memoDraft = memoDraftRef.current;
-    const markdown = buildDailyReportMarkdown({
-      date,
-      closed,
-      progressed,
-      memo: memoDraft?.date === date ? memoDraft.text : memo.text,
-    });
-
-    try {
-      await navigator.clipboard.writeText(markdown);
-      notify.success('클립보드에 복사했습니다');
-    } catch {
-      notify.error('복사하지 못했습니다');
-    }
+    await copyText(
+      buildDailyReportMarkdown({
+        date,
+        closed,
+        progressed,
+        memo: memoDraft?.date === date ? memoDraft.text : memo.text,
+      }),
+    );
   };
 
   let content: ReactNode;
@@ -164,26 +163,26 @@ export function TodayPage() {
 
     content = (
       <div className="flex flex-col gap-6 px-7 pt-5 pb-10">
-        <TodaySection
+        <CountedSection
           title="닫음"
           count={rows.closed.length}
         >
           {renderRows(rows.closed)}
-        </TodaySection>
-        <TodaySection
+        </CountedSection>
+        <CountedSection
           title="진행"
           count={rows.progressed.length}
         >
           {renderRows(rows.progressed)}
-        </TodaySection>
-        <TodaySection
+        </CountedSection>
+        <CountedSection
           title="새로 생김"
           count={rows.created.length}
         >
           {renderRows(rows.created)}
-        </TodaySection>
+        </CountedSection>
         {isToday && (
-          <TodaySection
+          <CountedSection
             title="내일까지 마감"
             count={dueRows.length}
           >
@@ -201,9 +200,9 @@ export function TodayPage() {
                 ))}
               </ul>
             )}
-          </TodaySection>
+          </CountedSection>
         )}
-        <TodaySection title="메모">
+        <CountedSection title="메모">
           <MemoField
             key={date}
             date={date}
@@ -212,7 +211,7 @@ export function TodayPage() {
               memoDraftRef.current = { date, text };
             }}
           />
-        </TodaySection>
+        </CountedSection>
       </div>
     );
   }
@@ -232,10 +231,13 @@ export function TodayPage() {
   return (
     <>
       <TopBar title="오늘" />
-      <DateToolbar
-        date={date}
-        isToday={isToday}
-        onMove={moveTo}
+      <PeriodToolbar
+        label={`${viewedDay.format('M월 D일')} (${WEEKDAY_LABELS[viewedDay.day()]})`}
+        previousLabel="← 어제"
+        nextLabel="내일 →"
+        isLatest={isToday}
+        onPrevious={() => moveTo(viewedDay.subtract(1, 'day').format('YYYY-MM-DD'))}
+        onNext={() => moveTo(viewedDay.add(1, 'day').format('YYYY-MM-DD'))}
         action={
           <Button
             disabled={!canCopy}

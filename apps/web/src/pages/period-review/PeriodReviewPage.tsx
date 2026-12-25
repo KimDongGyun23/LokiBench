@@ -1,33 +1,24 @@
-import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { issueQueries } from '@/entities/issue/api/query-options';
-import { milestoneQueries } from '@/entities/milestone/api/query-options';
-import { projectQueries } from '@/entities/project/api/query-options';
 import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
 import { buildPeriodReportMarkdown } from '@/pages/period-review/model/build-period-report-markdown';
-import { pickStalledIssues } from '@/pages/period-review/model/pick-stalled-issues';
 import {
   readReviewPeriod,
   type ReviewPeriod,
   type ReviewUnit,
   shiftReviewPeriod,
 } from '@/pages/period-review/model/review-period';
-import { summarizePeriod } from '@/pages/period-review/model/summarize-period';
+import { usePeriodReviewData } from '@/pages/period-review/model/usePeriodReviewData';
 import { copyText } from '@/shared/lib/copy-text';
-import { formatMonthDay } from '@/shared/lib/date';
 import { Button } from '@/shared/ui/Button';
-import { CountedSection } from '@/shared/ui/CountedSection';
 import { FormDialog } from '@/shared/ui/FormDialog';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { PeriodToolbar } from '@/shared/ui/PeriodToolbar';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
-import { Tooltip } from '@/shared/ui/Tooltip';
 import { TopBar } from '@/shared/ui/TopBar';
 
-import { PeriodStatCards } from './ui/PeriodStatCards';
-import { ReviewIssueRow } from './ui/ReviewIssueRow';
+import { PeriodReviewSections } from './ui/PeriodReviewSections';
 
 // 주소에서 보는 기간을 담는 이름
 const DATE_PARAM = 'date';
@@ -88,10 +79,11 @@ export function PeriodReviewPage({ unit }: PeriodReviewPageProps) {
   const isLatest = period.start === latestStart;
   const previousPeriod = shiftReviewPeriod({ unit, period, step: -1, today: now });
 
-  const issuesQuery = useQuery(issueQueries.listAll());
-  const milestonesQuery = useQuery(milestoneQueries.listAll());
-  const projectsQuery = useQuery(projectQueries.list());
-  const queries = [issuesQuery, milestonesQuery, projectsQuery];
+  const data = usePeriodReviewData({
+    period,
+    previousPeriod,
+    stalledAt: unit === 'week' && isLatest ? now : null,
+  });
   const [editingIssueId, setEditingIssueId] = useState<number | null>(null);
 
   // 지금 기간을 볼 때는 주소에 날짜를 두지 않음
@@ -101,24 +93,8 @@ export function PeriodReviewPage({ unit }: PeriodReviewPageProps) {
 
   const hasStaleDateParam = dateParam !== null && (dateParam !== period.start || isLatest);
 
-  // 받지 못한 목록만 다시 받음
-  const retry = () => {
-    for (const query of queries) {
-      if (query.isError) void query.refetch();
-    }
-  };
-
-  const { data: issues } = issuesQuery;
-  const { data: milestones } = milestonesQuery;
-  const { data: projects } = projectsQuery;
-  const summary =
-    issues !== undefined && milestones !== undefined && projects !== undefined
-      ? summarizePeriod({ period, issues, milestones, projects })
-      : undefined;
-
   let content: ReactNode;
-  // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
-  if (queries.some((query) => query.data === undefined && query.isError)) {
+  if (data.status === 'error') {
     content = (
       <PageNotice
         title={copy.failureTitle}
@@ -126,20 +102,15 @@ export function PeriodReviewPage({ unit }: PeriodReviewPageProps) {
         action={
           <Button
             variant="primary"
-            disabled={queries.some((query) => query.isFetching)}
-            onClick={retry}
+            disabled={data.isRetrying}
+            onClick={data.retry}
           >
             다시 시도
           </Button>
         }
       />
     );
-  } else if (
-    summary === undefined ||
-    issues === undefined ||
-    milestones === undefined ||
-    projects === undefined
-  ) {
+  } else if (data.status === 'pending') {
     content = (
       <Skeleton
         label={copy.loadingLabel}
@@ -151,67 +122,16 @@ export function PeriodReviewPage({ unit }: PeriodReviewPageProps) {
       </Skeleton>
     );
   } else {
-    const stalledRows =
-      unit === 'week' && isLatest ? pickStalledIssues({ issues, projects, now }) : null;
-
     content = (
-      <div className="flex flex-col gap-6 px-7 pt-5 pb-10">
-        <PeriodStatCards
-          summary={summary}
-          previous={summarizePeriod({ period: previousPeriod, issues, milestones, projects })}
-          previousName={copy.previousName}
-        />
-        <CountedSection
-          title="닫은 이슈"
-          count={summary.closedCount}
-        >
-          {summary.closedRows.length === 0 ? (
-            <EmptyRow />
-          ) : (
-            <ul className="flex flex-col gap-1">
-              {summary.closedRows.map(({ issue, project, leadDays, closedAt }) => (
-                <ReviewIssueRow
-                  key={issue.id}
-                  issue={issue}
-                  project={project}
-                  trailing={
-                    unit === 'week'
-                      ? `총 ${leadDays}d`
-                      : `총 ${leadDays}d, ${formatMonthDay({ date: closedAt, today: now })} 닫힘`
-                  }
-                  onOpen={setEditingIssueId}
-                />
-              ))}
-            </ul>
-          )}
-        </CountedSection>
-        {stalledRows !== null && (
-          <CountedSection
-            title="7일 이상 멈춘 이슈"
-            count={stalledRows.length}
-          >
-            {stalledRows.length === 0 ? (
-              <EmptyRow />
-            ) : (
-              <ul className="flex flex-col gap-1">
-                {stalledRows.map(({ issue, project, dwellDays }) => (
-                  <ReviewIssueRow
-                    key={issue.id}
-                    issue={issue}
-                    project={project}
-                    trailing={
-                      <Tooltip content="현재 구간 체류일">
-                        <span className="text-coral font-semibold">{dwellDays}d</span>
-                      </Tooltip>
-                    }
-                    onOpen={setEditingIssueId}
-                  />
-                ))}
-              </ul>
-            )}
-          </CountedSection>
-        )}
-      </div>
+      <PeriodReviewSections
+        unit={unit}
+        summary={data.summary}
+        previous={data.previous}
+        previousName={copy.previousName}
+        stalledRows={data.stalledRows}
+        today={now}
+        onOpenIssue={setEditingIssueId}
+      />
     );
   }
 
@@ -240,10 +160,10 @@ export function PeriodReviewPage({ unit }: PeriodReviewPageProps) {
         onNext={() => moveTo(shiftReviewPeriod({ unit, period, step: 1, today: now }))}
         action={
           <Button
-            disabled={summary === undefined}
+            disabled={data.status !== 'ready'}
             onClick={() => {
-              if (summary !== undefined) {
-                void copyText(buildPeriodReportMarkdown({ unit, period, summary }));
+              if (data.status === 'ready') {
+                void copyText(buildPeriodReportMarkdown({ unit, period, summary: data.summary }));
               }
             }}
           >
@@ -265,8 +185,4 @@ export function PeriodReviewPage({ unit }: PeriodReviewPageProps) {
       </FormDialog>
     </>
   );
-}
-
-function EmptyRow() {
-  return <p className="text-faint text-control-md px-3.5 py-2">없음</p>;
 }

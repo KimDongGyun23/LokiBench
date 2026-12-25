@@ -1,4 +1,4 @@
-import dayjs from 'dayjs';
+import dayjs, { type Dayjs } from 'dayjs';
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Popover } from 'radix-ui';
 import { type KeyboardEvent, useRef, useState } from 'react';
@@ -23,12 +23,6 @@ const DAY_STEP: Partial<Record<string, number>> = {
   ArrowDown: 7,
 };
 
-// 달력이 보여 주는 달 (month는 0이 1월)
-interface ViewMonth {
-  year: number;
-  month: number;
-}
-
 interface DatePickerProps {
   // 스크린 리더가 읽는 이름이자 달력 창의 이름
   label: string;
@@ -48,30 +42,14 @@ interface DatePickerProps {
  *
  * - 한 달을 옮겼는데 그 달에 같은 날이 없으면 그 달의 마지막 날로 간다
  */
-function moveByKey(date: Date, key: string): Date | null {
-  const day = dayjs(date);
+function moveByKey(day: Dayjs, key: string): Dayjs | null {
   const step = DAY_STEP[key];
-  if (step !== undefined) return day.add(step, 'day').toDate();
-  if (key === 'PageUp') return day.subtract(1, 'month').toDate();
-  if (key === 'PageDown') return day.add(1, 'month').toDate();
-  if (key === 'Home') return day.startOf('week').toDate();
-  if (key === 'End') return day.endOf('week').startOf('day').toDate();
+  if (step !== undefined) return day.add(step, 'day');
+  if (key === 'PageUp') return day.subtract(1, 'month');
+  if (key === 'PageDown') return day.add(1, 'month');
+  if (key === 'Home') return day.startOf('week');
+  if (key === 'End') return day.endOf('week');
   return null;
-}
-
-/**
- * 달력에 그릴 42칸의 날짜를 만든다. 첫 칸은 그 달 1일이 있는 주의 일요일이다.
- */
-function buildMonthGrid({ year, month }: ViewMonth): Date[] {
-  const start = dayjs(new Date(year, month, 1)).startOf('week');
-  return Array.from({ length: CALENDAR_CELLS }, (_, index) => start.add(index, 'day').toDate());
-}
-
-/**
- * 날짜가 든 달을 돌려준다.
- */
-function toViewMonth(date: Date): ViewMonth {
-  return { year: date.getFullYear(), month: date.getMonth() };
 }
 
 /**
@@ -105,14 +83,15 @@ export function DatePicker({
   describedBy,
 }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [view, setView] = useState<ViewMonth>(() => toViewMonth(today));
+  // 달력이 보여 주는 달 (그 달의 1일)
+  const [view, setView] = useState(() => dayjs(today).startOf('month'));
 
   // 키보드 위치 (Tab으로 들어오면 이 날에 포커스가 감)
-  const [active, setActive] = useState<Date>(today);
+  const [active, setActive] = useState(() => dayjs(today));
   const gridRef = useRef<HTMLDivElement>(null);
 
   const todayKey = dayjs(today).format('YYYY-MM-DD');
-  const activeKey = dayjs(active).format('YYYY-MM-DD');
+  const activeKey = active.format('YYYY-MM-DD');
 
   // 그 날의 칸으로 포커스를 옮김
   const focusDay = (key: string) => {
@@ -122,9 +101,9 @@ export function DatePicker({
   // 열 때는 값이 있으면 그 달, 없으면 오늘의 달에서 시작함
   const handleOpenChange = (open: boolean) => {
     if (open) {
-      const start = value === null ? today : dayjs(value).toDate();
+      const start = dayjs(value ?? today);
       setActive(start);
-      setView(toViewMonth(start));
+      setView(start.startOf('month'));
     }
     setIsOpen(open);
   };
@@ -137,7 +116,7 @@ export function DatePicker({
 
   // 이전 달, 다음 달로 넘김 (키보드 위치는 그대로 둠)
   const shiftView = (months: number) => {
-    setView(({ year, month }) => toViewMonth(new Date(year, month + months, 1)));
+    setView((current) => current.add(months, 'month'));
   };
 
   // 달력 안의 키를 처리함
@@ -163,9 +142,9 @@ export function DatePicker({
     // 다른 달로 넘어가면 그 칸이 그려진 뒤에야 포커스를 줄 수 있으므로 바로 그림
     flushSync(() => {
       setActive(next);
-      setView(toViewMonth(next));
+      setView(next.startOf('month'));
     });
-    focusDay(dayjs(next).format('YYYY-MM-DD'));
+    focusDay(next.format('YYYY-MM-DD'));
   };
 
   // 펼친 동안 ESC가 바깥(이슈 폼 등)까지 올라가지 않게 막음 (닫는 일은 radix가 먼저 함)
@@ -173,12 +152,12 @@ export function DatePicker({
     if (event.key === 'Escape') event.stopPropagation();
   };
 
-  const days = buildMonthGrid(view);
+  // 첫 칸은 그 달 1일이 있는 주의 일요일
+  const gridStart = view.startOf('week');
+  const days = Array.from({ length: CALENDAR_CELLS }, (_, index) => gridStart.add(index, 'day'));
   // 키보드 위치가 보이는 달에 없으면 그 달 1일로 들어오게 함
-  const isActiveVisible = days.some((day) => dayjs(day).isSame(active, 'day'));
-  const tabStopKey = isActiveVisible
-    ? activeKey
-    : dayjs(new Date(view.year, view.month, 1)).format('YYYY-MM-DD');
+  const isActiveVisible = days.some((day) => day.isSame(active, 'day'));
+  const tabStopKey = isActiveVisible ? activeKey : view.format('YYYY-MM-DD');
 
   return (
     <Popover.Root
@@ -224,9 +203,7 @@ export function DatePicker({
             >
               <ChevronLeft className="size-3.5" />
             </button>
-            <b className="text-[13px] font-semibold">
-              {view.year}년 {view.month + 1}월
-            </b>
+            <b className="text-[13px] font-semibold">{view.format('YYYY년 M월')}</b>
             <button
               type="button"
               aria-label="다음 달"
@@ -257,9 +234,9 @@ export function DatePicker({
             className="grid grid-cols-7 gap-0.5"
           >
             {days.map((day) => {
-              const key = dayjs(day).format('YYYY-MM-DD');
+              const key = day.format('YYYY-MM-DD');
               const isSelected = key === value;
-              const isOutside = day.getMonth() !== view.month;
+              const isOutside = !day.isSame(view, 'month');
 
               return (
                 <button
@@ -267,7 +244,7 @@ export function DatePicker({
                   type="button"
                   data-date={key}
                   tabIndex={key === tabStopKey ? 0 : -1}
-                  aria-label={`${day.getFullYear()}년 ${day.getMonth() + 1}월 ${day.getDate()}일`}
+                  aria-label={day.format('YYYY년 M월 D일')}
                   aria-pressed={isSelected}
                   aria-current={key === todayKey ? 'date' : undefined}
                   onClick={() => choose(key)}
@@ -280,7 +257,7 @@ export function DatePicker({
                       'bg-primary text-primary-fg hover:bg-primary focus-visible:bg-primary font-semibold',
                   )}
                 >
-                  {day.getDate()}
+                  {day.date()}
                 </button>
               );
             })}

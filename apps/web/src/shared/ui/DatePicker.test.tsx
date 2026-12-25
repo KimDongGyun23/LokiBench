@@ -235,6 +235,41 @@ describe('날짜 선택: 달력', () => {
     expect(onChange).toHaveBeenCalledWith('2026-12-06');
   });
 
+  test.each([
+    { key: '{Home}', value: '2026-11-25', expected: '2026-11-22', reason: '주의 처음(일요일)' },
+    { key: '{End}', value: '2026-11-25', expected: '2026-11-28', reason: '주의 끝(토요일)' },
+    { key: '{PageUp}', value: '2026-11-25', expected: '2026-10-25', reason: '한 달 전 같은 날' },
+    { key: '{PageDown}', value: '2026-11-25', expected: '2026-12-25', reason: '한 달 뒤 같은 날' },
+    {
+      key: '{PageDown}',
+      value: '2026-01-31',
+      expected: '2026-02-28',
+      reason: '그 날이 없는 달의 마지막 날',
+    },
+  ])(
+    '멀리 있는 날도 키보드로 빨리 가도록 $value에서 $key는 $reason로 옮긴다',
+    async ({ key, value, expected }) => {
+      // Given
+      const user = userEvent.setup();
+      const onChange = vi.fn();
+      render(
+        <DatePicker
+          label="마감"
+          value={value}
+          onChange={onChange}
+          today={TODAY}
+        />,
+      );
+      await openCalendar(user);
+
+      // When
+      await user.keyboard(`${key}{Enter}`);
+
+      // Then
+      expect(onChange).toHaveBeenCalledWith(expected);
+    },
+  );
+
   test('보이는 칸과 다른 날이 골라지지 않도록 달을 넘긴 뒤 Enter는 포커스가 있는 날을 고른다', async () => {
     // Given: 오늘은 11월 28일, 다음 달로 넘기고 Tab으로 날짜 칸에 들어감
     const user = userEvent.setup();

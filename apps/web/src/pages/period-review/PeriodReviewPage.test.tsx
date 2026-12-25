@@ -579,4 +579,52 @@ describe('받는 동안과 받지 못했을 때', () => {
       expect(await findSection('닫은 이슈')).toBeInTheDocument();
     },
   );
+
+  test.each(['/api/milestones', '/api/projects'])(
+    '닫은 마일스톤이나 프로젝트 없이 세지 않도록 다른 목록(%s)을 받지 못해도 안내를 보이고 다시 시도하면 그린다',
+    async (path) => {
+      // Given
+      const user = userEvent.setup();
+      let isDown = true;
+      servePeriodReview({ issues: ISSUES, milestones: MILESTONES });
+      server.use(
+        http.get(path, () =>
+          isDown
+            ? HttpResponse.error()
+            : HttpResponse.json(path === '/api/projects' ? PROJECTS : MILESTONES),
+        ),
+      );
+      renderApp({ route: '/week' });
+      // 프로젝트 목록을 받지 못하면 사이드바에도 같은 버튼이 생기므로 본문 안에서 찾음
+      const main = within(screen.getByRole('main'));
+      expect(await main.findByText('주간을 불러오지 못했습니다')).toBeInTheDocument();
+      expect(screen.queryByRole('region', { name: '닫은 이슈' })).not.toBeInTheDocument();
+
+      // When
+      isDown = false;
+      await user.click(main.getByRole('button', { name: '다시 시도' }));
+
+      // Then
+      expect(await findSection('닫은 이슈')).toHaveTextContent('닫은 이슈 2');
+    },
+  );
+
+  test('보던 숫자를 잃지 않도록 받은 목록은 다시 받기가 실패해도 그대로 둔다', async () => {
+    // Given
+    servePeriodReview({ issues: ISSUES, milestones: MILESTONES });
+    const { queryClient } = renderApp({ route: '/week' });
+    expect(await findSection('닫은 이슈')).toHaveTextContent('닫은 이슈 2');
+    server.use(http.get('/api/issues', () => HttpResponse.error()));
+
+    // When
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: ['issues'] });
+      // 조회 캐시는 바뀐 상태를 다음 틱에 묶어 알리므로 화면이 다시 그려질 때까지 한 틱 기다림
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    // Then
+    expect(await findSection('닫은 이슈')).toHaveTextContent('닫은 이슈 2');
+    expect(screen.queryByText('주간을 불러오지 못했습니다')).not.toBeInTheDocument();
+  });
 });

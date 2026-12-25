@@ -1,7 +1,7 @@
 import type { OpenIssueStatus } from '@lokibench/shared/domain';
 
 import type { ClosedIssue, OpenIssue } from './issue.model';
-import { applyIssueUpdate, assertIssueFitsMilestone } from './issue.rules';
+import { applyIssueUpdate, assertIssueFitsMilestone, buildNewIssue } from './issue.rules';
 
 const CREATED_AT = new Date('2026-11-20T09:00:00.000Z');
 const CLOSED_AT = new Date('2026-11-21T09:00:00.000Z');
@@ -27,6 +27,32 @@ function openIssue(status: OpenIssueStatus = 'TODO'): OpenIssue {
 function closedIssue(): ClosedIssue {
   return { ...openIssue(), status: 'DONE', statusChangedAt: CLOSED_AT, closedAt: CLOSED_AT };
 }
+
+describe('새 이슈', () => {
+  test('새 이슈는 할 일 상태의 열린 이슈이고 만든 시각과 상태가 바뀐 시각이 같다', () => {
+    // Given
+    const now = new Date('2026-12-25T03:00:00.000Z');
+
+    // When
+    const issue = buildNewIssue({
+      input: { projectId: 2, title: '예산 정하기', due: '2026-12-31', milestoneId: 7, now },
+      number: 12,
+    });
+
+    // Then
+    expect(issue).toEqual({
+      projectId: 2,
+      number: 12,
+      title: '예산 정하기',
+      due: '2026-12-31',
+      milestoneId: 7,
+      status: 'TODO',
+      statusChangedAt: now,
+      createdAt: now,
+      closedAt: null,
+    });
+  });
+});
 
 describe('상태 이동', () => {
   test('보드에서 열을 건너뛰어 옮길 수 있도록 열린 이슈는 인접하지 않은 상태로도 옮긴다', () => {

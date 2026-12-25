@@ -65,6 +65,9 @@ export interface CreateIssueInput {
   now: Date;
 }
 
+// 저장 전의 새 이슈 (id는 저장할 때 정해짐)
+export type NewIssue = Omit<OpenIssue, 'id'>;
+
 // service가 repository에 이슈 수정을 맡길 때 넘기는 값
 export interface UpdateIssueInput {
   id: number;

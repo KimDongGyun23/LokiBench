@@ -1,9 +1,51 @@
-import { CLOSED_ISSUE_STATUS, type IssueStatus } from '@lokibench/shared/domain';
+import {
+  CLOSED_ISSUE_STATUS,
+  INITIAL_ISSUE_STATUS,
+  isIssueClosed,
+  type IssueStatus,
+} from '@lokibench/shared/domain';
 
 import { DomainError } from '@/errors/domain-error';
 import type { MilestoneGuard } from '@/modules/milestones/milestone.model';
 
-import type { Issue, IssueChanges, NewStatusEvent } from './issue.model';
+import type {
+  CreateIssueInput,
+  Issue,
+  IssueChanges,
+  NewIssue,
+  NewStatusEvent,
+} from './issue.model';
+
+// 새 이슈를 만들 때 넘기는 값
+interface BuildNewIssueParams {
+  input: CreateIssueInput;
+  // 저장소가 트랜잭션 안에서 매긴 전역 번호
+  number: number;
+}
+
+/**
+ * 만들기 요청으로 저장 전의 새 이슈를 정한다.
+ *
+ * - 새 이슈는 할 일 상태의 열린 이슈이고, 만든 시각과 상태가 바뀐 시각은 요청 시각이다
+ *
+ * @param params.input 만들기 요청
+ * @param params.number 매긴 이슈 번호
+ * @returns 저장 전의 새 이슈
+ */
+export function buildNewIssue({ input, number }: BuildNewIssueParams): NewIssue {
+  const { projectId, title, due, milestoneId, now } = input;
+  return {
+    projectId,
+    number,
+    title,
+    due,
+    milestoneId,
+    status: INITIAL_ISSUE_STATUS,
+    statusChangedAt: now,
+    createdAt: now,
+    closedAt: null,
+  };
+}
 
 // 수정 요청을 이슈에 적용한 결과
 export type IssueUpdateResult =
@@ -36,7 +78,7 @@ export function applyIssueUpdate(
   const isContentChanged =
     title !== issue.title || due !== issue.due || milestoneId !== issue.milestoneId;
   const isStatusChanged = status !== issue.status;
-  const isClosed = issue.status === CLOSED_ISSUE_STATUS;
+  const isClosed = isIssueClosed(issue);
 
   // 닫힌 이슈는 제목, 마감, 마일스톤을 바꿀 수 없음
   if (isClosed && isContentChanged) throw new DomainError('ISSUE_CLOSED');
@@ -82,7 +124,7 @@ export function assertIssueFitsMilestone({ issue, guard }: IssueMilestoneFit): v
   if (guard.projectId !== issue.projectId) throw new DomainError('MILESTONE_PROJECT_MISMATCH');
 
   // 닫힌 마일스톤에는 열린 이슈를 둘 수 없음
-  if (guard.isClosed && issue.status !== CLOSED_ISSUE_STATUS) {
+  if (guard.isClosed && !isIssueClosed(issue)) {
     throw new DomainError('MILESTONE_CLOSED');
   }
 }

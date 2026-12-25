@@ -1,4 +1,4 @@
-import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/domain';
+import { isIssueClosed } from '@lokibench/shared/domain';
 import type { EntityManager } from 'typeorm';
 
 import { IssueEntity } from './issue.entity';
@@ -32,8 +32,6 @@ export async function readMilestoneIssueSummary({
 
   return {
     issueCount: issues.length,
-    openIssueNumbers: issues
-      .filter(({ status }) => status !== CLOSED_ISSUE_STATUS)
-      .map(({ number }) => number),
+    openIssueNumbers: issues.filter((issue) => !isIssueClosed(issue)).map(({ number }) => number),
   };
 }

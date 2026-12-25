@@ -8,9 +8,11 @@ import { readMilestoneGuard } from '@/modules/milestones/milestone.reader';
 
 import { IssueEntity } from './issue.entity';
 import {
+  toCreatedEventEntity,
   toIssueEntityUpdate,
   toIssueEventModel,
   toIssueModel,
+  toNewIssueEntity,
   toOpenIssueCountModel,
   toStatusEventEntity,
 } from './issue.mapper';
@@ -23,7 +25,7 @@ import type {
   UpdateIssueInput,
 } from './issue.model';
 import { IssueRepository } from './issue.repository';
-import { applyIssueUpdate, assertIssueFitsMilestone } from './issue.rules';
+import { applyIssueUpdate, assertIssueFitsMilestone, buildNewIssue } from './issue.rules';
 import { IssueCounterEntity } from './issue-counter.entity';
 import { IssueEventEntity } from './issue-event.entity';
 
@@ -60,26 +62,14 @@ export class TypeOrmIssueRepository extends IssueRepository {
       });
 
       const number = await this.incrementIssueCounter(manager);
-      const at = input.now.toISOString();
+      const newIssue = buildNewIssue({ input, number });
 
-      const issue = manager.create(IssueEntity, {
-        projectId: input.projectId,
-        number,
-        title: input.title,
-        due: input.due,
-        milestoneId: input.milestoneId,
-        status: INITIAL_ISSUE_STATUS,
-        statusChangedAt: at,
-        createdAt: at,
-        closedAt: null,
-      });
+      const issue = manager.create(IssueEntity, toNewIssueEntity(newIssue));
       await manager.save(issue);
-      await manager.insert(IssueEventEntity, {
-        issueId: issue.id,
-        at,
-        kind: 'CREATED',
-        payload: null,
-      });
+      await manager.insert(
+        IssueEventEntity,
+        toCreatedEventEntity({ issueId: issue.id, at: newIssue.createdAt }),
+      );
 
       return toIssueModel(issue);
     };

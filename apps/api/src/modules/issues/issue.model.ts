@@ -105,3 +105,22 @@ export interface IssueTrends {
   dueComplianceRate: number | null;
   averageDwellDays: Record<OpenIssueStatus, number>;
 }
+
+// 그날 상태가 바뀐 이슈 한 줄 (statuses는 그날 거쳐 온 상태, 첫 칸이 첫 상태, 끝 칸이 끝 상태)
+export interface DailyStatusChange {
+  issueId: number;
+  statuses: IssueStatus[];
+}
+
+// 하루 동안 이슈에 일어난 일 (목록마다 화면에 그릴 순서)
+export interface DailyIssueChanges {
+  closed: (DailyStatusChange & { leadDays: number })[];
+  progressed: DailyStatusChange[];
+  created: { issueId: number; status: IssueStatus }[];
+}
+
+// 하루의 시작(포함)과 끝(제외)
+export interface DayRange {
+  start: Date;
+  end: Date;
+}

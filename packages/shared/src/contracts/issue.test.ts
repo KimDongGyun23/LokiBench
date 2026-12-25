@@ -1,5 +1,7 @@
 import {
   createIssueRequestSchema,
+  dailyIssueChangesQuerySchema,
+  dailyIssueChangesSchema,
   issueTitleSchema,
   listIssuesQuerySchema,
   updateIssueRequestSchema,
@@ -88,5 +90,42 @@ describe('이슈의 마일스톤 칸', () => {
 
   test('마일스톤에서 빼는 것도 수정이므로 milestoneId null만 보내도 받는다', () => {
     expect(updateIssueRequestSchema.parse({ milestoneId: null })).toEqual({ milestoneId: null });
+  });
+});
+
+describe('하루 변화 조회', () => {
+  test('없는 날짜로 묻지 못하도록 달력에 없는 날짜와 날짜가 아닌 글자는 거부한다', () => {
+    expect(dailyIssueChangesQuerySchema.safeParse({ date: '2026-02-30' }).success).toBe(false);
+    expect(dailyIssueChangesQuerySchema.safeParse({ date: 'abc' }).success).toBe(false);
+    expect(dailyIssueChangesQuerySchema.safeParse({}).success).toBe(false);
+    expect(dailyIssueChangesQuerySchema.parse({ date: '2026-10-25' })).toEqual({
+      date: '2026-10-25',
+    });
+  });
+
+  test('변화를 글자로 적을 수 있도록 거쳐 온 상태는 두 칸 이상이어야 한다', () => {
+    const changes = { closed: [], progressed: [{ issueId: 1, statuses: ['TODO'] }], created: [] };
+
+    expect(dailyIssueChangesSchema.safeParse(changes).success).toBe(false);
+  });
+
+  test('처리일은 최소 1일이므로 0일은 거부한다', () => {
+    const changes = {
+      closed: [{ issueId: 1, statuses: ['IN_REVIEW', 'DONE'], leadDays: 0 }],
+      progressed: [],
+      created: [],
+    };
+
+    expect(dailyIssueChangesSchema.safeParse(changes).success).toBe(false);
+  });
+
+  test('닫음, 진행, 새로 생김 세 목록을 받는다', () => {
+    const changes = {
+      closed: [{ issueId: 1, statuses: ['IN_REVIEW', 'DONE'], leadDays: 1 }],
+      progressed: [{ issueId: 2, statuses: ['TODO', 'IN_PROGRESS'] }],
+      created: [{ issueId: 3, status: 'TODO' }],
+    };
+
+    expect(dailyIssueChangesSchema.parse(changes)).toEqual(changes);
   });
 });

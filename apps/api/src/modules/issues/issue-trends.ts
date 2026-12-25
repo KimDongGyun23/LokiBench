@@ -1,4 +1,8 @@
-import { CLOSED_ISSUE_STATUS, type OpenIssueStatus } from '@lokibench/shared/domain';
+import {
+  calculateLeadDays,
+  CLOSED_ISSUE_STATUS,
+  type OpenIssueStatus,
+} from '@lokibench/shared/domain';
 
 import { dayjs } from '@/utils/dayjs';
 
@@ -75,8 +79,7 @@ export function summarizeIssueTrends({
 
     if (issue.closedAt === null || !isInRange(issue.closedAt)) continue;
     findWeek(issue.closedAt).closedCount += 1;
-    const elapsedMs = issue.closedAt.getTime() - issue.createdAt.getTime();
-    leadDays.push(Math.max(1, Math.round(elapsedMs / DAY_MS)));
+    leadDays.push(calculateLeadDays({ createdAt: issue.createdAt, closedAt: issue.closedAt }));
     if (issue.due !== null) dueResults.push(toLocalDate(issue.closedAt) <= issue.due);
   }
 

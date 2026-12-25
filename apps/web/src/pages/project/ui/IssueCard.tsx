@@ -1,10 +1,10 @@
 import { useDraggable } from '@dnd-kit/core';
 import type { Issue } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/domain';
+import { isIssueClosed } from '@lokibench/shared/domain';
 
+import { IssueDueCell } from '@/entities/issue/ui/IssueDueCell';
+import { IssueNumber } from '@/entities/issue/ui/IssueNumber';
 import { cn } from '@/shared/lib/cn';
-import { formatDday } from '@/shared/lib/date';
-import { DDAY_TONE_CLASS } from '@/shared/ui/dday-tone.constant';
 
 // 카드와 끄는 카드 모양이 함께 쓰는 틀
 const CARD_CLASS =
@@ -15,19 +15,15 @@ interface IssueCardContentProps {
 }
 
 /**
- * 카드 안의 제목과 번호, 마감 D-n을 그린다.
+ * 카드 안의 제목과 번호, 마감 칸(열린 이슈는 D-n, 닫힌 이슈는 닫은 날)을 그린다.
  */
-function IssueCardContent({ issue: { number, title, due } }: IssueCardContentProps) {
-  const dday = due === null ? null : formatDday({ due, today: new Date() });
-
+function IssueCardContent({ issue }: IssueCardContentProps) {
   return (
     <>
-      <span className="line-clamp-2 text-[12.5px] leading-snug font-medium">{title}</span>
+      <span className="line-clamp-2 text-[12.5px] leading-snug font-medium">{issue.title}</span>
       <span className="text-muted-fg flex items-center justify-between gap-2.5 text-[10.5px]">
-        <span className="font-mono tabular-nums">#{number}</span>
-        {dday && (
-          <span className={cn('tabular-nums', DDAY_TONE_CLASS[dday.tone])}>{dday.label}</span>
-        )}
+        <IssueNumber number={issue.number} />
+        <IssueDueCell issue={issue} />
       </span>
     </>
   );
@@ -41,8 +37,8 @@ interface IssueCardProps {
 /**
  * 보드 열 안의 이슈 카드 하나를 그린다.
  *
- * - 1행은 제목(2줄 넘으면 말줄임), 2행은 번호와 마감 D-n (마감이 있을 때만)
- * - 끝난 이슈는 흐리게 보인다
+ * - 1행은 제목(2줄 넘으면 말줄임), 2행은 번호와 마감 칸 (열린 이슈는 마감이 있을 때 D-n, 닫힌 이슈는 체크와 닫은 날)
+ * - 닫힌 이슈는 흐리게 보인다
  * - 끌 수 있고, 끄는 동안 원래 자리는 점선과 반투명으로 남는다 (끌기로 끝난 누름은 클릭이 아님)
  *
  * @param props.issue 그릴 이슈
@@ -64,7 +60,7 @@ export function IssueCard({ issue, onOpen }: IssueCardProps) {
       className={cn(
         CARD_CLASS,
         'hover:bg-raised cursor-pointer touch-none',
-        issue.status === CLOSED_ISSUE_STATUS && 'opacity-55',
+        isIssueClosed(issue) && 'opacity-55',
         isDragging && 'border-dashed opacity-45',
       )}
     >

@@ -3,7 +3,7 @@ import type { OpenIssueStatus } from '@lokibench/shared/domain';
 
 import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
 
-// 체류일을 보일 상태 (끝난 Done은 머무는 단계가 아님)
+// 체류일을 보일 상태 (닫힌 Done은 머무는 단계가 아님)
 const DWELL_STATUSES: OpenIssueStatus[] = ['TODO', 'IN_PROGRESS', 'IN_REVIEW'];
 
 interface DwellChartProps {

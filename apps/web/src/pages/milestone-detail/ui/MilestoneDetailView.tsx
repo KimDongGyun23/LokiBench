@@ -1,5 +1,6 @@
 import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
 
+import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
 import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import { MilestoneCloseButton } from '@/features/close-milestone/ui/MilestoneCloseButton';
@@ -53,7 +54,7 @@ export function MilestoneDetailView({
   const summary = issues && summarizeMilestoneIssues({ issues, milestoneId: id });
   const openIssueNumbers = summary?.openIssueNumbers ?? [];
   const issueCount = summary?.totalCount ?? 0;
-  const isClosed = closedAt !== null;
+  const isClosed = isMilestoneClosed(milestone);
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_280px] items-start gap-8 px-7 pt-2.5 pb-10">

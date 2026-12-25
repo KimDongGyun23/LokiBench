@@ -12,13 +12,9 @@ import { useMutation } from '@tanstack/react-query';
 import { type ReactNode, useState } from 'react';
 
 import { issueMutations } from '@/entities/issue/api/mutation-options';
+import { toIssueErrorMessage } from '@/entities/issue/lib/to-issue-error-message';
 import { ISSUE_ERROR_MESSAGES } from '@/entities/issue/model/constant';
-import {
-  CLOSED_LANE_CHANGE_MESSAGE,
-  dropTargetSchema,
-  judgeDrop,
-} from '@/pages/project/model/board-drop';
-import { ApiError } from '@/shared/api/api-client';
+import { dropTargetSchema, judgeDrop } from '@/pages/project/model/board-drop';
 import { notify } from '@/shared/ui/toast/notify';
 
 import { IssueCardGhost } from './IssueCard';
@@ -61,7 +57,7 @@ export function BoardDnd({ children }: BoardDndProps) {
     const verdict = judgeDrop({ issue: issue.data, to: target.data });
     if (verdict === 'same') return;
     if (verdict === 'closed-lane-change') {
-      notify.error(CLOSED_LANE_CHANGE_MESSAGE, { duration: 'long' });
+      notify.error(ISSUE_ERROR_MESSAGES.ISSUE_CLOSED, { duration: 'long' });
       return;
     }
 
@@ -69,10 +65,11 @@ export function BoardDnd({ children }: BoardDndProps) {
       { issue: issue.data, request: target.data },
       {
         onError: (error) => {
-          const message = error instanceof ApiError ? ISSUE_ERROR_MESSAGES[error.code] : undefined;
-          notify.error(message ?? '이슈를 옮기지 못했습니다. 다시 시도해 주세요.', {
-            duration: 'long',
+          const message = toIssueErrorMessage({
+            error,
+            fallback: '이슈를 옮기지 못했습니다. 다시 시도해 주세요.',
           });
+          notify.error(message, { duration: 'long' });
         },
       },
     );

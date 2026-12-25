@@ -1,4 +1,6 @@
 import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
+import { IssueNumber } from '@/entities/issue/ui/IssueNumber';
+import { NO_MILESTONE_LABEL } from '@/entities/milestone/model/constant';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
 import type { OpenIssueRow } from '@/pages/dashboard/model/open-issue-sort';
 import { DdayText } from '@/shared/ui/DdayText';
@@ -21,14 +23,16 @@ export function OpenIssueTableRow({
   row: { issue, project, milestone },
   onOpen,
 }: OpenIssueTableRowProps) {
-  const milestoneTitle = milestone?.title ?? '미지정';
+  const milestoneTitle = milestone?.title ?? NO_MILESTONE_LABEL;
 
   return (
     <tr
       onClick={() => onOpen(issue.id)}
       className="border-border hover:bg-raised cursor-pointer border-t *:py-2"
     >
-      <td className="text-muted-fg text-center font-mono tabular-nums">#{issue.number}</td>
+      <td className="text-muted-fg text-center">
+        <IssueNumber number={issue.number} />
+      </td>
       <td className="pl-3.5">
         <span
           title={project.name}

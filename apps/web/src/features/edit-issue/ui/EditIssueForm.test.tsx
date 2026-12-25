@@ -300,6 +300,21 @@ describe('이슈 수정', () => {
     // Then
     expect(onClose).toHaveBeenCalled();
   });
+
+  test('창이 불러오는 중에 멈추지 않도록 마일스톤을 받지 못해도 받지 못했다고 알리고 [닫기]를 둔다', async () => {
+    // Given: 이슈는 받지만 마일스톤 목록은 응답이 없음
+    const user = userEvent.setup();
+    serveIssue(buildIssue());
+    server.use(http.get('/api/milestones', () => HttpResponse.error()));
+    const { onClose } = renderDialog(18);
+    expect(await screen.findByText('이슈를 불러오지 못했습니다.')).toBeInTheDocument();
+
+    // When
+    await user.click(screen.getByRole('button', { name: '닫기' }));
+
+    // Then
+    expect(onClose).toHaveBeenCalled();
+  });
 });
 
 /**
@@ -354,7 +369,7 @@ function expectFocusInDialog() {
 }
 
 describe('열 때 포커스', () => {
-  test('제목을 고칠 수 없는 끝난 이슈도 키보드로 폼을 다룰 수 있도록 포커스가 창 안에서 시작한다', async () => {
+  test('제목을 고칠 수 없는 닫힌 이슈도 키보드로 폼을 다룰 수 있도록 포커스가 창 안에서 시작한다', async () => {
     // Given
     serveIssue(buildIssue({ status: 'DONE', closedAt: '2026-10-21T00:00:00.000Z' }));
 

@@ -36,9 +36,9 @@ describe('마일스톤 이슈 요약', () => {
     // Given
     const issues = [
       buildIssue({ number: 2, status: 'DONE' }),
-      buildIssue({ number: 5, status: 'TODO' }),
-      buildIssue({ number: 1, status: 'IN_REVIEW' }),
       buildIssue({ number: 3, status: 'TODO' }),
+      buildIssue({ number: 1, status: 'IN_REVIEW' }),
+      buildIssue({ number: 5, status: 'TODO' }),
     ];
 
     // When
@@ -48,22 +48,8 @@ describe('마일스톤 이슈 요약', () => {
     expect(summary.orderedIssues.map(({ number }) => number)).toEqual([3, 5, 1, 2]);
   });
 
-  test('보드의 열과 같은 순서로 보이도록 같은 상태 안은 그 상태가 된 시각 순으로 놓는다', () => {
-    // Given: 3번이 5번보다 늦게 할 일이 됨
-    const issues = [
-      buildIssue({ number: 3, status: 'TODO', statusChangedAt: '2026-11-03T00:00:00.000Z' }),
-      buildIssue({ number: 5, status: 'TODO', statusChangedAt: '2026-11-02T00:00:00.000Z' }),
-    ];
-
-    // When
-    const summary = summarizeMilestoneIssues({ issues, milestoneId: MILESTONE_ID });
-
-    // Then
-    expect(summary.orderedIssues.map(({ number }) => number)).toEqual([5, 3]);
-  });
-
-  test('보드의 열과 같은 순서로 보이도록 같은 시각에 바뀐 이슈는 id 순으로 놓는다', () => {
-    // Given: 같은 시각에 할 일이 된 두 이슈
+  test('보드의 열과 같은 순서로 보이도록 같은 상태 안은 서버가 보낸 순서(상태가 바뀐 시각 순)를 그대로 둔다', () => {
+    // Given: 서버 순서 (같은 상태 안에서 다시 정렬하지 않음을 보려고 id와 반대로 둠)
     const issues = [
       buildIssue({ number: 9, status: 'TODO' }),
       buildIssue({ number: 4, status: 'TODO' }),
@@ -73,7 +59,7 @@ describe('마일스톤 이슈 요약', () => {
     const summary = summarizeMilestoneIssues({ issues, milestoneId: MILESTONE_ID });
 
     // Then
-    expect(summary.orderedIssues.map(({ id }) => id)).toEqual([4, 9]);
+    expect(summary.orderedIssues.map(({ number }) => number)).toEqual([9, 4]);
   });
 
   test('닫기 전에 남은 이슈를 알리도록 열린 이슈 번호를 오름차순으로 모은다', () => {

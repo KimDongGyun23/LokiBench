@@ -1,4 +1,4 @@
-import type { MilestoneFilter } from '@/entities/milestone/model/types';
+import type { MilestoneFilter } from '@/pages/milestones/model/filter-milestones';
 import { cn } from '@/shared/lib/cn';
 
 interface FilterButtonProps {

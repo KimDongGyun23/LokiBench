@@ -4,7 +4,9 @@ import { useState } from 'react';
 
 import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
-import { buildBoardLanes, type LaneKey } from '@/pages/project/model/board-lanes';
+import { NO_MILESTONE_LABEL } from '@/entities/milestone/model/constant';
+import type { MilestoneKey } from '@/entities/milestone/model/types';
+import { buildBoardLanes } from '@/pages/project/model/board-lanes';
 import { readCollapsedLanes, writeCollapsedLanes } from '@/pages/project/model/lane-collapse';
 import type { TableSort } from '@/pages/project/model/table-sort';
 import { readTableSort, writeTableSort } from '@/pages/project/model/table-sort-storage';
@@ -46,7 +48,7 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
   };
 
   // 레인 하나를 접거나 펴고 그 상태를 기억함
-  const toggleLane = (key: LaneKey) => {
+  const toggleLane = (key: MilestoneKey) => {
     const next = new Set(collapsedLanes);
     if (next.has(key)) next.delete(key);
     else next.add(key);
@@ -60,7 +62,11 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
     if (milestonesQuery.isError) void milestonesQuery.refetch();
   };
 
-  if (issuesQuery.isError || milestonesQuery.isError) {
+  // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
+  const isUnavailable = [issuesQuery, milestonesQuery].some(
+    (query) => query.data === undefined && query.isError,
+  );
+  if (isUnavailable) {
     return (
       <PageNotice
         title="테이블을 불러오지 못했습니다"
@@ -78,7 +84,9 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
     );
   }
 
-  if (issuesQuery.isPending || milestonesQuery.isPending) {
+  const { data: issues } = issuesQuery;
+  const { data: milestones } = milestonesQuery;
+  if (issues === undefined || milestones === undefined) {
     return (
       <Skeleton
         label="테이블 불러오는 중"
@@ -91,8 +99,8 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
   }
 
   const lanes = buildBoardLanes({
-    milestones: milestonesQuery.data,
-    issues: issuesQuery.data,
+    milestones,
+    issues,
     shouldIncludeClosed: true,
   });
 
@@ -110,7 +118,7 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
           }
         >
           <IssueTable
-            label={lane.milestone?.title ?? '미지정'}
+            label={lane.milestone?.title ?? NO_MILESTONE_LABEL}
             issues={ISSUE_STATUSES.flatMap((status) => lane.columns[status])}
             sort={tableSort}
             onSortChange={changeTableSort}

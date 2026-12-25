@@ -43,7 +43,7 @@ describe('마일스톤 메뉴', () => {
     // Then
     expect(options).toHaveLength(4);
     expect(options.at(-1)).toMatchObject({
-      value: '9',
+      value: 'm9',
       label: '저자 검색 고도화 (닫힘)',
       separatorBefore: true,
     });

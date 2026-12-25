@@ -1,5 +1,5 @@
 import type { Issue } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS } from '@lokibench/shared/domain';
+import { isIssueClosed } from '@lokibench/shared/domain';
 
 import { toDateOnly } from '@/shared/lib/date';
 
@@ -24,6 +24,6 @@ export function countDueThisWeek({ issues, today }: CountDueThisWeekParams): num
   const lastDay = toDateOnly(sunday);
 
   return issues.filter(
-    ({ status, due }) => status !== CLOSED_ISSUE_STATUS && due !== null && due <= lastDay,
+    (issue) => !isIssueClosed(issue) && issue.due !== null && issue.due <= lastDay,
   ).length;
 }

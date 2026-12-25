@@ -1,5 +1,5 @@
 import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
-import { ISSUE_STATUSES } from '@lokibench/shared/domain';
+import { compareIssueStatus } from '@lokibench/shared/domain';
 
 import type { ColumnSort } from '@/shared/ui/SortableHeader';
 
@@ -42,8 +42,7 @@ const COMPARE_BY_COLUMN: Record<OpenIssueSortColumn, (a: OpenIssueRow, b: OpenIs
     project: (a, b) => a.project.name.localeCompare(b.project.name, 'ko'),
     title: (a, b) => a.issue.title.localeCompare(b.issue.title, 'ko'),
     milestone: (a, b) => (a.milestone?.title ?? '').localeCompare(b.milestone?.title ?? '', 'ko'),
-    status: (a, b) =>
-      ISSUE_STATUSES.indexOf(a.issue.status) - ISSUE_STATUSES.indexOf(b.issue.status),
+    status: (a, b) => compareIssueStatus(a.issue.status, b.issue.status),
     due: compareDue,
   };
 

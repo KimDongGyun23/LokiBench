@@ -5,7 +5,8 @@ import { useLocation, useNavigate } from 'react-router';
 
 import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
-import { buildBoardLanes, type LaneKey } from '@/pages/project/model/board-lanes';
+import type { MilestoneKey } from '@/entities/milestone/model/types';
+import { buildBoardLanes } from '@/pages/project/model/board-lanes';
 import {
   readCollapsedLanes,
   readExpandLane,
@@ -42,18 +43,24 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
   const navigate = useNavigate();
   const expandLane = readExpandLane(location.state);
 
-  // 다른 화면이 고른 레인은 펼친 채로 시작함
-  const [collapsedLanes, setCollapsedLanes] = useState(() => {
-    const lanes = readCollapsedLanes(projectId);
-    if (expandLane !== null) lanes.delete(expandLane);
-    return lanes;
-  });
+  const [collapsedLanes, setCollapsedLanes] = useState(() => readCollapsedLanes(projectId));
+
+  // 다른 화면이 고른 레인은 펼침 (이미 그려진 보드에 온 요청도 주소 이동마다 한 번씩)
+  const [handledLocationKey, setHandledLocationKey] = useState<string | null>(null);
+  if (expandLane !== null && handledLocationKey !== location.key) {
+    setHandledLocationKey(location.key);
+    if (collapsedLanes.has(expandLane)) {
+      const next = new Set(collapsedLanes);
+      next.delete(expandLane);
+      setCollapsedLanes(next);
+    }
+  }
 
   const [issueFormTarget, setIssueFormTarget] = useState<IssueFormTarget | null>(null);
   const openIssue = (issueId: number) => setIssueFormTarget({ kind: 'edit', issueId });
 
   // 레인 하나를 접거나 펴고 그 상태를 기억함
-  const toggleLane = (key: LaneKey) => {
+  const toggleLane = (key: MilestoneKey) => {
     const next = new Set(collapsedLanes);
     if (next.has(key)) next.delete(key);
     else next.add(key);
@@ -74,7 +81,11 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     void navigate(location.pathname, { replace: true, state: null });
   }, [expandLane, projectId, collapsedLanes, navigate, location.pathname]);
 
-  if (issuesQuery.isError || milestonesQuery.isError) {
+  // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
+  const isUnavailable = [issuesQuery, milestonesQuery].some(
+    (query) => query.data === undefined && query.isError,
+  );
+  if (isUnavailable) {
     return (
       <PageNotice
         title="보드를 불러오지 못했습니다"
@@ -92,7 +103,9 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     );
   }
 
-  if (issuesQuery.isPending || milestonesQuery.isPending) {
+  const { data: issues } = issuesQuery;
+  const { data: milestones } = milestonesQuery;
+  if (issues === undefined || milestones === undefined) {
     return (
       <Skeleton
         label="보드 불러오는 중"
@@ -105,8 +118,8 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
   }
 
   const lanes = buildBoardLanes({
-    milestones: milestonesQuery.data,
-    issues: issuesQuery.data,
+    milestones,
+    issues,
     shouldIncludeClosed: false,
   });
 

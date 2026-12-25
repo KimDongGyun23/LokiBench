@@ -1,6 +1,6 @@
 import { ISSUE_STATUSES, type IssueStatus } from '@lokibench/shared/domain';
 
-import { CLOSED_LANE_CHANGE_MESSAGE, type DropVerdict, judgeDrop } from './board-drop';
+import { type DropVerdict, judgeDrop } from './board-drop';
 
 // 같은 레인에서 상태끼리 옮길 때의 판단 (행이 지금 상태, 열이 놓은 상태)
 const SAME_LANE_TABLE: Record<IssueStatus, Record<IssueStatus, DropVerdict>> = {
@@ -55,10 +55,4 @@ describe('다른 레인에 놓기', () => {
       ).toBe('closed-lane-change');
     },
   );
-});
-
-describe('놓기 거부 문구', () => {
-  test('닫힌 이슈를 다른 레인에 놓으면 마일스톤을 바꿀 수 없다고 알린다', () => {
-    expect(CLOSED_LANE_CHANGE_MESSAGE).toBe('닫힌 이슈는 다른 마일스톤으로 옮길 수 없습니다.');
-  });
 });

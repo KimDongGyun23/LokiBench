@@ -1,2 +1,2 @@
-// 마일스톤 목록의 필터
-export type MilestoneFilter = 'all' | 'open' | 'closed';
+// 마일스톤을 가리키는 키 (마일스톤은 m{id}, 미지정은 none, 보드 레인과 마일스톤 메뉴가 함께 씀)
+export type MilestoneKey = `m${number}` | 'none';

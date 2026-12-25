@@ -29,7 +29,7 @@ export function EditIssueForm({ issueId, onClose }: EditIssueFormProps) {
     isError,
   } = useQuery({ ...issueQueries.detail(issueId), staleTime: 0 });
   const { data: projects } = useQuery(projectQueries.list());
-  const { data: milestones } = useQuery({
+  const { data: milestones, isError: isMilestonesError } = useQuery({
     ...milestoneQueries.list(issue?.projectId ?? 0),
     enabled: issue !== undefined,
   });
@@ -37,7 +37,7 @@ export function EditIssueForm({ issueId, onClose }: EditIssueFormProps) {
   const isReady = issue !== undefined && isFetchedAfterMount && milestones !== undefined;
 
   // 받지 못했으면 닫기만 둠
-  if (!isReady && isError) {
+  if (!isReady && (isError || isMilestonesError)) {
     return (
       <div className="flex flex-col gap-4">
         <Dialog.Title className="text-[15px] font-semibold">이슈</Dialog.Title>

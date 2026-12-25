@@ -1,6 +1,9 @@
 import type { Milestone } from '@lokibench/shared/contracts';
 
-import { NO_MILESTONE_VALUE } from '@/entities/milestone/model/constant';
+import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
+import { toMilestoneKey } from '@/entities/milestone/lib/milestone-key';
+import { NO_MILESTONE_LABEL } from '@/entities/milestone/model/constant';
+import type { MilestoneKey } from '@/entities/milestone/model/types';
 import type { SelectOption } from '@/shared/ui/Select';
 
 // 마일스톤 메뉴를 만들 때 넘기는 값
@@ -22,23 +25,23 @@ interface BuildMilestoneOptionsParams {
 export function buildMilestoneOptions({
   milestones,
   currentMilestoneId,
-}: BuildMilestoneOptionsParams): SelectOption<string>[] {
-  const options: SelectOption<string>[] = [
-    { value: NO_MILESTONE_VALUE, label: '미지정' },
+}: BuildMilestoneOptionsParams): SelectOption<MilestoneKey>[] {
+  const options: SelectOption<MilestoneKey>[] = [
+    { value: toMilestoneKey(null), label: NO_MILESTONE_LABEL },
     ...milestones
-      .filter(({ closedAt }) => closedAt === null)
-      .map(({ id, title }) => ({ value: String(id), label: title })),
+      .filter((milestone) => !isMilestoneClosed(milestone))
+      .map(({ id, title }) => ({ value: toMilestoneKey(id), label: title })),
   ];
 
   const current = milestones.find(({ id }) => id === currentMilestoneId);
 
   // 든 마일스톤이 없거나 열려 있으면 위 목록에 이미 있음
-  if (current === undefined || current.closedAt === null) return options;
+  if (current === undefined || !isMilestoneClosed(current)) return options;
 
   return [
     ...options,
     {
-      value: String(current.id),
+      value: toMilestoneKey(current.id),
       label: `${current.title} (닫힘)`,
       disabled: true,
       separatorBefore: true,

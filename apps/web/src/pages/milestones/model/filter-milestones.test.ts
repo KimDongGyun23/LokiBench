@@ -1,6 +1,6 @@
 import type { Milestone } from '@lokibench/shared/contracts';
 
-import { countMilestonesByFilter, filterMilestones } from './filter-milestones';
+import { filterMilestones } from './filter-milestones';
 
 /**
  * 테스트용 마일스톤을 만든다.
@@ -38,21 +38,5 @@ describe('마일스톤 필터', () => {
     expect(openMilestones.map(({ id }) => id)).toEqual([7, 8]);
     expect(closedMilestones.map(({ id }) => id)).toEqual([9]);
     expect(allMilestones.map(({ id }) => id)).toEqual([7, 8, 9]);
-  });
-
-  test('필터 옆 개수가 거른 표의 줄 수와 맞도록 같은 기준으로 센다', () => {
-    // When
-    const counts = countMilestonesByFilter({ milestones: MILESTONES });
-
-    // Then
-    expect(counts).toEqual({ all: 3, open: 2, closed: 1 });
-  });
-
-  test('받기 전 목록도 0으로 보이도록 빈 목록은 모두 0개로 센다', () => {
-    // When
-    const counts = countMilestonesByFilter({ milestones: [] });
-
-    // Then
-    expect(counts).toEqual({ all: 0, open: 0, closed: 0 });
   });
 });

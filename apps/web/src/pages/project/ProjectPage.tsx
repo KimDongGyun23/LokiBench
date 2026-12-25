@@ -27,10 +27,27 @@ interface ProjectPageProps {
 export function ProjectPage({ view }: ProjectPageProps) {
   const { projectId: projectIdParam } = useParams();
   const projectId = parseUrlId(projectIdParam);
-  const { data: projects, isPending, isError } = useQuery(projectQueries.list());
+  const { data: projects, isError, isFetching, refetch } = useQuery(projectQueries.list());
 
-  if (isPending) return <TopBarSkeleton label="프로젝트 불러오는 중" />;
-  if (isError) return <PageNotice title="프로젝트를 불러오지 못했습니다" />;
+  // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
+  if (projects === undefined && isError) {
+    return (
+      <PageNotice
+        title="프로젝트를 불러오지 못했습니다"
+        description="잠시 후 다시 시도해 주세요."
+        action={
+          <Button
+            variant="primary"
+            disabled={isFetching}
+            onClick={() => refetch()}
+          >
+            다시 시도
+          </Button>
+        }
+      />
+    );
+  }
+  if (projects === undefined) return <TopBarSkeleton label="프로젝트 불러오는 중" />;
 
   const project = projects.find((candidate) => candidate.id === projectId);
   if (project === undefined) {

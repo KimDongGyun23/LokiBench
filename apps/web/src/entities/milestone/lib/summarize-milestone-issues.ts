@@ -1,13 +1,5 @@
 import type { Issue } from '@lokibench/shared/contracts';
-import { CLOSED_ISSUE_STATUS, type IssueStatus } from '@lokibench/shared/domain';
-
-// 이슈 상자에 놓는 상태 순서 (할 일부터 위에 둠)
-const STATUS_ORDER: Record<IssueStatus, number> = {
-  TODO: 0,
-  IN_PROGRESS: 1,
-  IN_REVIEW: 2,
-  DONE: 3,
-};
+import { compareIssueStatus, isIssueClosed } from '@lokibench/shared/domain';
 
 // 요약할 이슈와 마일스톤
 interface SummarizeMilestoneIssuesParams {
@@ -35,14 +27,10 @@ export function summarizeMilestoneIssues({
   milestoneId,
 }: SummarizeMilestoneIssuesParams): MilestoneIssueSummary {
   const ownIssues = issues.filter((issue) => issue.milestoneId === milestoneId);
-  const orderedIssues = ownIssues.sort(
-    (a, b) =>
-      STATUS_ORDER[a.status] - STATUS_ORDER[b.status] ||
-      a.statusChangedAt.localeCompare(b.statusChangedAt) ||
-      a.id - b.id,
-  );
+  // 같은 상태 안은 서버가 보낸 순서(상태가 바뀐 시각 순)를 그대로 둠 (정렬은 순서를 지킴)
+  const orderedIssues = ownIssues.sort((a, b) => compareIssueStatus(a.status, b.status));
   const openIssueNumbers = ownIssues
-    .flatMap((issue) => (issue.status === CLOSED_ISSUE_STATUS ? [] : [issue.number]))
+    .flatMap((issue) => (isIssueClosed(issue) ? [] : [issue.number]))
     .sort((a, b) => a - b);
 
   return {

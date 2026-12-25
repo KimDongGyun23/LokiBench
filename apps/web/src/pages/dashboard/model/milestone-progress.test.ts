@@ -3,27 +3,21 @@ import { buildIssue, buildMilestone, PROJECTS } from '@/pages/dashboard/test-dat
 import { buildMilestoneProgressRows } from './milestone-progress';
 
 describe('열린 마일스톤 진행률', () => {
-  test('급한 묶음부터 보도록 열린 마일스톤만 마감 빠른 순, 마감 없는 것은 뒤, 같으면 id 순으로 둔다', () => {
-    // Given
+  test('보드와 같은 순서로 보이도록 열린 마일스톤만 서버가 보낸 순서 그대로 둔다', () => {
+    // Given: 서버 순서 (마감 순이 아니어도 다시 정렬하지 않음을 보려고 섞어 둠)
     const milestones = [
       buildMilestone({ id: 4, title: '마감 없음' }),
       buildMilestone({ id: 3, title: '12월 결산', projectId: 2, due: '2026-12-20' }),
-      buildMilestone({ id: 2, title: '책 고르기', due: '2026-12-10' }),
-      buildMilestone({ id: 1, title: '같은 마감', projectId: 3, due: '2026-12-20' }),
       buildMilestone({ id: 5, title: '닫힘', closedAt: '2026-12-01T03:00:00.000Z' }),
+      buildMilestone({ id: 2, title: '책 고르기', due: '2026-12-10' }),
     ];
 
     // When
     const rows = buildMilestoneProgressRows({ milestones, issues: [], projects: PROJECTS });
 
     // Then
-    expect(rows.map(({ milestone }) => milestone.id)).toEqual([2, 1, 3, 4]);
-    expect(rows.map(({ project }) => project.name)).toEqual([
-      '독서 기록',
-      '블로그',
-      '가계부',
-      '독서 기록',
-    ]);
+    expect(rows.map(({ milestone }) => milestone.id)).toEqual([4, 3, 2]);
+    expect(rows.map(({ project }) => project.name)).toEqual(['독서 기록', '가계부', '독서 기록']);
   });
 
   test('얼마나 끝났는지 보이도록 Done 이슈 수와 전체 이슈 수를 센다', () => {

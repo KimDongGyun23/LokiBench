@@ -50,13 +50,12 @@ function buildIssue({
 }
 
 describe('보드 레인 순서', () => {
-  test('급한 일부터 보이도록 마감 빠른 순으로 놓고 마감 없는 것은 만든 순으로 뒤, 미지정은 맨 뒤에 둔다', () => {
-    // Given
+  test('보드와 다른 화면의 순서가 같도록 열린 마일스톤은 서버가 보낸 순서 그대로 놓고 미지정은 맨 뒤에 둔다', () => {
+    // Given: 서버 순서 (마감 순이 아니어도 다시 정렬하지 않음을 보려고 섞어 둠)
     const milestones = [
-      buildMilestone({ id: 1, createdAt: '2026-11-02T00:00:00.000Z' }),
-      buildMilestone({ id: 2, due: '2026-12-10' }),
-      buildMilestone({ id: 3, createdAt: '2026-11-01T00:00:00.000Z' }),
-      buildMilestone({ id: 4, due: '2026-12-01' }),
+      buildMilestone({ id: 3, due: '2026-12-20' }),
+      buildMilestone({ id: 1 }),
+      buildMilestone({ id: 2, due: '2026-12-01' }),
     ];
     const issues = [buildIssue({ id: 1 })];
 
@@ -64,21 +63,7 @@ describe('보드 레인 순서', () => {
     const lanes = buildBoardLanes({ milestones, issues });
 
     // Then
-    expect(lanes.map(({ key }) => key)).toEqual(['m4', 'm2', 'm3', 'm1', 'none']);
-  });
-
-  test('먼저 세운 계획이 앞에 오도록 마감이 같으면 만든 순으로 놓는다', () => {
-    // Given
-    const milestones = [
-      buildMilestone({ id: 5, due: '2026-12-10', createdAt: '2026-11-05T00:00:00.000Z' }),
-      buildMilestone({ id: 6, due: '2026-12-10', createdAt: '2026-11-03T00:00:00.000Z' }),
-    ];
-
-    // When
-    const lanes = buildBoardLanes({ milestones, issues: [] });
-
-    // Then
-    expect(lanes.map(({ key }) => key)).toEqual(['m6', 'm5']);
+    expect(lanes.map(({ key }) => key)).toEqual(['m3', 'm1', 'm2', 'none']);
   });
 
   test('끝난 계획이 보드를 차지하지 않도록 닫힌 마일스톤은 레인을 만들지 않는다', () => {
@@ -109,13 +94,13 @@ describe('보드 레인 순서', () => {
 });
 
 describe('닫힌 마일스톤까지 볼 때', () => {
-  test('지나온 기록을 뒤에 모아 보도록 열린 레인, 미지정, 최근에 닫은 레인 순으로 놓는다', () => {
-    // Given
+  test('지나온 기록을 뒤에 모아 보도록 열린 레인, 미지정, 닫힌 레인 순으로 놓고 각 묶음 안은 서버 순서를 지킨다', () => {
+    // Given: 서버 순서
     const milestones = [
-      buildMilestone({ id: 3, closedAt: '2026-11-20T00:00:00.000Z' }),
-      buildMilestone({ id: 1, due: '2026-12-10' }),
-      buildMilestone({ id: 4, closedAt: '2026-11-25T00:00:00.000Z' }),
       buildMilestone({ id: 2 }),
+      buildMilestone({ id: 1, due: '2026-12-10' }),
+      buildMilestone({ id: 3, closedAt: '2026-11-20T00:00:00.000Z' }),
+      buildMilestone({ id: 4, closedAt: '2026-11-25T00:00:00.000Z' }),
     ];
     const issues = [buildIssue({ id: 1 })];
 
@@ -123,19 +108,7 @@ describe('닫힌 마일스톤까지 볼 때', () => {
     const lanes = buildBoardLanes({ milestones, issues, shouldIncludeClosed: true });
 
     // Then
-    expect(lanes.map(({ key }) => key)).toEqual(['m1', 'm2', 'none', 'm4', 'm3']);
-  });
-
-  test('순서가 흔들리지 않도록 같은 시각에 닫힌 마일스톤은 id 순으로 놓는다', () => {
-    // Given
-    const closedAt = '2026-11-20T00:00:00.000Z';
-    const milestones = [buildMilestone({ id: 9, closedAt }), buildMilestone({ id: 4, closedAt })];
-
-    // When
-    const lanes = buildBoardLanes({ milestones, issues: [], shouldIncludeClosed: true });
-
-    // Then
-    expect(lanes.map(({ key }) => key)).toEqual(['m4', 'm9']);
+    expect(lanes.map(({ key }) => key)).toEqual(['m2', 'm1', 'none', 'm3', 'm4']);
   });
 });
 

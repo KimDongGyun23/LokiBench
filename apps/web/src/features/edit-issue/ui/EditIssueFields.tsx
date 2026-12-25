@@ -1,10 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { Issue, Milestone, Project } from '@lokibench/shared/contracts';
-import {
-  CLOSED_ISSUE_STATUS,
-  ISSUE_STATUSES,
-  ISSUE_TITLE_MAX_LENGTH,
-} from '@lokibench/shared/domain';
+import { isIssueClosed, ISSUE_STATUSES, ISSUE_TITLE_MAX_LENGTH } from '@lokibench/shared/domain';
 import { useMutation } from '@tanstack/react-query';
 import { Dialog } from 'radix-ui';
 import { type KeyboardEvent, useEffect, useId } from 'react';
@@ -12,12 +8,14 @@ import { Controller, useForm } from 'react-hook-form';
 import { Link } from 'react-router';
 
 import { issueMutations } from '@/entities/issue/api/mutation-options';
-import { ISSUE_ERROR_MESSAGES, ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
+import { toIssueErrorMessage } from '@/entities/issue/lib/to-issue-error-message';
+import { ISSUE_STATUS_LABEL } from '@/entities/issue/model/constant';
 import { editIssueFormSchema, type EditIssueFormValues } from '@/entities/issue/model/schema';
+import { IssueNumber } from '@/entities/issue/ui/IssueNumber';
 import { buildMilestoneOptions } from '@/entities/milestone/lib/build-milestone-options';
-import { NO_MILESTONE_VALUE } from '@/entities/milestone/model/constant';
+import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
+import { fromMilestoneKey, toMilestoneKey } from '@/entities/milestone/lib/milestone-key';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
-import { ApiError } from '@/shared/api/api-client';
 import { isSaveKey } from '@/shared/lib/keyboard';
 import { Button } from '@/shared/ui/Button';
 import { DatePicker } from '@/shared/ui/DatePicker';
@@ -36,7 +34,7 @@ interface EditIssueFieldsProps {
 /**
  * 받아 온 이슈로 수정 폼의 칸을 그리고 저장한다.
  *
- * - 끝난 이슈는 상태만 고칠 수 있고, 닫힌 마일스톤의 이슈는 상태도 잠기고 [닫기]만 있다
+ * - 닫힌 이슈는 상태만 고칠 수 있고, 닫힌 마일스톤의 이슈는 상태도 잠기고 [닫기]만 있다
  * - 바뀐 것이 없으면 요청 없이 닫는다
  * - 칸 전부를 보내고 지금과 같은 칸은 서버가 무시한다 (두 탭에서 고치면 나중 저장이 이김)
  *
@@ -63,10 +61,11 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
   });
   const { mutateAsync: updateIssue, isPending } = useMutation(issueMutations.update());
 
-  // 끝난 이슈는 상태만 고칠 수 있고, 닫힌 마일스톤의 이슈는 상태까지 잠김
-  const isDone = status === CLOSED_ISSUE_STATUS;
   const milestone = milestones.find(({ id }) => id === milestoneId);
-  const isMilestoneClosed = milestone !== undefined && milestone.closedAt !== null;
+  const isInClosedMilestone = milestone !== undefined && isMilestoneClosed(milestone);
+  // 닫힌 이슈는 상태만 바꿀 수 있고, 닫힌 마일스톤에는 열린 이슈를 둘 수 없어서 그 안에서는 상태도 못 바꿈
+  const isContentLocked = isIssueClosed(issue);
+  const isStatusLocked = isContentLocked && isInClosedMilestone;
 
   const titleError = errors.title?.message;
   const hasTitleError = titleError !== undefined;
@@ -84,14 +83,15 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
       notify.success(`#${number} 이슈를 저장했습니다.`);
     } catch (error) {
       // 거부 코드에 맞는 문구가 있으면 그 문구로 알리고 폼은 연 채 둠
-      const message = error instanceof ApiError ? ISSUE_ERROR_MESSAGES[error.code] : undefined;
-      notify.error(message ?? '이슈를 저장하지 못했습니다. 다시 시도해 주세요.');
+      notify.error(
+        toIssueErrorMessage({ error, fallback: '이슈를 저장하지 못했습니다. 다시 시도해 주세요.' }),
+      );
     }
   };
 
   // ⌘↵는 폼 어디서나, Enter만은 제목 칸에서 저장 (잠긴 폼은 저장하지 않음)
   const handleKeyDown = (event: KeyboardEvent<HTMLFormElement>) => {
-    if (isMilestoneClosed || !isSaveKey({ event, enterFieldName: 'title' })) return;
+    if (isStatusLocked || !isSaveKey({ event, enterFieldName: 'title' })) return;
 
     event.preventDefault();
     if (!isPending) void handleSubmit(handleValidSubmit)();
@@ -115,7 +115,10 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
           {project && <ProjectColorDot color={project.color} />}
           <span className="truncate">{project?.name}</span>
         </span>{' '}
-        <span className="text-muted-fg font-mono">#{number}</span>
+        <IssueNumber
+          number={number}
+          className="text-muted-fg"
+        />
       </Dialog.Title>
 
       {/* 마일스톤 */}
@@ -127,10 +130,10 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
           render={({ field: { value, onChange } }) => (
             <Select
               label="마일스톤"
-              value={value === null ? NO_MILESTONE_VALUE : String(value)}
+              value={toMilestoneKey(value)}
               options={buildMilestoneOptions({ milestones, currentMilestoneId: milestoneId })}
-              onChange={(next) => onChange(next === NO_MILESTONE_VALUE ? null : Number(next))}
-              disabled={isDone}
+              onChange={(next) => onChange(fromMilestoneKey(next))}
+              disabled={isContentLocked}
             />
           )}
         />
@@ -148,7 +151,7 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
           id={titleId}
           size="lg"
           maxLength={ISSUE_TITLE_MAX_LENGTH}
-          disabled={isDone}
+          disabled={isContentLocked}
           aria-invalid={hasTitleError}
           aria-describedby={hasTitleError ? titleErrorId : undefined}
           {...register('title')}
@@ -172,7 +175,7 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
                   label: ISSUE_STATUS_LABEL[item],
                 }))}
                 onChange={onChange}
-                disabled={isMilestoneClosed}
+                disabled={isStatusLocked}
               />
             )}
           />
@@ -188,7 +191,7 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
                 value={value}
                 onChange={onChange}
                 today={today}
-                disabled={isDone}
+                disabled={isContentLocked}
               />
             )}
           />
@@ -196,7 +199,7 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
       </div>
 
       {/* 닫힌 마일스톤의 이슈는 다시 열 수 없음 */}
-      {isMilestoneClosed && (
+      {isInClosedMilestone && (
         <p className="text-muted-fg text-xs leading-[1.6]">
           닫힌 마일스톤 "{milestone.title}"의 이슈라 다시 열 수 없습니다.{' '}
           <Link
@@ -210,12 +213,12 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
         </p>
       )}
 
-      {/* 끝난 이슈는 열린 상태로 바꿔 다시 엶 */}
-      {isDone && !isMilestoneClosed && (
+      {/* 닫힌 이슈는 열린 상태로 바꿔 다시 엶 */}
+      {isContentLocked && !isStatusLocked && (
         <p className="text-muted-fg text-xs">열린 상태로 바꾸면 다시 열립니다.</p>
       )}
 
-      {isMilestoneClosed ? (
+      {isStatusLocked ? (
         <div className="mt-2 flex justify-end">
           <Button onClick={onClose}>닫기</Button>
         </div>

@@ -20,6 +20,14 @@ describe('레인 접힘 기억', () => {
     expect(readCollapsedLanes(PROJECT_ID)).toEqual(new Set(['m2', 'none']));
   });
 
+  test('키 이름을 바꾼 뒤에도 접어 둔 레인을 잃지 않도록 예전에 저장한 글자 그대로 읽는다', () => {
+    // Given
+    localStorage.setItem(`lokibench.board.collapsed.${PROJECT_ID}`, '["m7","none"]');
+
+    // When, Then
+    expect(readCollapsedLanes(PROJECT_ID)).toEqual(new Set(['m7', 'none']));
+  });
+
   test('프로젝트마다 따로 기억하도록 프로젝트 id를 넣은 키에 레인 키 배열로 저장한다', () => {
     // When
     writeCollapsedLanes({ projectId: PROJECT_ID, lanes: new Set(['m2']) });

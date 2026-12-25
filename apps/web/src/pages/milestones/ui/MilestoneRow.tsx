@@ -2,44 +2,14 @@ import type { Issue, Milestone } from '@lokibench/shared/contracts';
 import { Link2 } from 'lucide-react';
 import { Link } from 'react-router';
 
-import {
-  type MilestoneIssueSummary,
-  summarizeMilestoneIssues,
-} from '@/entities/milestone/lib/summarize-milestone-issues';
+import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
+import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
 import { MilestoneDateText } from '@/entities/milestone/ui/MilestoneDateText';
+import { MilestoneProgress } from '@/entities/milestone/ui/MilestoneProgress';
 import { MilestoneCloseButton } from '@/features/close-milestone/ui/MilestoneCloseButton';
 import { MilestoneDeleteButton } from '@/features/delete-milestone/ui/MilestoneDeleteButton';
 import { MilestoneReopenButton } from '@/features/reopen-milestone/ui/MilestoneReopenButton';
 import { cn } from '@/shared/lib/cn';
-
-interface MilestoneProgressProps {
-  summary: MilestoneIssueSummary | undefined;
-}
-
-// 진행 바와 "완료 / 전체", 이슈를 모르면 그리지 않고 든 이슈가 없으면 빈 바
-function MilestoneProgress({ summary }: MilestoneProgressProps) {
-  if (summary === undefined) return null;
-
-  const { doneCount, totalCount } = summary;
-  const percent = totalCount === 0 ? 0 : (doneCount / totalCount) * 100;
-
-  return (
-    <div className="flex items-center justify-center gap-2">
-      <div
-        aria-hidden
-        className="bg-muted h-1.5 w-25 overflow-hidden rounded-full"
-      >
-        <div
-          className="bg-mint h-full"
-          style={{ width: `${percent}%` }}
-        />
-      </div>
-      <span className="text-muted-fg w-9.5 text-[11.5px] tabular-nums">
-        {doneCount} / {totalCount}
-      </span>
-    </div>
-  );
-}
 
 interface MilestoneRowProps {
   milestone: Milestone;
@@ -59,8 +29,8 @@ interface MilestoneRowProps {
  * @param props.onIssuesStale 서버가 거부해 화면의 이슈 목록이 낡았을 때 부름
  */
 export function MilestoneRow({ milestone, issues, onIssuesStale }: MilestoneRowProps) {
-  const { id, title, startDate, due, closedAt } = milestone;
-  const isClosed = closedAt !== null;
+  const { id, title, startDate, due } = milestone;
+  const isClosed = isMilestoneClosed(milestone);
 
   // 이 마일스톤에 든 이슈의 완료 수, 전체 수, 열린 이슈 번호 (이슈를 모르면 없음)
   const issueSummary = issues && summarizeMilestoneIssues({ issues, milestoneId: id });
@@ -69,7 +39,7 @@ export function MilestoneRow({ milestone, issues, onIssuesStale }: MilestoneRowP
     <tr
       className={cn(
         'border-line h-11.5 border-b last:border-b-0',
-        isClosed && '*:not-last:opacity-50',
+        isClosed && '*:not-last:opacity-55',
       )}
     >
       {/* 제목, 누르면 상세이고 마우스를 올리면 밑줄과 링크 아이콘 */}
@@ -84,7 +54,17 @@ export function MilestoneRow({ milestone, issues, onIssuesStale }: MilestoneRowP
       </td>
 
       <td className="px-2.5">
-        <MilestoneProgress summary={issueSummary} />
+        {/* 이슈를 모르면 비우고, 든 이슈가 없으면 빈 바 */}
+        {issueSummary && (
+          <div className="flex items-center justify-center gap-2">
+            <MilestoneProgress
+              doneCount={issueSummary.doneCount}
+              totalCount={issueSummary.totalCount}
+              barClassName="w-25"
+              countClassName="w-9.5 text-[11.5px]"
+            />
+          </div>
+        )}
       </td>
 
       <td className="px-2.5 text-center">

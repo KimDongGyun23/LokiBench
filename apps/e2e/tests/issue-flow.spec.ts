@@ -23,8 +23,13 @@ test('한 일이 월간 회고까지 이어지도록 새로 만든 이슈를 보
   // When: 진행 중을 거쳐 Done으로 끌고, 서버에 남았는지 보려고 새로고침함
   for (const status of ['In progress', 'Done']) {
     const column = lane.getByRole('group', { name: status });
+    // 화면은 응답 전에 먼저 바뀌므로, 새로고침이 저장을 앞지르지 않게 응답까지 기다림
+    const saved = page.waitForResponse(
+      (response) => response.request().method() === 'PATCH' && response.ok(),
+    );
     await card.dragTo(column, { steps: 10 });
     await expect(column.locator(card)).toBeVisible();
+    await saved;
   }
   await page.reload();
   await expect(lane.getByRole('group', { name: 'Done' }).locator(card)).toBeVisible();

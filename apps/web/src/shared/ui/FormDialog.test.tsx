@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Dialog } from 'radix-ui';
 import { useRef, useState } from 'react';
@@ -64,6 +64,18 @@ describe('폼 창', () => {
     // Then
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     await waitFor(() => expect(screen.getByRole('button', { name: '창 열기' })).toHaveFocus());
+  });
+
+  test('쓰던 글이 사라지지 않도록 안의 달력을 닫은 ESC를 누르고 있어도 창은 닫히지 않는다', async () => {
+    // Given
+    await openFromButton();
+    const dialog = screen.getByRole('dialog', { name: '독서 기록' });
+
+    // When: 달력이 첫 ESC를 받고, 되풀이되는 ESC부터 창에 닿음
+    fireEvent.keyDown(dialog, { key: 'Escape', repeat: true });
+
+    // Then
+    expect(dialog).toBeInTheDocument();
   });
 
   test('여는 쪽의 단축키가 함께 동작하지 않도록 창 안에서 누른 키는 창 밖으로 올라가지 않는다', async () => {

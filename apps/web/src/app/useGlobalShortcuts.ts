@@ -19,6 +19,7 @@ interface UseGlobalShortcutsParams {
  *   - 자판 위치로 판단해서 한글 입력 상태에서도 듣는다
  *   - 누른 글자가 새 이슈 창의 제목에 들어가지 않게 막는다 (길게 눌러 되풀이되는 입력도 키를 뗄 때까지 막음)
  * - ⌘K (윈도우는 Ctrl+K): 팔레트 여닫기. 입력 중에도 듣고, 답을 기다리는 확인 창이 떠 있을 때만 무시한다
+ *   - 누르고 있어 되풀이되는 입력은 막기만 한다 (여닫기를 되풀이하지 않음)
  * - ESC는 떠 있는 창이 저마다 닫아서 여기서 다루지 않는다
  *
  * @param params.onCreateIssue C를 눌렀을 때 부를 함수
@@ -39,6 +40,7 @@ export function useGlobalShortcuts({ onCreateIssue, onTogglePalette }: UseGlobal
 
     if (code === 'KeyK' && (metaKey || ctrlKey) && !altKey) {
       event.preventDefault();
+      if (event.repeat) return;
       if (document.querySelector('[role="alertdialog"]') === null) onTogglePalette();
       return;
     }

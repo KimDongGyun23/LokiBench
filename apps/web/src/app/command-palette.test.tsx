@@ -93,6 +93,24 @@ describe('팔레트 여닫기', () => {
     });
   });
 
+  test('깜빡이지 않도록 ⌘K를 누르고 있어 되풀이되는 입력으로는 팔레트가 닫히지 않는다', async () => {
+    // Given
+    const { search } = await openPalette();
+
+    // When
+    const isRepeatAllowed = fireEvent.keyDown(search, {
+      key: 'k',
+      code: 'KeyK',
+      metaKey: true,
+      repeat: true,
+    });
+
+    // Then
+    expect(screen.getByRole('dialog', { name: '커맨드 팔레트' })).toBeInTheDocument();
+    // 막지 않으면 브라우저가 같은 키에 걸어 둔 동작이 일어남
+    expect(isRepeatAllowed).toBe(false);
+  });
+
   test('지난 검색이 남지 않도록 ESC로 닫았다가 다시 열면 검색어가 비어 있다', async () => {
     // Given
     const { user, search } = await openPalette();

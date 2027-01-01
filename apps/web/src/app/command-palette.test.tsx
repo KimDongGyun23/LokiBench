@@ -538,6 +538,34 @@ describe('이슈와 마일스톤', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  test('바뀐 것을 바로 보도록 보드를 보던 중 팔레트로 상태를 바꾸면 카드가 새 상태의 열로 옮겨진다', async () => {
+    // Given
+    const user = userEvent.setup();
+    let issue = buildIssue({ id: 11, title: '책 상세 칸 더하기', status: 'IN_PROGRESS' });
+    serveApp();
+    server.use(
+      http.get('/api/issues', () => HttpResponse.json([issue])),
+      http.patch('/api/issues/11', () => {
+        issue = { ...issue, status: 'IN_REVIEW' };
+        return HttpResponse.json(issue);
+      }),
+    );
+    renderApp({ route: '/projects/1' });
+    const inProgress = await screen.findByRole('group', { name: 'In progress' });
+    expect(within(inProgress).getByText('책 상세 칸 더하기')).toBeInTheDocument();
+    await user.keyboard(OPEN_KEY);
+    const palette = await screen.findByRole('dialog', { name: '커맨드 팔레트' });
+    await user.type(within(palette).getByRole('combobox', { name: '검색' }), '11');
+
+    // When
+    await user.click(await within(palette).findByRole('option', { name: '#11 상태 → In review' }));
+
+    // Then
+    const inReview = await screen.findByRole('group', { name: 'In review' });
+    expect(await within(inReview).findByText('책 상세 칸 더하기')).toBeInTheDocument();
+    expect(within(inProgress).queryByText('책 상세 칸 더하기')).not.toBeInTheDocument();
+  });
+
   test('바뀌지 않은 것을 알 수 있도록 상태 바꾸기가 거부되면 까닭을 알린다', async () => {
     // Given
     const { user, search, palette } = await openPalette();

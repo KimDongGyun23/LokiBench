@@ -48,7 +48,7 @@ export function FormDialog({ open, onClose, returnFocusRef, children }: FormDial
             event.preventDefault();
             returnFocusRef.current?.focus();
           }}
-          className="bg-bg border-border fixed top-[12vh] left-1/2 z-50 w-120 max-w-[calc(100%-32px)] -translate-x-1/2 rounded-xl border p-5 shadow-[0_20px_60px_rgba(0,0,0,0.5)] outline-none"
+          className="bg-surface border-border fixed top-[12vh] left-1/2 z-50 w-120 max-w-[calc(100%-32px)] -translate-x-1/2 rounded-xl border p-5 shadow-[0_20px_60px_rgba(0,0,0,0.5)] outline-none"
         >
           {children}
         </Dialog.Content>

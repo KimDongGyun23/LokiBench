@@ -20,6 +20,7 @@ import {
   type PaletteItem,
 } from '@/features/command-palette/model/build-palette-items';
 import { cn } from '@/shared/lib/cn';
+import { blockHeldEnter } from '@/shared/lib/keyboard';
 import { notify } from '@/shared/ui/toast/notify';
 
 // 새 이슈 창을 여는 단축키 (동작 줄 오른쪽에 보임)
@@ -183,6 +184,7 @@ function PaletteBody({ onRun }: PaletteBodyProps) {
     // 길게 눌러 되풀이되는 Enter로 같은 줄이 두 번 실행되지 않게 함
     if (event.key === 'Enter' && !event.repeat && activeItem !== undefined) {
       event.preventDefault();
+      blockHeldEnter();
       onRun(activeItem);
     }
   };
@@ -214,11 +216,15 @@ function PaletteBody({ onRun }: PaletteBodyProps) {
         className="border-border placeholder:text-faint h-12 w-full border-b bg-transparent px-4 text-[15px] outline-none"
       />
       {items.length === 0 && <p className="text-faint px-4 py-3 text-[13px]">결과 없음</p>}
+      {/* 낮은 창에서도 끝 줄까지 보이도록 창 위 여백, 검색칸, 아래 여백(105px)을 뺀 만큼만 씀 */}
       <div
         id={listId}
         role="listbox"
         aria-label="결과"
-        className={cn('max-h-95 overflow-y-auto', items.length > 0 && 'p-1.5')}
+        className={cn(
+          'max-h-[min(380px,calc(100dvh-105px))] overflow-y-auto',
+          items.length > 0 && 'p-1.5',
+        )}
       >
         {sections.map(({ group, rows }) => {
           const headingId = `${listId}-heading-${rows[0].item.id}`;
@@ -244,7 +250,7 @@ function PaletteBody({ onRun }: PaletteBodyProps) {
                   onMouseMove={() => setSelectedItemId(item.id)}
                   onClick={() => onRun(item)}
                   className={cn(
-                    'flex min-h-8 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-[13px]',
+                    'flex min-h-8 cursor-pointer scroll-mt-9 items-center gap-2 rounded-lg px-2.5 text-[13px]',
                     index === activeIndex && 'bg-muted',
                   )}
                 >

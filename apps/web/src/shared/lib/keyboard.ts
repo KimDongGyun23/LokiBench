@@ -29,3 +29,26 @@ export function isSaveKey({ event, enterFieldName }: IsSaveKeyParams): boolean {
 
   return target instanceof HTMLInputElement && target.name === enterFieldName;
 }
+
+/**
+ * 누르고 있는 Enter를 뗄 때까지, 되풀이되는 입력이 뒤 화면의 버튼을 누르지 않게 막는다.
+ *
+ * - Enter로 창을 닫는 곳에서 부른다. 창이 닫히면 포커스가 열기 전에 있던 버튼으로 돌아가고, 브라우저는 되풀이되는 Enter마다 그 버튼을 누른다
+ * - 창 안쪽은 이때 이미 사라져서 window에서 듣는다
+ * - 누른 채 다른 앱으로 옮기면 뗀 것을 듣지 못하므로, Enter를 새로 눌러도 푼다
+ */
+export function blockHeldEnter(): void {
+  const handleKey = (event: globalThis.KeyboardEvent) => {
+    if (event.key !== 'Enter') return;
+    if (event.repeat) {
+      event.preventDefault();
+      return;
+    }
+
+    window.removeEventListener('keydown', handleKey, true);
+    window.removeEventListener('keyup', handleKey, true);
+  };
+
+  window.addEventListener('keydown', handleKey, true);
+  window.addEventListener('keyup', handleKey, true);
+}

@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib/cn';
 
 // 카드와 끄는 카드 모양이 함께 쓰는 틀
 const CARD_CLASS =
-  'bg-bg border-border flex w-full flex-col gap-1 rounded-md border px-2.5 py-2 text-left';
+  'bg-surface border-border flex w-full flex-col gap-1 rounded-md border px-2.5 py-2 text-left';
 
 interface IssueCardContentProps {
   issue: Issue;

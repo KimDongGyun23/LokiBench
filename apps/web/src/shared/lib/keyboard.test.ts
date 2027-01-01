@@ -1,4 +1,6 @@
-import { isSaveKey } from './keyboard';
+import { fireEvent } from '@testing-library/react';
+
+import { blockHeldEnter, isSaveKey } from './keyboard';
 
 // 키 입력을 만들 때 정하는 값
 interface BuildKeyEventParams {
@@ -75,5 +77,38 @@ describe('저장 키', () => {
   test('다른 단축키와 헷갈리지 않도록 Enter가 아니면 저장 키가 아니다', () => {
     const event = buildKeyEvent({ key: 's', metaKey: true, target: buildInput('title') });
     expect(isSaveKey({ event, enterFieldName: 'title' })).toBe(false);
+  });
+});
+
+describe('누르고 있는 Enter 막기', () => {
+  const HELD_ENTER = { key: 'Enter', repeat: true };
+
+  afterEach(() => {
+    fireEvent.keyUp(document.body, { key: 'Enter' });
+  });
+
+  test('뒤 화면의 버튼이 눌리지 않도록 Enter를 뗄 때까지만 되풀이되는 Enter를 막는다', () => {
+    // When
+    blockHeldEnter();
+    const isHeldEnterAllowed = fireEvent.keyDown(document.body, HELD_ENTER);
+    fireEvent.keyUp(document.body, { key: 'Enter' });
+    const isNextHeldEnterAllowed = fireEvent.keyDown(document.body, HELD_ENTER);
+
+    // Then
+    expect(isHeldEnterAllowed).toBe(false);
+    expect(isNextHeldEnterAllowed).toBe(true);
+  });
+
+  test('막힌 채 남지 않도록 키를 뗀 것을 듣지 못했어도 Enter를 새로 누르면 풀린다', () => {
+    // Given: 누른 채 다른 앱으로 옮겨 keyup이 오지 않음
+    blockHeldEnter();
+
+    // When
+    const isNewEnterAllowed = fireEvent.keyDown(document.body, { key: 'Enter' });
+    const isHeldEnterAllowed = fireEvent.keyDown(document.body, HELD_ENTER);
+
+    // Then
+    expect(isNewEnterAllowed).toBe(true);
+    expect(isHeldEnterAllowed).toBe(true);
   });
 });

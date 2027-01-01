@@ -98,4 +98,17 @@ describe('누르고 있는 Enter 막기', () => {
     expect(isHeldEnterAllowed).toBe(false);
     expect(isNextHeldEnterAllowed).toBe(true);
   });
+
+  test('막힌 채 남지 않도록 키를 뗀 것을 듣지 못했어도 Enter를 새로 누르면 풀린다', () => {
+    // Given: 누른 채 다른 앱으로 옮겨 keyup이 오지 않음
+    blockHeldEnter();
+
+    // When
+    const isNewEnterAllowed = fireEvent.keyDown(document.body, { key: 'Enter' });
+    const isHeldEnterAllowed = fireEvent.keyDown(document.body, HELD_ENTER);
+
+    // Then
+    expect(isNewEnterAllowed).toBe(true);
+    expect(isHeldEnterAllowed).toBe(true);
+  });
 });

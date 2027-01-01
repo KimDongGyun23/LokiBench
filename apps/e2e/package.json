@@ -1,0 +1,16 @@
+{
+  "name": "e2e",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "playwright test",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@lokibench/shared": "workspace:*",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

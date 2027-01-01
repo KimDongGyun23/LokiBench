@@ -5,6 +5,9 @@ node_modules/
 dist/
 .turbo/
 
+# 브라우저 테스트 실패 기록
+test-results/
+
 # 로컬 데이터 (sqlite DB, 백업)
 apps/api/data/
 

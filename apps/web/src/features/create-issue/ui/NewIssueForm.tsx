@@ -7,6 +7,7 @@ import { Controller, useForm, useWatch } from 'react-hook-form';
 
 import { issueMutations } from '@/entities/issue/api/mutation-options';
 import { toIssueErrorMessage } from '@/entities/issue/lib/to-issue-error-message';
+import { writeLastCreatedProjectId } from '@/entities/issue/model/last-created-project';
 import { newIssueFormSchema, type NewIssueFormValues } from '@/entities/issue/model/schema';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { buildMilestoneOptions } from '@/entities/milestone/lib/build-milestone-options';
@@ -66,6 +67,7 @@ export function NewIssueForm({ projectId, milestoneId, onClose }: NewIssueFormPr
   const handleValidSubmit = async (values: NewIssueFormValues) => {
     try {
       const { number } = await createIssue(values);
+      writeLastCreatedProjectId(values.projectId);
       onClose();
       notify.success(`#${number} 이슈를 만들었습니다.`);
     } catch (error) {

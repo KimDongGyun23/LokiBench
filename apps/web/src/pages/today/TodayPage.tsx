@@ -1,14 +1,13 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 
-import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
+import { useIssueDialog } from '@/entities/issue/model/issue-dialog';
 import { buildDailyReportMarkdown } from '@/pages/today/model/build-daily-report-markdown';
 import { readViewedDate } from '@/pages/today/model/read-viewed-date';
 import { useTodayData } from '@/pages/today/model/useTodayData';
 import { copyText } from '@/shared/lib/copy-text';
 import { dayjs } from '@/shared/lib/dayjs';
 import { Button } from '@/shared/ui/Button';
-import { FormDialog } from '@/shared/ui/FormDialog';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { PeriodToolbar } from '@/shared/ui/PeriodToolbar';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
@@ -39,7 +38,8 @@ export function TodayPage() {
   const viewedDay = dayjs(date);
 
   const data = useTodayData({ date, today });
-  const [editingIssueId, setEditingIssueId] = useState<number | null>(null);
+  const { open: openIssueDialog } = useIssueDialog();
+  const openIssue = (issueId: number) => openIssueDialog({ kind: 'edit', issueId });
   const memoDraftRef = useRef<{ date: string; text: string }>(null);
 
   // 오늘을 볼 때는 주소에 날짜를 두지 않음
@@ -101,7 +101,7 @@ export function TodayPage() {
         onMemoChange={(text) => {
           memoDraftRef.current = { date, text };
         }}
-        onOpenIssue={setEditingIssueId}
+        onOpenIssue={openIssue}
       />
     );
   }
@@ -138,17 +138,6 @@ export function TodayPage() {
         }
       />
       {content}
-      <FormDialog
-        open={editingIssueId !== null}
-        onClose={() => setEditingIssueId(null)}
-      >
-        {editingIssueId !== null && (
-          <EditIssueForm
-            issueId={editingIssueId}
-            onClose={() => setEditingIssueId(null)}
-          />
-        )}
-      </FormDialog>
     </>
   );
 }

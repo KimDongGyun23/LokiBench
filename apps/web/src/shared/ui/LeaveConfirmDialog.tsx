@@ -37,7 +37,7 @@ export function LeaveConfirmDialog({ open, onStay, onLeave }: LeaveConfirmDialog
           onClick={onStay}
           className="fixed inset-0 z-50 bg-black/55"
         />
-        <AlertDialog.Content className="bg-bg border-border fixed top-1/2 left-1/2 z-50 w-90 max-w-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border p-5 shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
+        <AlertDialog.Content className="bg-surface border-border fixed top-1/2 left-1/2 z-50 w-90 max-w-[calc(100%-32px)] -translate-x-1/2 -translate-y-1/2 rounded-xl border p-5 shadow-[0_20px_60px_rgba(0,0,0,0.5)]">
           <div className="text-center">
             <div className="bg-muted mx-auto mb-3 grid size-10 place-items-center rounded-full">
               <TriangleAlert className="text-muted-fg size-5" />

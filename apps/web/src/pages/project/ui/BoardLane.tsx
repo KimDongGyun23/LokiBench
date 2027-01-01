@@ -33,7 +33,7 @@ export function BoardLane({ lane, isCollapsed, onToggle, onAddIssue, children }:
   return (
     <section
       aria-label={title}
-      className="bg-bg border-border overflow-hidden rounded-lg border"
+      className="bg-surface border-border overflow-hidden rounded-lg border"
     >
       <BoardLaneHeader
         lane={lane}

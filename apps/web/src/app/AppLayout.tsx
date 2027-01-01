@@ -11,6 +11,7 @@ import { readLastCreatedProjectId } from '@/entities/issue/model/last-created-pr
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { toMilestone } from '@/entities/milestone/lib/to-milestone';
 import { projectQueries } from '@/entities/project/api/query-options';
+import { CommandPalette } from '@/features/command-palette/ui/CommandPalette';
 import { Toaster } from '@/shared/ui/toast/Toaster';
 
 import { IssueDialogHost } from './IssueDialogHost';
@@ -28,18 +29,23 @@ interface OpenedIssueDialog {
  * 모든 화면이 함께 쓰는 틀을 그린다.
  *
  * - 이슈 창은 여기 하나만 두고, 화면은 useIssueDialog로 연다
- * - 전역 단축키(C)도 여기 둔다
- * - 이슈 창은 연 자리에서만 열려 있다 (뒤로 가기처럼 주소가 옮겨지면 닫히고, 돌아와도 다시 뜨지 않음)
+ * - 팔레트와 전역 단축키(C, ⌘K)도 여기 둔다
+ * - 이슈 창과 팔레트는 연 자리에서만 열려 있다 (뒤로 가기처럼 주소가 옮겨지면 닫히고, 돌아와도 다시 뜨지 않음)
  */
 export function AppLayout() {
   const { pathname, key: locationKey } = useLocation();
   const queryClient = useQueryClient();
   const mainRef = useRef<HTMLElement>(null);
   const [openedIssueDialog, setOpenedIssueDialog] = useState<OpenedIssueDialog | null>(null);
+  // 팔레트를 연 자리 (닫혀 있으면 null)
+  const [paletteLocationKey, setPaletteLocationKey] = useState<string | null>(null);
 
   // 연 자리를 떠났으면 닫음 (가리기만 하면 그 자리로 돌아왔을 때 다시 뜸)
   if (openedIssueDialog !== null && openedIssueDialog.locationKey !== locationKey) {
     setOpenedIssueDialog(null);
+  }
+  if (paletteLocationKey !== null && paletteLocationKey !== locationKey) {
+    setPaletteLocationKey(null);
   }
 
   const issueDialogControls = useMemo<IssueDialogControls>(
@@ -65,7 +71,14 @@ export function AppLayout() {
     if (target !== null) issueDialogControls.open(target);
   };
 
-  useGlobalShortcuts({ onCreateIssue: createIssue });
+  useGlobalShortcuts({
+    onCreateIssue: createIssue,
+    // 팔레트를 열면 이슈 창은 닫음 (쓰던 값은 버림)
+    onTogglePalette: () => {
+      issueDialogControls.close();
+      setPaletteLocationKey((openedKey) => (openedKey === null ? locationKey : null));
+    },
+  });
 
   // 본문 요소는 화면이 바뀌어도 그대로 남아서, 주소가 바뀔 때 스크롤을 직접 맨 위로 돌림
   useEffect(() => {
@@ -90,6 +103,11 @@ export function AppLayout() {
       <IssueDialogHost
         target={openedIssueDialog?.locationKey === locationKey ? openedIssueDialog.target : null}
         onClose={issueDialogControls.close}
+      />
+      <CommandPalette
+        open={paletteLocationKey === locationKey}
+        onClose={() => setPaletteLocationKey(null)}
+        onCreateIssue={createIssue}
       />
     </IssueDialogContext>
   );

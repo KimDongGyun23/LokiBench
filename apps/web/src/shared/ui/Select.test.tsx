@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { Select, type SelectOption } from './Select';
@@ -126,4 +126,56 @@ describe('드롭다운', () => {
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
     expect(onOuterKeyDown).not.toHaveBeenCalledWith('Escape');
   });
+
+  test.each([
+    ['Enter', 'Enter'],
+    ['Space', ' '],
+  ])(
+    '고르지 않은 항목이 들어가지 않도록 목록을 연 %s를 누르고 있어도 항목을 고르지 않는다',
+    (_label, key) => {
+      // Given
+      const onChange = vi.fn();
+      render(
+        <Select
+          label="마일스톤"
+          value="none"
+          options={OPTIONS}
+          onChange={onChange}
+        />,
+      );
+      fireEvent.keyDown(screen.getByRole('combobox', { name: '마일스톤' }), { key });
+      const option = screen.getByRole('option', { name: '태그 기능' });
+
+      // When
+      fireEvent.keyDown(option, { key, repeat: true });
+
+      // Then
+      expect(onChange).not.toHaveBeenCalled();
+      expect(option).toBeInTheDocument();
+    },
+  );
+
+  test.each([
+    ['Enter', 'Enter'],
+    ['Space', ' '],
+  ])(
+    '고른 뒤 목록이 다시 펼쳐지지 않도록 누르고 있어 되풀이되는 %s로는 펼치지 않는다',
+    (_label, key) => {
+      // Given
+      render(
+        <Select
+          label="마일스톤"
+          value="none"
+          options={OPTIONS}
+          onChange={vi.fn()}
+        />,
+      );
+
+      // When
+      fireEvent.keyDown(screen.getByRole('combobox', { name: '마일스톤' }), { key, repeat: true });
+
+      // Then
+      expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
+    },
+  );
 });

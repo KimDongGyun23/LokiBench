@@ -3,6 +3,7 @@ import { Select as SelectPrimitive } from 'radix-ui';
 import { Fragment, type KeyboardEvent, type ReactNode } from 'react';
 
 import { cn } from '@/shared/lib/cn';
+import { preventHeldPress } from '@/shared/lib/keyboard';
 
 import { type ControlSize, controlVariants } from './control-variants';
 
@@ -51,6 +52,7 @@ function stopEscape(event: KeyboardEvent): void {
  * - 펼친 목록은 트리거 아래 4px에 뜨고, 아래가 모자라면 위로 펼친다 (폭은 트리거 이상, 최소 160px)
  * - 고를 수 없는 항목은 회색이고, 눌러도 아무 일 없고, 키보드 이동에서 건너뛴다
  * - 글자 키로 그 글자로 시작하는 다음 항목으로 간다
+ * - Enter와 Space는 누르고 있어도 한 번만 듣는다 (펼치고 고르기가 되풀이되지 않음)
  * - 펼친 동안 ESC는 목록만 닫고 바깥으로 보내지 않는다
  * - radix의 값은 문자열뿐이라 숫자 id는 부르는 쪽이 문자열로 바꿔 넘긴다
  *
@@ -85,6 +87,7 @@ export function Select<T extends string>({
       <SelectPrimitive.Trigger
         aria-label={label}
         aria-invalid={invalid || undefined}
+        onKeyDown={preventHeldPress}
         className={cn(
           controlVariants({ size }),
           'group data-[state=open]:border-sky data-[state=open]:ring-ring flex cursor-pointer items-center gap-2 text-left data-[state=open]:ring-3',
@@ -118,6 +121,7 @@ export function Select<T extends string>({
                 <SelectPrimitive.Item
                   value={option.value}
                   disabled={option.disabled}
+                  onKeyDown={preventHeldPress}
                   className={cn(
                     OPTION_TEXT[size],
                     'data-highlighted:bg-muted data-disabled:text-faint rounded-control-sm flex h-7.5 cursor-pointer items-center gap-2 pr-2.5 pl-2 whitespace-nowrap outline-none data-disabled:cursor-default',

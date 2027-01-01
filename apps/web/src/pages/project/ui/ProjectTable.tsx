@@ -11,7 +11,7 @@ import { buildBoardLanes } from '@/pages/project/model/build-board-lanes';
 import { readCollapsedLanes, writeCollapsedLanes } from '@/pages/project/model/lane-collapse';
 import type { TableSort } from '@/pages/project/model/table-sort';
 import { readTableSort, writeTableSort } from '@/pages/project/model/table-sort-storage';
-import { getQueryFailure } from '@/shared/api/query-failure';
+import { combineQueryResults } from '@/shared/api/combine-query-results';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
@@ -35,8 +35,10 @@ interface ProjectTableProps {
  * @param props.projectId 테이블을 그릴 프로젝트 id
  */
 export function ProjectTable({ projectId }: ProjectTableProps) {
-  const issuesQuery = useQuery(issueQueries.list(projectId));
-  const milestonesQuery = useQuery(milestoneQueries.list(projectId));
+  const queries = combineQueryResults({
+    issues: useQuery(issueQueries.list(projectId)),
+    milestones: useQuery(milestoneQueries.list(projectId)),
+  });
   const [collapsedLanes, setCollapsedLanes] = useState(() => readCollapsedLanes(projectId));
   const [tableSort, setTableSort] = useState(() => readTableSort(projectId));
   const { open: openIssueDialog } = useIssueDialog();
@@ -57,8 +59,7 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
     writeCollapsedLanes({ projectId, lanes: next });
   };
 
-  const failure = getQueryFailure([issuesQuery, milestonesQuery]);
-  if (failure !== null) {
+  if (queries.status === 'error') {
     return (
       <PageNotice
         title="테이블을 불러오지 못했습니다"
@@ -66,7 +67,7 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
         action={
           <Button
             variant="primary"
-            onClick={failure.retry}
+            onClick={queries.retry}
           >
             다시 시도
           </Button>
@@ -75,9 +76,7 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
     );
   }
 
-  const { data: issues } = issuesQuery;
-  const { data: milestones } = milestonesQuery;
-  if (issues === undefined || milestones === undefined) {
+  if (queries.status === 'pending') {
     return (
       <Skeleton
         label="테이블 불러오는 중"
@@ -89,6 +88,7 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
     );
   }
 
+  const { issues, milestones } = queries.data;
   const lanes = buildBoardLanes({
     milestones,
     issues,

@@ -4,7 +4,7 @@ import { dailyMemoQueries } from '@/entities/daily-memo/api/query-options';
 import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { projectQueries } from '@/entities/project/api/query-options';
-import { getQueryFailure, type QueryFailure } from '@/shared/api/query-failure';
+import { combineQueryResults } from '@/shared/api/combine-query-results';
 import { dayjs } from '@/shared/lib/dayjs';
 
 import { buildTodayRows, type TodayRow, type TodayRows } from './build-today-rows';
@@ -18,7 +18,7 @@ export interface DueRow extends Pick<TodayRow, 'issue' | 'project' | 'milestone'
 
 // 오늘 화면이 그릴 것 (받지 못함, 받는 중, 다 받음)
 export type TodayData =
-  | ({ status: 'error' } & QueryFailure)
+  | { status: 'error'; retry: () => void }
   | { status: 'pending' }
   | {
       status: 'ready';
@@ -49,36 +49,16 @@ interface UseTodayDataParams {
  * @returns 화면 상태와 그 상태에서 쓸 값
  */
 export function useTodayData({ date, today }: UseTodayDataParams): TodayData {
-  const changesQuery = useQuery(issueQueries.dailyChanges(date));
-  const issuesQuery = useQuery(issueQueries.listAll());
-  const milestonesQuery = useQuery(milestoneQueries.listAll());
-  const projectsQuery = useQuery(projectQueries.list());
-  const memoQuery = useQuery(dailyMemoQueries.detail(date));
+  const queries = combineQueryResults({
+    changes: useQuery(issueQueries.dailyChanges(date)),
+    issues: useQuery(issueQueries.listAll()),
+    milestones: useQuery(milestoneQueries.listAll()),
+    projects: useQuery(projectQueries.list()),
+    memo: useQuery(dailyMemoQueries.detail(date)),
+  });
+  if (queries.status !== 'ready') return queries;
 
-  const failure = getQueryFailure([
-    changesQuery,
-    issuesQuery,
-    milestonesQuery,
-    projectsQuery,
-    memoQuery,
-  ]);
-  if (failure !== null) return { status: 'error', ...failure };
-
-  const { data: changes } = changesQuery;
-  const { data: issues } = issuesQuery;
-  const { data: milestones } = milestonesQuery;
-  const { data: projects } = projectsQuery;
-  const { data: memo } = memoQuery;
-  if (
-    changes === undefined ||
-    issues === undefined ||
-    milestones === undefined ||
-    projects === undefined ||
-    memo === undefined
-  ) {
-    return { status: 'pending' };
-  }
-
+  const { changes, issues, milestones, projects, memo } = queries.data;
   const dueRows =
     date === today
       ? pickDueByTomorrow({ issues, today: dayjs(today).toDate() }).flatMap((issue) => {

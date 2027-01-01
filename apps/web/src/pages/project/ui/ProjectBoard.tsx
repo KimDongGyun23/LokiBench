@@ -13,7 +13,7 @@ import {
   readExpandLane,
   writeCollapsedLanes,
 } from '@/pages/project/model/lane-collapse';
-import { getQueryFailure } from '@/shared/api/query-failure';
+import { combineQueryResults } from '@/shared/api/combine-query-results';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
@@ -38,8 +38,10 @@ interface ProjectBoardProps {
  * @param props.projectId 보드를 그릴 프로젝트 id
  */
 export function ProjectBoard({ projectId }: ProjectBoardProps) {
-  const issuesQuery = useQuery(issueQueries.list(projectId));
-  const milestonesQuery = useQuery(milestoneQueries.list(projectId));
+  const queries = combineQueryResults({
+    issues: useQuery(issueQueries.list(projectId)),
+    milestones: useQuery(milestoneQueries.list(projectId)),
+  });
   const location = useLocation();
   const navigate = useNavigate();
   const expandLane = readExpandLane(location.state);
@@ -76,8 +78,7 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     void navigate(location.pathname, { replace: true, state: null });
   }, [expandLane, projectId, collapsedLanes, navigate, location.pathname]);
 
-  const failure = getQueryFailure([issuesQuery, milestonesQuery]);
-  if (failure !== null) {
+  if (queries.status === 'error') {
     return (
       <PageNotice
         title="보드를 불러오지 못했습니다"
@@ -85,7 +86,7 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
         action={
           <Button
             variant="primary"
-            onClick={failure.retry}
+            onClick={queries.retry}
           >
             다시 시도
           </Button>
@@ -94,9 +95,7 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     );
   }
 
-  const { data: issues } = issuesQuery;
-  const { data: milestones } = milestonesQuery;
-  if (issues === undefined || milestones === undefined) {
+  if (queries.status === 'pending') {
     return (
       <Skeleton
         label="보드 불러오는 중"
@@ -108,6 +107,7 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     );
   }
 
+  const { issues, milestones } = queries.data;
   const lanes = buildBoardLanes({
     milestones,
     issues,

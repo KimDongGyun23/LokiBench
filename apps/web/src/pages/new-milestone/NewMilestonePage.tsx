@@ -16,7 +16,7 @@ import { TopBar } from '@/shared/ui/TopBar';
  */
 export function NewMilestonePage() {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data: projects, isError, isFetching, refetch } = useQuery(projectQueries.list());
+  const { data: projects, isError, refetch } = useQuery(projectQueries.list());
 
   if (projects === undefined && isError) {
     return (
@@ -28,7 +28,6 @@ export function NewMilestonePage() {
           action={
             <Button
               variant="primary"
-              disabled={isFetching}
               onClick={() => refetch()}
             >
               다시 시도

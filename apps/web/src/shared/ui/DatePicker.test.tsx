@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import { DatePicker } from './DatePicker';
@@ -342,5 +342,51 @@ describe('날짜 선택: 달력', () => {
     // Then
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(onOuterKeyDown).not.toHaveBeenCalledWith('Escape');
+  });
+
+  test('고르지 않은 날짜가 들어가지 않도록 달력을 연 Enter를 누르고 있어도 날짜를 고르지 않는다', async () => {
+    // Given
+    const user = userEvent.setup();
+    const onChange = vi.fn();
+    render(
+      <DatePicker
+        label="마감"
+        value={null}
+        onChange={onChange}
+        today={TODAY}
+      />,
+    );
+    screen.getByRole('button', { name: /^마감/ }).focus();
+    await user.keyboard('{Enter>}');
+    const todayCell = screen.getByRole('button', { name: '2026년 11월 28일' });
+    expect(todayCell).toHaveFocus();
+
+    // When
+    fireEvent.keyDown(todayCell, { key: 'Enter', repeat: true });
+
+    // Then
+    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog', { name: '마감' })).toBeInTheDocument();
+  });
+
+  test('고른 뒤 달력이 다시 열리지 않도록 날짜 버튼은 누르고 있어 되풀이되는 Enter를 막는다', () => {
+    // Given
+    render(
+      <DatePicker
+        label="마감"
+        value={null}
+        onChange={vi.fn()}
+        today={TODAY}
+      />,
+    );
+    const trigger = screen.getByRole('button', { name: /^마감/ });
+
+    // When
+    const isHeldEnterAllowed = fireEvent.keyDown(trigger, { key: 'Enter', repeat: true });
+    const isNewEnterAllowed = fireEvent.keyDown(trigger, { key: 'Enter' });
+
+    // Then
+    expect(isHeldEnterAllowed).toBe(false);
+    expect(isNewEnterAllowed).toBe(true);
   });
 });

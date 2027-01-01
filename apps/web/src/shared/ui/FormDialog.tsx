@@ -39,6 +39,10 @@ export function FormDialog({ open, onClose, returnFocusRef, children }: FormDial
           ref={contentRef}
           aria-describedby={undefined}
           onKeyDown={(event) => event.stopPropagation()}
+          onEscapeKeyDown={(event) => {
+            // 안의 달력이나 드롭다운을 닫은 ESC를 누르고 있어도 창까지 닫히지 않게 함
+            if (event.repeat) event.preventDefault();
+          }}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
             contentRef.current?.focus();

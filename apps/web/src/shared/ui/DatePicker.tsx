@@ -6,6 +6,7 @@ import { flushSync } from 'react-dom';
 import { cn } from '@/shared/lib/cn';
 import { formatMonthDay } from '@/shared/lib/date';
 import { type Dayjs, dayjs } from '@/shared/lib/dayjs';
+import { preventHeldPress } from '@/shared/lib/keyboard';
 
 import { type ControlSize, controlVariants } from './control-variants';
 
@@ -60,6 +61,7 @@ function moveByKey(day: Dayjs, key: string): Dayjs | null {
  * - 달력은 일요일 시작 6주 고정이고, 다른 달 날짜는 회색이지만 눌러서 고를 수 있다
  * - 열 때 값이 있으면 그 달, 없으면 오늘이 있는 달을 보여 준다
  * - 키보드: 방향키는 하루와 한 주, PageUp PageDown은 한 달, Home End는 주의 처음과 끝, Enter는 고름, Backspace는 지움
+ * - Enter는 누르고 있어도 한 번만 듣는다 (열고 고르기가 되풀이되지 않음)
  * - 펼친 동안 ESC는 달력만 닫고 바깥으로 보내지 않는다
  * - 시작과 마감의 순서 같은 범위 검사는 하지 않는다 (저장할 때 화면이 검사함)
  *
@@ -123,7 +125,8 @@ export function DatePicker({
   const handleGridKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Enter') {
       event.preventDefault();
-      choose(activeKey);
+      // 달력을 연 Enter를 누르고 있어도 날짜가 골라지지 않게 함
+      if (!event.repeat) choose(activeKey);
       return;
     }
     if (event.key === 'Backspace') {
@@ -169,6 +172,7 @@ export function DatePicker({
         aria-label={`${label} ${value === null ? '없음' : formatMonthDay({ date: value, today })}`}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy}
+        onKeyDown={preventHeldPress}
         className={cn(
           controlVariants({ size }),
           'data-[state=open]:border-sky data-[state=open]:ring-ring flex cursor-pointer items-center gap-2 text-left data-[state=open]:ring-3',

@@ -61,3 +61,11 @@ jobs:
       - run: pnpm --filter e2e exec playwright install --with-deps chromium
 
       - run: pnpm e2e
+
+      # CI에서만 실패할 때 화면과 요청을 되짚어 볼 수 있게 남김
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-test-results
+          path: apps/e2e/test-results
+          retention-days: 7

@@ -3,7 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { toast } from 'sonner';
 
@@ -73,6 +73,7 @@ interface NewIssueTarget {
  */
 function DialogHarness({ target, onClose }: { target: NewIssueTarget; onClose: () => void }) {
   const [open, setOpen] = useState(true);
+  const returnFocusRef = useRef<HTMLElement>(null);
   const handleClose = () => {
     setOpen(false);
     onClose();
@@ -81,6 +82,7 @@ function DialogHarness({ target, onClose }: { target: NewIssueTarget; onClose: (
     <FormDialog
       open={open}
       onClose={handleClose}
+      returnFocusRef={returnFocusRef}
     >
       <NewIssueForm
         projectId={target.projectId}

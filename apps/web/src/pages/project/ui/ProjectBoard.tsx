@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
 import { issueQueries } from '@/entities/issue/api/query-options';
+import { useIssueDialog } from '@/entities/issue/model/issue-dialog';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import type { MilestoneKey } from '@/entities/milestone/model/types';
 import { buildBoardLanes } from '@/pages/project/model/build-board-lanes';
@@ -20,7 +21,6 @@ import { BoardColumn } from './BoardColumn';
 import { BoardDnd } from './BoardDnd';
 import { BoardEmpty } from './BoardEmpty';
 import { BoardLane } from './BoardLane';
-import { type IssueFormTarget, ProjectIssueDialog } from './ProjectIssueDialog';
 
 interface ProjectBoardProps {
   projectId: number;
@@ -56,8 +56,8 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     }
   }
 
-  const [issueFormTarget, setIssueFormTarget] = useState<IssueFormTarget | null>(null);
-  const openIssue = (issueId: number) => setIssueFormTarget({ kind: 'edit', issueId });
+  const { open: openIssueDialog } = useIssueDialog();
+  const openIssue = (issueId: number) => openIssueDialog({ kind: 'edit', issueId });
 
   // 레인 하나를 접거나 펴고 그 상태를 기억함
   const toggleLane = (key: MilestoneKey) => {
@@ -136,7 +136,7 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
               lane={lane}
               isCollapsed={collapsedLanes.has(lane.key)}
               onToggle={() => toggleLane(lane.key)}
-              onAddIssue={() => setIssueFormTarget({ kind: 'new', milestoneId })}
+              onAddIssue={() => openIssueDialog({ kind: 'new', projectId, milestoneId })}
             >
               <div className="bg-lane border-border grid grid-cols-4 gap-2 border-t p-2.5">
                 {ISSUE_STATUSES.map((status) => (
@@ -154,12 +154,6 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
           );
         })}
       </BoardDnd>
-
-      <ProjectIssueDialog
-        projectId={projectId}
-        target={issueFormTarget}
-        onClose={() => setIssueFormTarget(null)}
-      />
     </div>
   );
 }

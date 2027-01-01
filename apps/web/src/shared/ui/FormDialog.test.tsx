@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Dialog } from 'radix-ui';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { FormDialog } from './FormDialog';
 
@@ -10,9 +10,11 @@ import { FormDialog } from './FormDialog';
  */
 function OpenerHarness({ onOuterKeyDown }: { onOuterKeyDown: () => void }) {
   const [open, setOpen] = useState(false);
+  const openerRef = useRef<HTMLButtonElement>(null);
   return (
     <div onKeyDown={onOuterKeyDown}>
       <button
+        ref={openerRef}
         type="button"
         onClick={() => setOpen(true)}
       >
@@ -21,6 +23,7 @@ function OpenerHarness({ onOuterKeyDown }: { onOuterKeyDown: () => void }) {
       <FormDialog
         open={open}
         onClose={() => setOpen(false)}
+        returnFocusRef={openerRef}
       >
         <Dialog.Title>독서 기록</Dialog.Title>
         <input aria-label="메모" />
@@ -51,7 +54,7 @@ describe('폼 창', () => {
     await waitFor(() => expect(dialog).toHaveFocus());
   });
 
-  test('닫은 뒤 하던 곳으로 돌아가도록 ESC로 닫으면 포커스가 연 버튼으로 돌아간다', async () => {
+  test('닫은 뒤 하던 곳으로 돌아가도록 ESC로 닫으면 여는 쪽이 적어 둔 곳으로 포커스가 돌아간다', async () => {
     // Given
     const { user } = await openFromButton();
 

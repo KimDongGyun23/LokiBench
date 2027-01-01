@@ -1,9 +1,11 @@
 import { Dialog } from 'radix-ui';
-import { type ReactNode, useRef } from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 
 interface FormDialogProps {
   open: boolean;
   onClose: () => void;
+  // 닫을 때 포커스를 돌려줄 곳 (여는 쪽이 적어 둠)
+  returnFocusRef: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
 
@@ -16,11 +18,10 @@ interface FormDialogProps {
  *
  * @param props.open 열려 있는지
  * @param props.onClose 창을 닫을 때 부를 함수
+ * @param props.returnFocusRef 닫을 때 포커스를 돌려줄 곳
  * @param props.children 창 안에 그릴 폼 (제목은 Dialog.Title로 그림)
  */
-export function FormDialog({ open, onClose, children }: FormDialogProps) {
-  // Dialog는 닫을 때 Dialog.Trigger로만 포커스를 돌려서, 트리거 없이 여는 이 창은 연 곳을 따로 기억함
-  const returnFocusRef = useRef<HTMLElement | null>(null);
+export function FormDialog({ open, onClose, returnFocusRef, children }: FormDialogProps) {
   const contentRef = useRef<HTMLDivElement>(null);
 
   const handleOpenChange = (nextOpen: boolean) => {
@@ -40,11 +41,10 @@ export function FormDialog({ open, onClose, children }: FormDialogProps) {
           onKeyDown={(event) => event.stopPropagation()}
           onOpenAutoFocus={(event) => {
             event.preventDefault();
-            returnFocusRef.current =
-              document.activeElement instanceof HTMLElement ? document.activeElement : null;
             contentRef.current?.focus();
           }}
           onCloseAutoFocus={(event) => {
+            // Dialog는 Dialog.Trigger로만 포커스를 돌려서, 트리거 없이 여는 이 창은 직접 돌림
             event.preventDefault();
             returnFocusRef.current?.focus();
           }}

@@ -1,33 +1,35 @@
+import type { RefObject } from 'react';
+
+import type { IssueDialogTarget } from '@/entities/issue/model/issue-dialog';
 import { NewIssueForm } from '@/features/create-issue/ui/NewIssueForm';
 import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
 import { FormDialog } from '@/shared/ui/FormDialog';
 
-// 이슈 창에 넘길 값 (새 이슈면 마일스톤, 수정이면 이슈 id)
-export type IssueFormTarget =
-  { kind: 'new'; milestoneId: number | null } | { kind: 'edit'; issueId: number };
-
-interface ProjectIssueDialogProps {
-  projectId: number;
-  target: IssueFormTarget | null;
+interface IssueDialogHostProps {
+  // 열 창 (없으면 닫힘)
+  target: IssueDialogTarget | null;
   onClose: () => void;
+  // 닫을 때 포커스를 돌려줄 곳
+  returnFocusRef: RefObject<HTMLElement | null>;
 }
 
 /**
- * 레인에서 여는 새 이슈 창과 이슈 수정 창을 그린다.
+ * 앱에 하나 있는 이슈 창. 새 이슈 폼이나 이슈 수정 폼을 그린다.
  *
- * @param props.projectId 프로젝트 id
- * @param props.target 열 창 (없으면 닫힘)
+ * @param props.target 열 창
  * @param props.onClose 창을 닫을 때 부를 함수
+ * @param props.returnFocusRef 닫을 때 포커스를 돌려줄 곳
  */
-export function ProjectIssueDialog({ projectId, target, onClose }: ProjectIssueDialogProps) {
+export function IssueDialogHost({ target, onClose, returnFocusRef }: IssueDialogHostProps) {
   return (
     <FormDialog
       open={target !== null}
       onClose={onClose}
+      returnFocusRef={returnFocusRef}
     >
       {target?.kind === 'new' && (
         <NewIssueForm
-          projectId={projectId}
+          projectId={target.projectId}
           milestoneId={target.milestoneId}
           onClose={onClose}
         />

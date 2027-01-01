@@ -3,7 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { MemoryRouter } from 'react-router';
 import { toast } from 'sonner';
 
@@ -76,6 +76,7 @@ function serveIssue(issue: Issue) {
  */
 function DialogHarness({ issueId, onClose }: { issueId: number; onClose: () => void }) {
   const [open, setOpen] = useState(true);
+  const returnFocusRef = useRef<HTMLElement>(null);
   const handleClose = () => {
     setOpen(false);
     onClose();
@@ -84,6 +85,7 @@ function DialogHarness({ issueId, onClose }: { issueId: number; onClose: () => v
     <FormDialog
       open={open}
       onClose={handleClose}
+      returnFocusRef={returnFocusRef}
     >
       <EditIssueForm
         issueId={issueId}
@@ -322,10 +324,12 @@ describe('이슈 수정', () => {
  */
 function OpenerHarness({ issueId }: { issueId: number }) {
   const [open, setOpen] = useState(false);
+  const openerRef = useRef<HTMLButtonElement>(null);
   const handleClose = () => setOpen(false);
   return (
     <>
       <button
+        ref={openerRef}
         type="button"
         onClick={() => setOpen(true)}
       >
@@ -334,6 +338,7 @@ function OpenerHarness({ issueId }: { issueId: number }) {
       <FormDialog
         open={open}
         onClose={handleClose}
+        returnFocusRef={openerRef}
       >
         <EditIssueForm
           issueId={issueId}

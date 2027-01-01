@@ -3,9 +3,9 @@ import { useQuery } from '@tanstack/react-query';
 import { type ReactNode, useId, useState } from 'react';
 
 import { issueQueries } from '@/entities/issue/api/query-options';
+import { useIssueDialog } from '@/entities/issue/model/issue-dialog';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { projectQueries } from '@/entities/project/api/query-options';
-import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
 import { buildMilestoneProgressRows } from '@/pages/dashboard/model/build-milestone-progress-rows';
 import { countDueThisWeek } from '@/pages/dashboard/model/count-due-this-week';
 import type { OpenIssueRow, OpenIssueSort } from '@/pages/dashboard/model/open-issue-sort';
@@ -14,7 +14,6 @@ import {
   writeOpenIssueSort,
 } from '@/pages/dashboard/model/open-issue-sort-storage';
 import { Button } from '@/shared/ui/Button';
-import { FormDialog } from '@/shared/ui/FormDialog';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
 import { StatCard } from '@/shared/ui/StatCard';
@@ -69,7 +68,8 @@ export function DashboardPage() {
   const trendsQuery = useQuery(issueQueries.trends());
   const queries = [issuesQuery, milestonesQuery, projectsQuery, trendsQuery];
   const [openIssueSort, setOpenIssueSort] = useState(readOpenIssueSort);
-  const [editingIssueId, setEditingIssueId] = useState<number | null>(null);
+  const { open: openIssueDialog } = useIssueDialog();
+  const openIssue = (issueId: number) => openIssueDialog({ kind: 'edit', issueId });
 
   // 표 정렬을 바꾸고 기억함
   const changeOpenIssueSort = (sort: OpenIssueSort) => {
@@ -164,7 +164,7 @@ export function DashboardPage() {
             rows={openIssueRows}
             sort={openIssueSort}
             onSortChange={changeOpenIssueSort}
-            onOpenIssue={setEditingIssueId}
+            onOpenIssue={openIssue}
           />
         </DashboardSection>
       </div>
@@ -175,17 +175,6 @@ export function DashboardPage() {
     <>
       <TopBar title="대시보드" />
       {content}
-      <FormDialog
-        open={editingIssueId !== null}
-        onClose={() => setEditingIssueId(null)}
-      >
-        {editingIssueId !== null && (
-          <EditIssueForm
-            issueId={editingIssueId}
-            onClose={() => setEditingIssueId(null)}
-          />
-        )}
-      </FormDialog>
     </>
   );
 }

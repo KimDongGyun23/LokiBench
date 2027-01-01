@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 
 import { issueQueries } from '@/entities/issue/api/query-options';
+import { useIssueDialog } from '@/entities/issue/model/issue-dialog';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { NO_MILESTONE_LABEL } from '@/entities/milestone/model/constant';
 import type { MilestoneKey } from '@/entities/milestone/model/types';
@@ -17,7 +18,6 @@ import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
 import { BoardEmpty } from './BoardEmpty';
 import { BoardLane } from './BoardLane';
 import { IssueTable } from './IssueTable';
-import { type IssueFormTarget, ProjectIssueDialog } from './ProjectIssueDialog';
 
 interface ProjectTableProps {
   projectId: number;
@@ -38,8 +38,8 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
   const milestonesQuery = useQuery(milestoneQueries.list(projectId));
   const [collapsedLanes, setCollapsedLanes] = useState(() => readCollapsedLanes(projectId));
   const [tableSort, setTableSort] = useState(() => readTableSort(projectId));
-  const [issueFormTarget, setIssueFormTarget] = useState<IssueFormTarget | null>(null);
-  const openIssue = (issueId: number) => setIssueFormTarget({ kind: 'edit', issueId });
+  const { open: openIssueDialog } = useIssueDialog();
+  const openIssue = (issueId: number) => openIssueDialog({ kind: 'edit', issueId });
 
   // 모든 레인의 표 정렬을 바꾸고 기억함
   const changeTableSort = (sort: TableSort) => {
@@ -114,7 +114,11 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
           isCollapsed={collapsedLanes.has(lane.key)}
           onToggle={() => toggleLane(lane.key)}
           onAddIssue={() =>
-            setIssueFormTarget({ kind: 'new', milestoneId: lane.milestone?.id ?? null })
+            openIssueDialog({
+              kind: 'new',
+              projectId,
+              milestoneId: lane.milestone?.id ?? null,
+            })
           }
         >
           <IssueTable
@@ -126,12 +130,6 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
           />
         </BoardLane>
       ))}
-
-      <ProjectIssueDialog
-        projectId={projectId}
-        target={issueFormTarget}
-        onClose={() => setIssueFormTarget(null)}
-      />
     </div>
   );
 }

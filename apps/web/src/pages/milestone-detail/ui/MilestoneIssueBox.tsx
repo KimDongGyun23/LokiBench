@@ -1,22 +1,15 @@
 import { isIssueClosed } from '@lokibench/shared/domain';
-import { useId, useState } from 'react';
+import { useId } from 'react';
 
+import { useIssueDialog } from '@/entities/issue/model/issue-dialog';
 import type { Issue } from '@/entities/issue/model/schema';
 import { IssueNumber } from '@/entities/issue/ui/IssueNumber';
 import { isMilestoneClosed } from '@/entities/milestone/lib/is-milestone-closed';
 import { summarizeMilestoneIssues } from '@/entities/milestone/lib/summarize-milestone-issues';
 import type { Milestone } from '@/entities/milestone/model/types';
 import { MilestoneProgress } from '@/entities/milestone/ui/MilestoneProgress';
-import { NewIssueForm } from '@/features/create-issue/ui/NewIssueForm';
-import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
 import { cn } from '@/shared/lib/cn';
 import { Button } from '@/shared/ui/Button';
-import { FormDialog } from '@/shared/ui/FormDialog';
-
-// 이슈 폼에 넘길 값 (새 이슈면 프로젝트와 마일스톤, 수정이면 이슈 id)
-type IssueFormTarget =
-  | { kind: 'new'; projectId: number; milestoneId: number | null }
-  | { kind: 'edit'; issueId: number };
 
 interface MilestoneIssueBoxProps {
   milestone: Milestone;
@@ -38,9 +31,8 @@ interface MilestoneIssueBoxProps {
 export function MilestoneIssueBox({ milestone, issues }: MilestoneIssueBoxProps) {
   const { id: milestoneId, projectId } = milestone;
   const headingId = useId();
-  const [issueFormTarget, setIssueFormTarget] = useState<IssueFormTarget | null>(null);
+  const { open: openIssueDialog } = useIssueDialog();
   const summary = issues && summarizeMilestoneIssues({ issues, milestoneId });
-  const closeIssueForm = () => setIssueFormTarget(null);
 
   return (
     <section
@@ -73,7 +65,7 @@ export function MilestoneIssueBox({ milestone, issues }: MilestoneIssueBoxProps)
             <li key={id}>
               <button
                 type="button"
-                onClick={() => setIssueFormTarget({ kind: 'edit', issueId: id })}
+                onClick={() => openIssueDialog({ kind: 'edit', issueId: id })}
                 className={cn(
                   'hover:bg-raised flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-md px-1.5 py-1.5 text-left',
                   isIssueClosed({ status }) && 'opacity-55',
@@ -95,32 +87,13 @@ export function MilestoneIssueBox({ milestone, issues }: MilestoneIssueBoxProps)
         <div className="border-border flex shrink-0 justify-end border-t px-2 py-1.5">
           <Button
             size="sm"
-            onClick={() => setIssueFormTarget({ kind: 'new', projectId, milestoneId })}
+            onClick={() => openIssueDialog({ kind: 'new', projectId, milestoneId })}
             className="text-muted-fg border-transparent"
           >
             + 이슈
           </Button>
         </div>
       )}
-
-      <FormDialog
-        open={issueFormTarget !== null}
-        onClose={closeIssueForm}
-      >
-        {issueFormTarget?.kind === 'new' && (
-          <NewIssueForm
-            projectId={issueFormTarget.projectId}
-            milestoneId={issueFormTarget.milestoneId}
-            onClose={closeIssueForm}
-          />
-        )}
-        {issueFormTarget?.kind === 'edit' && (
-          <EditIssueForm
-            issueId={issueFormTarget.issueId}
-            onClose={closeIssueForm}
-          />
-        )}
-      </FormDialog>
     </section>
   );
 }

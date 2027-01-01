@@ -498,6 +498,28 @@ describe('팔레트에서 고르기', () => {
     // Then
     expect(title).toBeValid();
   });
+
+  test('뒤 화면의 버튼이 눌리지 않도록 줄을 고른 Enter를 누르고 있는 동안은 되풀이되는 입력을 막는다', async () => {
+    // Given
+    const { user } = await openPalette();
+    await user.keyboard('{Escape}');
+    const copyButton = screen.getByRole('button', { name: '마크다운 복사' });
+    copyButton.focus();
+    await user.keyboard(OPEN_KEY);
+    await user.type(await screen.findByRole('combobox', { name: '검색' }), '주간');
+
+    // When: 포커스가 버튼으로 돌아온 뒤에도 Enter를 떼지 않음
+    await user.keyboard('{Enter>}');
+    await waitFor(() => expect(copyButton).toHaveFocus());
+    const repeatedEnter = { key: 'Enter', code: 'Enter', repeat: true };
+    const isHeldEnterAllowed = fireEvent.keyDown(copyButton, repeatedEnter);
+    await user.keyboard('{/Enter}');
+    const isNextEnterAllowed = fireEvent.keyDown(copyButton, repeatedEnter);
+
+    // Then: 키를 뗀 뒤에는 다시 평소처럼 들음
+    expect(isHeldEnterAllowed).toBe(false);
+    expect(isNextEnterAllowed).toBe(true);
+  });
 });
 
 describe('이슈와 마일스톤', () => {

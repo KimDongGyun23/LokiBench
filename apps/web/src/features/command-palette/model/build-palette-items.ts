@@ -30,13 +30,14 @@ export type PaletteItem = { id: string; group: PaletteGroup } & (
   | { kind: 'navigate'; label: string; to: string; project: Project | null }
   | { kind: 'issue'; issue: Issue; project: Project }
   | { kind: 'status'; issue: Issue; status: IssueStatus }
-  | { kind: 'milestone'; milestone: Milestone; project: Project; openIssueCount: number }
+  | { kind: 'milestone'; milestone: Milestone; project: Project; openIssueCount: number | null }
 );
 
 interface BuildPaletteItemsParams {
   // 검색칸에 친 글자
   query: string;
-  issues: Issue[];
+  // 아직 받지 못했으면 null
+  issues: Issue[] | null;
   milestones: Milestone[];
   // 사이드바 순서의 프로젝트
   projects: Project[];
@@ -49,12 +50,12 @@ interface BuildPaletteItemsParams {
  * - 검색어가 있으면 이슈, 마일스톤, 이름이 맞는 동작과 이동 순으로 준다
  *   - 이슈는 번호가 통째로 같거나(#은 떼고 봄) 제목에 검색어가 든 것. 번호가 같은 것이 맨 앞, 그다음 번호가 큰 것부터 여섯 개까지
  *   - 열린 이슈 바로 뒤에는 지금 상태를 뺀 세 상태로 옮기는 동작이 붙는다
- *   - 마일스톤은 열린 것 먼저, 그 안에서 이름순
+ *   - 마일스톤은 열린 것 먼저, 그 안에서 이름순. 이슈 목록을 받지 못했으면 열린 이슈 수는 null
  * - 화면에 보이는 이름만 찾는다 (대소문자와 앞뒤 공백은 가리지 않음)
  * - 프로젝트를 찾지 못한 이슈와 마일스톤은 뺀다
  *
  * @param params.query 검색어
- * @param params.issues 모든 이슈
+ * @param params.issues 모든 이슈, 받지 못했으면 null
  * @param params.milestones 모든 마일스톤
  * @param params.projects 모든 프로젝트
  * @returns 위에서 아래로 그릴 줄
@@ -86,7 +87,7 @@ export function buildPaletteItems({
   const numberKeyword = /^#?(\d+)$/.exec(keyword)?.[1];
   const hasSameNumber = ({ number }: Issue) => String(number) === numberKeyword;
 
-  const issueItems = issues
+  const issueItems = (issues ?? [])
     .filter((issue) => hasSameNumber(issue) || isMatched(issue.title))
     .sort((a, b) => Number(hasSameNumber(b)) - Number(hasSameNumber(a)) || b.number - a.number)
     .flatMap((issue) => {
@@ -118,9 +119,9 @@ export function buildPaletteItems({
       const project = findProject(milestone.projectId);
       if (project === undefined) return [];
 
-      const openIssueCount = issues.filter(
-        (issue) => issue.milestoneId === milestone.id && !isIssueClosed(issue),
-      ).length;
+      const openIssueCount =
+        issues?.filter((issue) => issue.milestoneId === milestone.id && !isIssueClosed(issue))
+          .length ?? null;
       return [
         {
           id: `milestone:${milestone.id}`,

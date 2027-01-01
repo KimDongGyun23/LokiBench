@@ -579,6 +579,24 @@ describe('목록을 받지 못했을 때와 쓰던 글이 있을 때', () => {
     expect(within(palette).getAllByRole('option')).toHaveLength(10);
   });
 
+  test('남은 일이 없다고 오해하지 않도록 이슈 목록을 받지 못했으면 마일스톤 줄에 열린 수를 보이지 않는다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveApp({ milestones: MILESTONES });
+    server.use(http.get('/api/issues', () => HttpResponse.error()));
+    renderApp({ route: '/projects-admin' });
+    await screen.findByRole('link', { name: '독서 기록' });
+    await user.keyboard(OPEN_KEY);
+    const palette = await screen.findByRole('dialog', { name: '커맨드 팔레트' });
+
+    // When
+    await user.type(within(palette).getByRole('combobox', { name: '검색' }), '책 상세 개편');
+
+    // Then
+    const option = await within(palette).findByRole('option', { name: /책 상세 개편/ });
+    expect(option).not.toHaveTextContent('열린');
+  });
+
   test('쓴 글을 묻지 않고 버리지 않도록 마일스톤을 쓰던 중 팔레트로 이동을 고르면 이탈 확인을 거친다', async () => {
     // Given
     const user = userEvent.setup();

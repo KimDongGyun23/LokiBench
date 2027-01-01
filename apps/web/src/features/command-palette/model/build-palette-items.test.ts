@@ -208,6 +208,20 @@ describe('마일스톤, 동작, 이동 찾기', () => {
     expect(milestone.project).toBe(PROJECT_MODELS[0]);
   });
 
+  test('남은 일이 없다고 오해하지 않도록 이슈 목록을 받지 못했으면 열린 이슈 수를 비워 둔다', () => {
+    // When
+    const items = buildPaletteItems({
+      query: '책 상세 개편',
+      issues: null,
+      milestones: MILESTONES,
+      projects: PROJECT_MODELS,
+    });
+
+    // Then
+    expect(summarize(items)).toEqual(['마일스톤: 책 상세 개편']);
+    expect(items[0]).toMatchObject({ openIssueCount: null });
+  });
+
   test('한 번의 검색으로 고르도록 이슈, 마일스톤, 동작, 이동 순으로 이름이 맞는 것을 모두 준다', () => {
     // When
     const items = build('가계부');

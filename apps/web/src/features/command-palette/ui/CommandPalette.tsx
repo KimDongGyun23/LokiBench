@@ -140,7 +140,7 @@ function PaletteBody({ onRun }: PaletteBodyProps) {
   // 고른 줄은 순서가 아니라 줄의 id로 기억함 (목록이 늦게 와 줄이 끼어들어도 고른 줄이 그대로임)
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
 
-  const { data: issues = [] } = useQuery(issueQueries.listAll());
+  const { data: issues = null } = useQuery(issueQueries.listAll());
   const { data: milestones = [] } = useQuery(milestoneQueries.listAll());
   const { data: projects = [] } = useQuery(projectQueries.list());
 
@@ -302,21 +302,25 @@ function PaletteRow({ item }: PaletteRowProps) {
           #{item.issue.number} 상태 → {ISSUE_STATUS_LABEL[item.status]}
         </span>
       );
-    case 'milestone':
+    case 'milestone': {
+      const { milestone, project, openIssueCount } = item;
+      const openCountLabel = openIssueCount === null ? null : `열린 ${openIssueCount}`;
+
       return (
         <>
-          <ProjectColorDot color={item.project.color} />
+          <ProjectColorDot color={project.color} />
           <span
             aria-hidden
             className="text-muted-fg"
           >
             ◆
           </span>
-          <span className="truncate">{item.milestone.title}</span>
+          <span className="truncate">{milestone.title}</span>
           <span className="text-faint ml-auto shrink-0 pl-2 text-[11px]">
-            {isMilestoneClosed(item.milestone) ? '닫힘' : `열린 ${item.openIssueCount}`}
+            {isMilestoneClosed(milestone) ? '닫힘' : openCountLabel}
           </span>
         </>
       );
+    }
   }
 }

@@ -20,30 +20,11 @@ import {
   type PaletteItem,
 } from '@/features/command-palette/model/build-palette-items';
 import { cn } from '@/shared/lib/cn';
+import { blockHeldEnter } from '@/shared/lib/keyboard';
 import { notify } from '@/shared/ui/toast/notify';
 
 // 새 이슈 창을 여는 단축키 (동작 줄 오른쪽에 보임)
 const CREATE_ISSUE_KEY = 'C';
-
-/**
- * 누르고 있는 Enter를 뗄 때까지, 되풀이되는 입력이 뒤 화면의 버튼을 누르지 않게 막는다.
- *
- * - 팔레트가 닫히면 포커스가 열기 전에 있던 버튼으로 돌아가고, 브라우저는 되풀이되는 Enter마다 그 버튼을 누른다
- * - 팔레트 안쪽은 이때 이미 사라져서 window에서 듣는다
- */
-function blockHeldEnter() {
-  const handleKeyDown = (event: globalThis.KeyboardEvent) => {
-    if (event.key === 'Enter' && event.repeat) event.preventDefault();
-  };
-  const handleKeyUp = (event: globalThis.KeyboardEvent) => {
-    if (event.key !== 'Enter') return;
-    window.removeEventListener('keydown', handleKeyDown, true);
-    window.removeEventListener('keyup', handleKeyUp, true);
-  };
-
-  window.addEventListener('keydown', handleKeyDown, true);
-  window.addEventListener('keyup', handleKeyUp, true);
-}
 
 interface CommandPaletteProps {
   open: boolean;

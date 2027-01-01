@@ -21,7 +21,7 @@ import { fromMilestoneKey, toMilestoneKey } from '@/entities/milestone/lib/miles
 import type { Milestone } from '@/entities/milestone/model/types';
 import type { Project } from '@/entities/project/model/types';
 import { ProjectColorDot } from '@/entities/project/ui/ProjectColorDot';
-import { isSaveKey } from '@/shared/lib/keyboard';
+import { blockHeldEnter, isSaveKey } from '@/shared/lib/keyboard';
 import { Button } from '@/shared/ui/Button';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { FieldError } from '@/shared/ui/Field';
@@ -99,6 +99,7 @@ export function EditIssueFields({ issue, project, milestones, onClose }: EditIss
     if (isStatusLocked || !isSaveKey({ event, enterFieldName: 'title' })) return;
 
     event.preventDefault();
+    blockHeldEnter();
     if (!isPending) void handleSubmit(handleValidSubmit)();
   };
 

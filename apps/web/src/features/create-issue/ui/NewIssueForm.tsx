@@ -14,7 +14,7 @@ import { buildMilestoneOptions } from '@/entities/milestone/lib/build-milestone-
 import { fromMilestoneKey, toMilestoneKey } from '@/entities/milestone/lib/milestone-key';
 import { projectQueries } from '@/entities/project/api/query-options';
 import { ProjectSelect } from '@/entities/project/ui/ProjectSelect';
-import { isSaveKey } from '@/shared/lib/keyboard';
+import { blockHeldEnter, isSaveKey } from '@/shared/lib/keyboard';
 import { Button } from '@/shared/ui/Button';
 import { DatePicker } from '@/shared/ui/DatePicker';
 import { FieldError } from '@/shared/ui/Field';
@@ -83,6 +83,7 @@ export function NewIssueForm({ projectId, milestoneId, onClose }: NewIssueFormPr
     if (!isSaveKey({ event, enterFieldName: 'title' })) return;
 
     event.preventDefault();
+    blockHeldEnter();
     if (!isPending) void handleSubmit(handleValidSubmit)();
   };
 

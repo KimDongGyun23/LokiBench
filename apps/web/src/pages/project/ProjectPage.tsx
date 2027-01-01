@@ -27,7 +27,7 @@ interface ProjectPageProps {
 export function ProjectPage({ view }: ProjectPageProps) {
   const { projectId: projectIdParam } = useParams();
   const projectId = parseUrlId(projectIdParam);
-  const { data: projects, isError, isFetching, refetch } = useQuery(projectQueries.list());
+  const { data: projects, isError, refetch } = useQuery(projectQueries.list());
 
   // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
   if (projects === undefined && isError) {
@@ -38,7 +38,6 @@ export function ProjectPage({ view }: ProjectPageProps) {
         action={
           <Button
             variant="primary"
-            disabled={isFetching}
             onClick={() => refetch()}
           >
             다시 시도

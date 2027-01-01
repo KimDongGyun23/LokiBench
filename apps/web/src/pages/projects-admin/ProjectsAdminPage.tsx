@@ -13,7 +13,7 @@ import { TopBar } from '@/shared/ui/TopBar';
  * - 이미 받은 목록이 있으면 다시 받기에 실패해도 표를 그대로 둔다
  */
 export function ProjectsAdminPage() {
-  const { data: projects, isError, isFetching, refetch } = useQuery(projectQueries.list());
+  const { data: projects, isError, refetch } = useQuery(projectQueries.list());
 
   if (projects === undefined && isError) {
     return (
@@ -25,7 +25,6 @@ export function ProjectsAdminPage() {
           action={
             <Button
               variant="primary"
-              disabled={isFetching}
               onClick={() => refetch()}
             >
               다시 시도

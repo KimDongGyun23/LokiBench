@@ -13,6 +13,7 @@ import {
   readExpandLane,
   writeCollapsedLanes,
 } from '@/pages/project/model/lane-collapse';
+import { combineQueryResults } from '@/shared/api/combine-query-results';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
@@ -37,8 +38,10 @@ interface ProjectBoardProps {
  * @param props.projectId 보드를 그릴 프로젝트 id
  */
 export function ProjectBoard({ projectId }: ProjectBoardProps) {
-  const issuesQuery = useQuery(issueQueries.list(projectId));
-  const milestonesQuery = useQuery(milestoneQueries.list(projectId));
+  const queries = combineQueryResults({
+    issues: useQuery(issueQueries.list(projectId)),
+    milestones: useQuery(milestoneQueries.list(projectId)),
+  });
   const location = useLocation();
   const navigate = useNavigate();
   const expandLane = readExpandLane(location.state);
@@ -68,12 +71,6 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     writeCollapsedLanes({ projectId, lanes: next });
   };
 
-  // 받지 못한 목록만 다시 받음
-  const retry = () => {
-    if (issuesQuery.isError) void issuesQuery.refetch();
-    if (milestonesQuery.isError) void milestonesQuery.refetch();
-  };
-
   // 펼친 상태를 기억하고, 뒤로 가기나 새로고침 때 다시 펼치지 않도록 주소에 실린 요청을 지움
   useEffect(() => {
     if (expandLane === null) return;
@@ -81,11 +78,7 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     void navigate(location.pathname, { replace: true, state: null });
   }, [expandLane, projectId, collapsedLanes, navigate, location.pathname]);
 
-  // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
-  const isUnavailable = [issuesQuery, milestonesQuery].some(
-    (query) => query.data === undefined && query.isError,
-  );
-  if (isUnavailable) {
+  if (queries.status === 'error') {
     return (
       <PageNotice
         title="보드를 불러오지 못했습니다"
@@ -93,8 +86,7 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
         action={
           <Button
             variant="primary"
-            disabled={issuesQuery.isFetching || milestonesQuery.isFetching}
-            onClick={retry}
+            onClick={queries.retry}
           >
             다시 시도
           </Button>
@@ -103,9 +95,7 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     );
   }
 
-  const { data: issues } = issuesQuery;
-  const { data: milestones } = milestonesQuery;
-  if (issues === undefined || milestones === undefined) {
+  if (queries.status === 'pending') {
     return (
       <Skeleton
         label="보드 불러오는 중"
@@ -117,6 +107,7 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     );
   }
 
+  const { issues, milestones } = queries.data;
   const lanes = buildBoardLanes({
     milestones,
     issues,

@@ -56,7 +56,6 @@ export function MilestoneList({ project, filter, issues, onIssuesStale }: Milest
   const {
     data: milestones,
     isError,
-    isFetching,
     isPlaceholderData,
     refetch,
   } = useQuery({ ...milestoneQueries.list(project.id), placeholderData: keepPreviousData });
@@ -70,7 +69,6 @@ export function MilestoneList({ project, filter, issues, onIssuesStale }: Milest
         action={
           <Button
             variant="primary"
-            disabled={isFetching}
             onClick={() => refetch()}
           >
             다시 시도

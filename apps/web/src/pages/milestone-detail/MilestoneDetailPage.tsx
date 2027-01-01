@@ -48,7 +48,6 @@ export function MilestoneDetailPage() {
   const {
     data: milestone,
     error,
-    isFetching,
     refetch,
   } = useQuery({
     ...milestoneQueries.detail(milestoneId ?? 0),
@@ -86,7 +85,6 @@ export function MilestoneDetailPage() {
         action={
           <Button
             variant="primary"
-            disabled={isFetching}
             onClick={() => refetch()}
           >
             다시 시도

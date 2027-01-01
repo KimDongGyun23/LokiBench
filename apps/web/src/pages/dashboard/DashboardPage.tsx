@@ -13,6 +13,7 @@ import {
   readOpenIssueSort,
   writeOpenIssueSort,
 } from '@/pages/dashboard/model/open-issue-sort-storage';
+import { combineQueryResults } from '@/shared/api/combine-query-results';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
@@ -62,11 +63,12 @@ function DashboardSection({ title, hint, children }: DashboardSectionProps) {
  * - 행을 눌러 연 이슈 창에서 저장하면 이슈 조회가 다시 받아져 숫자, 표, 추이가 함께 바뀐다
  */
 export function DashboardPage() {
-  const issuesQuery = useQuery(issueQueries.listAll());
-  const milestonesQuery = useQuery(milestoneQueries.listAll());
-  const projectsQuery = useQuery(projectQueries.list());
-  const trendsQuery = useQuery(issueQueries.trends());
-  const queries = [issuesQuery, milestonesQuery, projectsQuery, trendsQuery];
+  const queries = combineQueryResults({
+    issues: useQuery(issueQueries.listAll()),
+    milestones: useQuery(milestoneQueries.listAll()),
+    projects: useQuery(projectQueries.list()),
+    trends: useQuery(issueQueries.trends()),
+  });
   const [openIssueSort, setOpenIssueSort] = useState(readOpenIssueSort);
   const { open: openIssueDialog } = useIssueDialog();
   const openIssue = (issueId: number) => openIssueDialog({ kind: 'edit', issueId });
@@ -77,20 +79,8 @@ export function DashboardPage() {
     writeOpenIssueSort(sort);
   };
 
-  // 받지 못한 목록만 다시 받음
-  const retry = () => {
-    for (const query of queries) {
-      if (query.isError) void query.refetch();
-    }
-  };
-
-  const { data: issues } = issuesQuery;
-  const { data: milestones } = milestonesQuery;
-  const { data: projects } = projectsQuery;
-
   let content: ReactNode;
-  // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
-  if (queries.some((query) => query.data === undefined && query.isError)) {
+  if (queries.status === 'error') {
     content = (
       <PageNotice
         title="대시보드를 불러오지 못했습니다"
@@ -98,20 +88,14 @@ export function DashboardPage() {
         action={
           <Button
             variant="primary"
-            disabled={queries.some((query) => query.isFetching)}
-            onClick={retry}
+            onClick={queries.retry}
           >
             다시 시도
           </Button>
         }
       />
     );
-  } else if (
-    issues === undefined ||
-    milestones === undefined ||
-    projects === undefined ||
-    trendsQuery.data === undefined
-  ) {
+  } else if (queries.status === 'pending') {
     content = (
       <Skeleton
         label="대시보드 불러오는 중"
@@ -123,6 +107,7 @@ export function DashboardPage() {
       </Skeleton>
     );
   } else {
+    const { issues, milestones, projects, trends } = queries.data;
     const openIssues = issues.filter((issue) => !isIssueClosed(issue));
     const openIssueRows = openIssues.flatMap((issue): OpenIssueRow[] => {
       const project = projects.find(({ id }) => id === issue.projectId);
@@ -156,7 +141,7 @@ export function DashboardPage() {
           title="추이"
           hint="최근 12주"
         >
-          <TrendSection trends={trendsQuery.data} />
+          <TrendSection trends={trends} />
         </DashboardSection>
 
         <DashboardSection title="열린 이슈">

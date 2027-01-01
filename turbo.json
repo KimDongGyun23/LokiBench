@@ -15,6 +15,10 @@
     "test": {
       "dependsOn": ["^build"]
     },
+    "e2e": {
+      "dependsOn": ["@lokibench/api#build", "web#build"],
+      "cache": false
+    },
     "typecheck": {
       "dependsOn": ["^build"]
     }

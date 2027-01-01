@@ -1,6 +1,6 @@
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Dialog } from 'radix-ui';
-import { type KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
+import { type KeyboardEvent, type RefObject, useEffect, useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 
 import { issueMutations } from '@/entities/issue/api/mutation-options';
@@ -30,6 +30,8 @@ interface CommandPaletteProps {
   onClose: () => void;
   // "새 이슈 만들기"를 골랐을 때 부를 함수
   onCreateIssue: () => void;
+  // 닫을 때 포커스를 돌려줄 곳 (여는 쪽이 적어 둠)
+  returnFocusRef: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -44,12 +46,16 @@ interface CommandPaletteProps {
  * @param props.open 열려 있는지
  * @param props.onClose 팔레트를 닫을 때 부를 함수
  * @param props.onCreateIssue 새 이슈 만들기를 골랐을 때 부를 함수
+ * @param props.returnFocusRef 닫을 때 포커스를 돌려줄 곳
  */
-export function CommandPalette({ open, onClose, onCreateIssue }: CommandPaletteProps) {
+export function CommandPalette({
+  open,
+  onClose,
+  onCreateIssue,
+  returnFocusRef,
+}: CommandPaletteProps) {
   const navigate = useNavigate();
   const { open: openIssueDialog } = useIssueDialog();
-  // Dialog는 닫을 때 Dialog.Trigger로만 포커스를 돌려서, 트리거 없이 여는 팔레트는 연 곳을 따로 기억함
-  const returnFocusRef = useRef<HTMLElement | null>(null);
   // 저장이 끝나기 전에 팔레트 안쪽은 사라지므로 저장과 알림은 늘 남아 있는 여기서 함
   const { mutateAsync: updateIssue } = useMutation(issueMutations.update());
 
@@ -102,11 +108,8 @@ export function CommandPalette({ open, onClose, onCreateIssue }: CommandPaletteP
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/55" />
         <Dialog.Content
           aria-describedby={undefined}
-          onOpenAutoFocus={() => {
-            returnFocusRef.current =
-              document.activeElement instanceof HTMLElement ? document.activeElement : null;
-          }}
           onCloseAutoFocus={(event) => {
+            // Dialog는 Dialog.Trigger로만 포커스를 돌려서, 트리거 없이 여는 팔레트는 직접 돌림
             event.preventDefault();
             returnFocusRef.current?.focus();
           }}

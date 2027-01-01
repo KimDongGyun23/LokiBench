@@ -195,6 +195,50 @@ describe('팔레트 여닫기', () => {
     expect(within(dialog).getByRole('textbox', { name: '제목' })).toHaveFocus();
   });
 
+  test('쓰던 글을 이어 쓰도록 팔레트에서 연 새 이슈 창을 닫으면 팔레트를 열기 전에 있던 입력칸으로 포커스가 돌아간다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveToday();
+    renderApp({ route: '/today' });
+    const memo = await screen.findByRole('textbox', { name: '메모' });
+    await user.click(memo);
+    await user.keyboard(OPEN_KEY);
+    await screen.findByRole('dialog', { name: '커맨드 팔레트' });
+    await user.keyboard('{Enter}');
+    await screen.findByRole('dialog', { name: '새 이슈' });
+
+    // When
+    await user.keyboard('{Escape}');
+
+    // Then
+    await waitFor(() => {
+      expect(memo).toHaveFocus();
+    });
+  });
+
+  test('보던 자리를 잃지 않도록 이슈 창에서 이어 연 팔레트를 닫으면 이슈 창을 열기 전에 있던 곳으로 포커스가 돌아간다', async () => {
+    // Given
+    const user = userEvent.setup();
+    serveApp();
+    renderApp({ route: '/week' });
+    const link = await screen.findByRole('link', { name: '독서 기록' });
+    act(() => {
+      link.focus();
+    });
+    await user.keyboard('c');
+    await screen.findByRole('dialog', { name: '새 이슈' });
+    await user.keyboard(OPEN_KEY);
+    await screen.findByRole('dialog', { name: '커맨드 팔레트' });
+
+    // When
+    await user.keyboard('{Escape}');
+
+    // Then
+    await waitFor(() => {
+      expect(link).toHaveFocus();
+    });
+  });
+
   test('창이 겹치지 않도록 이슈 창이 열린 채 ⌘K를 누르면 이슈 창이 닫히고 팔레트가 열린다', async () => {
     // Given
     const user = userEvent.setup();

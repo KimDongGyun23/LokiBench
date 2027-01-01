@@ -1,3 +1,5 @@
+import type { RefObject } from 'react';
+
 import type { IssueDialogTarget } from '@/entities/issue/model/issue-dialog';
 import { NewIssueForm } from '@/features/create-issue/ui/NewIssueForm';
 import { EditIssueForm } from '@/features/edit-issue/ui/EditIssueForm';
@@ -7,6 +9,8 @@ interface IssueDialogHostProps {
   // 열 창 (없으면 닫힘)
   target: IssueDialogTarget | null;
   onClose: () => void;
+  // 닫을 때 포커스를 돌려줄 곳
+  returnFocusRef: RefObject<HTMLElement | null>;
 }
 
 /**
@@ -14,12 +18,14 @@ interface IssueDialogHostProps {
  *
  * @param props.target 열 창
  * @param props.onClose 창을 닫을 때 부를 함수
+ * @param props.returnFocusRef 닫을 때 포커스를 돌려줄 곳
  */
-export function IssueDialogHost({ target, onClose }: IssueDialogHostProps) {
+export function IssueDialogHost({ target, onClose, returnFocusRef }: IssueDialogHostProps) {
   return (
     <FormDialog
       open={target !== null}
       onClose={onClose}
+      returnFocusRef={returnFocusRef}
     >
       {target?.kind === 'new' && (
         <NewIssueForm

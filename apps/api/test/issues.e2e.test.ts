@@ -819,6 +819,10 @@ describe('이슈의 마일스톤', () => {
 });
 
 describe('보드 열 안 순서', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   // 프로젝트의 이슈 id를 목록 순서대로 읽음
   async function listIssueIds(projectId: number): Promise<number[]> {
     const response = await request(server).get(`/api/issues?projectId=${projectId}`);
@@ -843,10 +847,12 @@ describe('보드 열 안 순서', () => {
   });
 
   test('다른 열로 갔다 온 이슈가 그 열 끝에 오도록 목록은 번호가 아닌 상태를 바꾼 시각순으로 준다', async () => {
-    // Given: 먼저 만든 이슈가 다른 열에 갔다 TODO로 돌아옴
+    // Given: 먼저 만든 이슈가 나중에 다른 열에 갔다 TODO로 돌아옴 (시각이 같으면 번호순이 되므로 따로 고정함)
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 9, 25, 12) });
     const project = await addProject('독서 기록');
     const first = await addIssue(project.id, '읽은 책 별점 입력');
     const second = await addIssue(project.id, '서평 초안');
+    vi.setSystemTime(new Date(2026, 9, 25, 13));
     await changeIssue(first.id, { status: 'IN_PROGRESS' });
     await changeIssue(first.id, { status: 'TODO' });
 

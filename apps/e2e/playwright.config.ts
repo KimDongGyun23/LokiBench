@@ -11,6 +11,8 @@ export default defineConfig({
   testDir: './tests',
   // 모든 테스트가 서버 하나의 DB를 함께 쓰므로 차례로 돌림
   workers: 1,
+  // 하나만 돌리려고 넣은 test.only가 올라와 나머지를 건너뛰지 않게 함
+  forbidOnly: process.env.CI !== undefined,
   reporter: 'list',
   use: {
     ...devices['Desktop Chrome'],

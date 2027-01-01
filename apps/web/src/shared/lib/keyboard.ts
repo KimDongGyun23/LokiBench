@@ -57,6 +57,7 @@ export function blockHeldEnter(): void {
  * 누르고 있어 되풀이되는 Enter와 Space를 막는다.
  *
  * - 펼치는 버튼과 고르는 항목에 건다. 펼친 키가 그대로 항목을 고르고, 고른 키가 그대로 다시 펼치는 것을 막는다
+ * - 창을 닫아 포커스가 어디로 돌아갈지 모르는 곳에서는 blockHeldEnter를 쓴다
  *
  * @param event 버튼이나 항목에서 눌린 키
  */

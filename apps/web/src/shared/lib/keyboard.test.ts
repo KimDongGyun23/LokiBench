@@ -5,6 +5,7 @@ interface BuildKeyEventParams {
   key: string;
   metaKey?: boolean;
   ctrlKey?: boolean;
+  repeat?: boolean;
   isComposing?: boolean;
   target?: EventTarget;
 }
@@ -18,10 +19,11 @@ function buildKeyEvent({
   key,
   metaKey = false,
   ctrlKey = false,
+  repeat = false,
   isComposing = false,
   target = document.createElement('input'),
 }: BuildKeyEventParams) {
-  return { key, metaKey, ctrlKey, target, nativeEvent: { isComposing } };
+  return { key, metaKey, ctrlKey, repeat, target, nativeEvent: { isComposing } };
 }
 
 /**
@@ -64,6 +66,11 @@ describe('저장 키', () => {
       expect(isSaveKey({ event, enterFieldName: 'title' })).toBe(false);
     },
   );
+
+  test('누르고 있던 키로 저장되지 않도록 되풀이되는 Enter는 저장 키가 아니다', () => {
+    const event = buildKeyEvent({ key: 'Enter', repeat: true, target: buildInput('title') });
+    expect(isSaveKey({ event, enterFieldName: 'title' })).toBe(false);
+  });
 
   test('다른 단축키와 헷갈리지 않도록 Enter가 아니면 저장 키가 아니다', () => {
     const event = buildKeyEvent({ key: 's', metaKey: true, target: buildInput('title') });

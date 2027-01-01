@@ -438,6 +438,22 @@ describe('팔레트에서 고르기', () => {
     expect(await screen.findByRole('dialog', { name: '새 이슈' })).toBeInTheDocument();
     expect(screen.queryByRole('dialog', { name: '커맨드 팔레트' })).not.toBeInTheDocument();
   });
+
+  test('쓰기도 전에 오류가 보이지 않도록 새 이슈 만들기를 고른 Enter를 누르고 있어도 제목 오류가 없다', async () => {
+    // Given
+    const { user } = await openPalette();
+    await user.keyboard('{Enter}');
+    const dialog = await screen.findByRole('dialog', { name: '새 이슈' });
+    const title = within(dialog).getByRole('textbox', { name: '제목' });
+
+    // When
+    fireEvent.keyDown(title, { key: 'Enter', code: 'Enter', repeat: true });
+    // 제목 검사는 비동기라 끝날 때까지 기다림
+    await act(() => new Promise((resolve) => setTimeout(resolve, 20)));
+
+    // Then
+    expect(title).toBeValid();
+  });
 });
 
 describe('이슈와 마일스톤', () => {

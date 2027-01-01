@@ -7,6 +7,11 @@ const TYPING_TARGET_SELECTOR =
 // 화면 위에 떠 있는 창 (이슈 창, 팔레트, 확인 창, 펼친 드롭다운과 달력)
 const OVERLAY_SELECTOR = '[role="dialog"], [role="alertdialog"], [role="listbox"]';
 
+// 팔레트를 열지 않을 때 (답을 기다리는 확인 창, 펼친 드롭다운과 달력)
+// 팔레트 검색칸도 늘 펼쳐진 combobox라서 드롭다운은 버튼인 것만 봄
+const PALETTE_BLOCKER_SELECTOR =
+  '[role="alertdialog"], button[role="combobox"][aria-expanded="true"], button[aria-haspopup][aria-expanded="true"]';
+
 interface UseGlobalShortcutsParams {
   onCreateIssue: () => void;
   onTogglePalette: () => void;
@@ -18,7 +23,7 @@ interface UseGlobalShortcutsParams {
  * - C: 새 이슈 창. 글자를 받는 곳에 포커스가 있거나 떠 있는 창이 있으면 무시한다
  *   - 자판 위치로 판단해서 한글 입력 상태에서도 듣는다
  *   - 누른 글자가 새 이슈 창의 제목에 들어가지 않게 막는다 (길게 눌러 되풀이되는 입력도 키를 뗄 때까지 막음)
- * - ⌘K (윈도우는 Ctrl+K): 팔레트 여닫기. 입력 중에도 듣고, 답을 기다리는 확인 창이 떠 있을 때만 무시한다
+ * - ⌘K (윈도우는 Ctrl+K): 팔레트 여닫기. 입력 중에도 듣고, 답을 기다리는 확인 창이나 펼친 드롭다운, 달력이 있을 때만 무시한다
  *   - 누르고 있어 되풀이되는 입력은 막기만 한다 (여닫기를 되풀이하지 않음)
  * - ESC는 떠 있는 창이 저마다 닫아서 여기서 다루지 않는다
  *
@@ -41,7 +46,7 @@ export function useGlobalShortcuts({ onCreateIssue, onTogglePalette }: UseGlobal
     if (code === 'KeyK' && (metaKey || ctrlKey) && !altKey) {
       event.preventDefault();
       if (event.repeat) return;
-      if (document.querySelector('[role="alertdialog"]') === null) onTogglePalette();
+      if (document.querySelector(PALETTE_BLOCKER_SELECTOR) === null) onTogglePalette();
       return;
     }
 

@@ -216,6 +216,33 @@ describe('팔레트 여닫기', () => {
     });
   });
 
+  test.each([
+    ['드롭다운', '/milestones', { role: 'combobox', name: '프로젝트' }, 'listbox'],
+    ['달력', '/milestones/new?project=1', { role: 'button', name: /^마감/ }, 'dialog'],
+  ])(
+    '창이 겹치지 않도록 %s을 펼친 채 ⌘K를 누르면 팔레트가 열리지 않는다',
+    async (_label, route, trigger, openedRole) => {
+      // Given
+      const user = userEvent.setup();
+      serveApp();
+      renderApp({ route });
+      await user.click(await screen.findByRole(trigger.role, { name: trigger.name }));
+      const opened = await screen.findByRole(openedRole);
+
+      // When
+      await user.keyboard(OPEN_KEY);
+
+      // Then
+      expect(screen.queryByRole('dialog', { name: '커맨드 팔레트' })).not.toBeInTheDocument();
+      expect(opened).toBeInTheDocument();
+
+      // 접고 나면 다시 들음
+      await user.keyboard('{Escape}');
+      await user.keyboard(OPEN_KEY);
+      expect(await screen.findByRole('dialog', { name: '커맨드 팔레트' })).toBeInTheDocument();
+    },
+  );
+
   test('창이 겹치지 않도록 팔레트가 열려 있으면 C는 검색어로만 들어간다', async () => {
     // Given
     const { user, search } = await openPalette();

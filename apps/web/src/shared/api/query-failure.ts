@@ -1,11 +1,10 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 
 // 실패를 판단하고 다시 받는 데 쓰는 조회 값
-type FailableQuery = Pick<UseQueryResult, 'data' | 'isError' | 'isFetching' | 'refetch'>;
+type FailableQuery = Pick<UseQueryResult, 'data' | 'isError' | 'refetch'>;
 
 // 화면을 그릴 값을 받지 못한 상태
 export interface QueryFailure {
-  isRetrying: boolean;
   retry: () => void;
 }
 
@@ -23,7 +22,6 @@ export function getQueryFailure(queries: readonly FailableQuery[]): QueryFailure
   if (!hasUnavailableQuery) return null;
 
   return {
-    isRetrying: queries.some((query) => query.isFetching),
     retry: () => {
       for (const query of queries) {
         if (query.isError) void query.refetch();

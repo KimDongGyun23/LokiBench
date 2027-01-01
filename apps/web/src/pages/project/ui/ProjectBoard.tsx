@@ -85,7 +85,6 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
         action={
           <Button
             variant="primary"
-            disabled={failure.isRetrying}
             onClick={failure.retry}
           >
             다시 시도

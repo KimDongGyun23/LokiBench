@@ -72,7 +72,6 @@ export function TodayPage() {
         action={
           <Button
             variant="primary"
-            disabled={data.isRetrying}
             onClick={data.retry}
           >
             다시 시도

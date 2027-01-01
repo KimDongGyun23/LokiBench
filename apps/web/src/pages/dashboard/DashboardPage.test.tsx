@@ -5,6 +5,7 @@ import { http, HttpResponse } from 'msw';
 
 import { buildTrends, serveDashboard } from '@/pages/dashboard/test-data';
 import { renderApp } from '@/test/render';
+import { createResponseGate } from '@/test/response-gate';
 import { server } from '@/test/server';
 import { buildIssue, buildMilestone } from '@/test/test-data';
 
@@ -373,6 +374,33 @@ describe('받지 못했을 때', () => {
     await user.click(screen.getByRole('button', { name: '다시 시도' }));
 
     // Then
+    expect(await screen.findByRole('region', { name: '현황' })).toBeInTheDocument();
+  });
+
+  test('느린 목록을 기다리지 않고 다시 시도할 수 있도록 다른 목록을 받는 중이어도 버튼을 막지 않는다', async () => {
+    // Given: 추이는 실패하고 이슈 목록은 아직 오지 않음
+    const user = userEvent.setup();
+    const gate = createResponseGate();
+    let trendRequestCount = 0;
+    serveDashboard({ milestones: MILESTONES, issues: ISSUES });
+    server.use(
+      http.get('/api/issues', async () => {
+        await gate.wait();
+        return HttpResponse.json(ISSUES);
+      }),
+      http.get('/api/issues/trends', () => {
+        trendRequestCount += 1;
+        return trendRequestCount === 1 ? HttpResponse.error() : HttpResponse.json(buildTrends());
+      }),
+    );
+    renderApp({ route: '/dashboard' });
+
+    // When
+    await user.click(await screen.findByRole('button', { name: '다시 시도' }));
+
+    // Then
+    await waitFor(() => expect(trendRequestCount).toBe(2));
+    gate.release();
     expect(await screen.findByRole('region', { name: '현황' })).toBeInTheDocument();
   });
 

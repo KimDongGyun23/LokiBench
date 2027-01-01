@@ -13,6 +13,7 @@ import {
   readOpenIssueSort,
   writeOpenIssueSort,
 } from '@/pages/dashboard/model/open-issue-sort-storage';
+import { getQueryFailure } from '@/shared/api/query-failure';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
@@ -66,7 +67,7 @@ export function DashboardPage() {
   const milestonesQuery = useQuery(milestoneQueries.listAll());
   const projectsQuery = useQuery(projectQueries.list());
   const trendsQuery = useQuery(issueQueries.trends());
-  const queries = [issuesQuery, milestonesQuery, projectsQuery, trendsQuery];
+  const failure = getQueryFailure([issuesQuery, milestonesQuery, projectsQuery, trendsQuery]);
   const [openIssueSort, setOpenIssueSort] = useState(readOpenIssueSort);
   const { open: openIssueDialog } = useIssueDialog();
   const openIssue = (issueId: number) => openIssueDialog({ kind: 'edit', issueId });
@@ -77,20 +78,12 @@ export function DashboardPage() {
     writeOpenIssueSort(sort);
   };
 
-  // 받지 못한 목록만 다시 받음
-  const retry = () => {
-    for (const query of queries) {
-      if (query.isError) void query.refetch();
-    }
-  };
-
   const { data: issues } = issuesQuery;
   const { data: milestones } = milestonesQuery;
   const { data: projects } = projectsQuery;
 
   let content: ReactNode;
-  // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
-  if (queries.some((query) => query.data === undefined && query.isError)) {
+  if (failure !== null) {
     content = (
       <PageNotice
         title="대시보드를 불러오지 못했습니다"
@@ -98,8 +91,8 @@ export function DashboardPage() {
         action={
           <Button
             variant="primary"
-            disabled={queries.some((query) => query.isFetching)}
-            onClick={retry}
+            disabled={failure.isRetrying}
+            onClick={failure.retry}
           >
             다시 시도
           </Button>

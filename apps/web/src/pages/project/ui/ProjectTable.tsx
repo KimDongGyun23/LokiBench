@@ -11,6 +11,7 @@ import { buildBoardLanes } from '@/pages/project/model/build-board-lanes';
 import { readCollapsedLanes, writeCollapsedLanes } from '@/pages/project/model/lane-collapse';
 import type { TableSort } from '@/pages/project/model/table-sort';
 import { readTableSort, writeTableSort } from '@/pages/project/model/table-sort-storage';
+import { getQueryFailure } from '@/shared/api/query-failure';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
@@ -56,17 +57,8 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
     writeCollapsedLanes({ projectId, lanes: next });
   };
 
-  // 받지 못한 목록만 다시 받음
-  const retry = () => {
-    if (issuesQuery.isError) void issuesQuery.refetch();
-    if (milestonesQuery.isError) void milestonesQuery.refetch();
-  };
-
-  // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
-  const isUnavailable = [issuesQuery, milestonesQuery].some(
-    (query) => query.data === undefined && query.isError,
-  );
-  if (isUnavailable) {
+  const failure = getQueryFailure([issuesQuery, milestonesQuery]);
+  if (failure !== null) {
     return (
       <PageNotice
         title="테이블을 불러오지 못했습니다"
@@ -74,8 +66,8 @@ export function ProjectTable({ projectId }: ProjectTableProps) {
         action={
           <Button
             variant="primary"
-            disabled={issuesQuery.isFetching || milestonesQuery.isFetching}
-            onClick={retry}
+            disabled={failure.isRetrying}
+            onClick={failure.retry}
           >
             다시 시도
           </Button>

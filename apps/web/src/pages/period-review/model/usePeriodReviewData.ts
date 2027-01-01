@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { projectQueries } from '@/entities/project/api/query-options';
+import { getQueryFailure, type QueryFailure } from '@/shared/api/query-failure';
 
 import { pickStalledIssues, type StalledIssueRow } from './pick-stalled-issues';
 import type { ReviewPeriod } from './review-period';
@@ -11,7 +12,7 @@ import { type PeriodSummary, summarizePeriod } from './summarize-period';
 
 // 주간, 월간 화면이 그릴 것 (받지 못함, 받는 중, 다 받음)
 export type PeriodReviewData =
-  | { status: 'error'; isRetrying: boolean; retry: () => void }
+  | ({ status: 'error' } & QueryFailure)
   | { status: 'pending' }
   | {
       status: 'ready';
@@ -51,7 +52,6 @@ export function usePeriodReviewData({
   const issuesQuery = useQuery(issueQueries.listAll());
   const milestonesQuery = useQuery(milestoneQueries.listAll());
   const projectsQuery = useQuery(projectQueries.list());
-  const queries = [issuesQuery, milestonesQuery, projectsQuery];
 
   const { data: issues } = issuesQuery;
   const { data: milestones } = milestonesQuery;
@@ -70,17 +70,8 @@ export function usePeriodReviewData({
     };
   }, [issues, milestones, projects, period, previousPeriod, stalledAt]);
 
-  if (queries.some((query) => query.data === undefined && query.isError)) {
-    return {
-      status: 'error',
-      isRetrying: queries.some((query) => query.isFetching),
-      retry: () => {
-        for (const query of queries) {
-          if (query.isError) void query.refetch();
-        }
-      },
-    };
-  }
+  const failure = getQueryFailure([issuesQuery, milestonesQuery, projectsQuery]);
+  if (failure !== null) return { status: 'error', ...failure };
 
   return counted === undefined ? { status: 'pending' } : { status: 'ready', ...counted };
 }

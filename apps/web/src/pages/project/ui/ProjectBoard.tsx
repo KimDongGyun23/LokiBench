@@ -13,6 +13,7 @@ import {
   readExpandLane,
   writeCollapsedLanes,
 } from '@/pages/project/model/lane-collapse';
+import { getQueryFailure } from '@/shared/api/query-failure';
 import { Button } from '@/shared/ui/Button';
 import { PageNotice } from '@/shared/ui/PageNotice';
 import { Skeleton, SkeletonBar } from '@/shared/ui/Skeleton';
@@ -68,12 +69,6 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     writeCollapsedLanes({ projectId, lanes: next });
   };
 
-  // 받지 못한 목록만 다시 받음
-  const retry = () => {
-    if (issuesQuery.isError) void issuesQuery.refetch();
-    if (milestonesQuery.isError) void milestonesQuery.refetch();
-  };
-
   // 펼친 상태를 기억하고, 뒤로 가기나 새로고침 때 다시 펼치지 않도록 주소에 실린 요청을 지움
   useEffect(() => {
     if (expandLane === null) return;
@@ -81,11 +76,8 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
     void navigate(location.pathname, { replace: true, state: null });
   }, [expandLane, projectId, collapsedLanes, navigate, location.pathname]);
 
-  // 받은 목록이 있으면 다시 받기에 실패해도 화면을 그대로 둠
-  const isUnavailable = [issuesQuery, milestonesQuery].some(
-    (query) => query.data === undefined && query.isError,
-  );
-  if (isUnavailable) {
+  const failure = getQueryFailure([issuesQuery, milestonesQuery]);
+  if (failure !== null) {
     return (
       <PageNotice
         title="보드를 불러오지 못했습니다"
@@ -93,8 +85,8 @@ export function ProjectBoard({ projectId }: ProjectBoardProps) {
         action={
           <Button
             variant="primary"
-            disabled={issuesQuery.isFetching || milestonesQuery.isFetching}
-            onClick={retry}
+            disabled={failure.isRetrying}
+            onClick={failure.retry}
           >
             다시 시도
           </Button>

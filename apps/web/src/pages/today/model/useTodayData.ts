@@ -4,6 +4,7 @@ import { dailyMemoQueries } from '@/entities/daily-memo/api/query-options';
 import { issueQueries } from '@/entities/issue/api/query-options';
 import { milestoneQueries } from '@/entities/milestone/api/query-options';
 import { projectQueries } from '@/entities/project/api/query-options';
+import { getQueryFailure, type QueryFailure } from '@/shared/api/query-failure';
 import { dayjs } from '@/shared/lib/dayjs';
 
 import { buildTodayRows, type TodayRow, type TodayRows } from './build-today-rows';
@@ -17,7 +18,7 @@ export interface DueRow extends Pick<TodayRow, 'issue' | 'project' | 'milestone'
 
 // 오늘 화면이 그릴 것 (받지 못함, 받는 중, 다 받음)
 export type TodayData =
-  | { status: 'error'; isRetrying: boolean; retry: () => void }
+  | ({ status: 'error' } & QueryFailure)
   | { status: 'pending' }
   | {
       status: 'ready';
@@ -53,19 +54,15 @@ export function useTodayData({ date, today }: UseTodayDataParams): TodayData {
   const milestonesQuery = useQuery(milestoneQueries.listAll());
   const projectsQuery = useQuery(projectQueries.list());
   const memoQuery = useQuery(dailyMemoQueries.detail(date));
-  const queries = [changesQuery, issuesQuery, milestonesQuery, projectsQuery, memoQuery];
 
-  if (queries.some((query) => query.data === undefined && query.isError)) {
-    return {
-      status: 'error',
-      isRetrying: queries.some((query) => query.isFetching),
-      retry: () => {
-        for (const query of queries) {
-          if (query.isError) void query.refetch();
-        }
-      },
-    };
-  }
+  const failure = getQueryFailure([
+    changesQuery,
+    issuesQuery,
+    milestonesQuery,
+    projectsQuery,
+    memoQuery,
+  ]);
+  if (failure !== null) return { status: 'error', ...failure };
 
   const { data: changes } = changesQuery;
   const { data: issues } = issuesQuery;
